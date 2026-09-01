@@ -1,9 +1,11 @@
 /**
  * Spark STB device stub.
  *
- * Keycodes for Spark STBs.
- * Sets window.keys.
+ * Keycodes and platform-specific init for Spark STBs.
+ * Sets window.keys and overrides stbInit.
  */
+
+import { stbInit as baseStbInit } from "../../core";
 
 var sparkKeys = {
     ASPECT: 0,
@@ -58,3 +60,14 @@ var sparkKeys = {
 (window as any).keys = sparkKeys;
 (window as any).strEXIT = "EXIT";
 (window as any).strRETURN = "BACK";
+
+// Override stbInit with Spark-specific init
+function stbInit(): void {
+    baseStbInit();
+    try {
+        if (typeof (window as any).STB !== "undefined") {
+            console.log("[stb] Spark STB platform detected");
+        }
+    } catch (e) {}
+}
+(window as any).stbInit = stbInit;

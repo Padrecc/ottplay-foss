@@ -83,7 +83,15 @@ function boot(options = {}) {
                             }
                             done(
                                 options.fail
-                                    ? { status: "rejected", data: { error: "x" } }
+                                    ? {
+                                          status: "rejected",
+                                          data: {
+                                              error:
+                                                  options.rejectMessage === undefined
+                                                      ? "x"
+                                                      : options.rejectMessage,
+                                          },
+                                      }
                                     : { status: "ok", data: { echo: request.action } }
                             );
                         },
@@ -135,9 +143,14 @@ function request(bridge, op, params = {}, id = "req-1") {
 {
     const bridge = boot();
     assert.equal(bridge.listeners.length, 1);
-    assert.equal(bridge.posted.length, 1);
+    // One announcement per allowlisted ancestor, so the panel need not be first.
+    assert.equal(bridge.posted.length, 2);
+    assert.deepEqual(
+        bridge.posted.map((entry) => entry.origin).sort(),
+        [PARENT, "https://ha.example"].sort(),
+        "Ready reaches every allowlisted origin and nothing else"
+    );
     const ready = bridge.posted[0];
-    assert.equal(ready.origin, PARENT, "Ready targets one exact origin");
     assert.equal(ready.message.event, "ready");
     assert.equal(ready.message.instance, "kitchen");
     // Arrays from the vm realm have a different prototype; compare as JSON.
@@ -146,6 +159,23 @@ function request(bridge, op, params = {}, id = "req-1") {
         JSON.stringify(contract.operations.slice().sort()),
         "Advertised capabilities equal the contract"
     );
+}
+
+// --- every error the bridge emits is in the contract ---------------------
+{
+    const source = fs.readFileSync(
+        path.join(root, "src/plugins/embed-bridge.ts"),
+        "utf8"
+    );
+    const emitted = new Set(
+        [...source.matchAll(/fail\(id,\s*"([a-z_]+)"/g)].map((m) => m[1])
+    );
+    assert(emitted.size > 0, "The scan must find error paths");
+    for (const code of emitted)
+        assert(
+            contract.errors.includes(code),
+            `Emitted error '${code}' must be declared in the contract`
+        );
 }
 
 // --- every contract operation is routed ----------------------------------
@@ -209,6 +239,18 @@ function request(bridge, op, params = {}, id = "req-1") {
     assert.equal(applied.length, 1, "Only the valid configuration applied");
 }
 
+// --- configure: a missing apply hook must not report success --------------
+{
+    const bridge = boot();
+    assert.equal(typeof bridge.host.__ottApplyEmbedConfiguration, "undefined");
+    const reply = request(bridge, "configure", {
+        url: "https://control.example:8090",
+        token: "a".repeat(32),
+    });
+    assert.equal(reply.message.ok, false);
+    assert.equal(reply.message.error, "unsupported");
+}
+
 // --- parameter validation -------------------------------------------------
 {
     const bridge = boot();
@@ -261,8 +303,31 @@ function request(bridge, op, params = {}, id = "req-1") {
     assert.equal(reply.message.ok, false);
     assert.equal(reply.message.error, "unsupported", "Rejections are normalized");
     assert(
+        reply.message.message === "x",
+        "The player's own reason reaches the panel as a bounded message"
+    );
+    assert(
         !("data" in reply.message),
         "No raw dispatcher payload leaks to the panel"
+    );
+    assert(
+        Object.keys(reply.message).sort().join(",") ===
+            "channel,error,id,message,ok,v",
+        "The failure envelope carries only contract fields"
+    );
+}
+{
+    // A long or control-laden reason is sanitized and capped, never relayed raw.
+    const bridge = boot({
+        fail: true,
+        rejectMessage: "line\nbreak\u0007".padEnd(400, "y"),
+    });
+    const reply = request(bridge, "status", {}, "long");
+    assert.equal(reply.message.error, "unsupported");
+    assert(reply.message.message.length <= 200, "Reasons are capped");
+    assert(
+        !/[\x00-\x1f\x7f]/.test(reply.message.message),
+        "Control characters are stripped"
     );
 }
 {
@@ -292,17 +357,20 @@ function request(bridge, op, params = {}, id = "req-1") {
     assert.equal(overflow.message.error, "busy", "Overflow is refused, not queued");
     assert.equal(bridge.dispatched.length, contract.max_outstanding);
     bridge.release();
+    // Two ancestors announced ready; each of the max_outstanding admitted
+    // requests answers once, and the overflow is refused once.
     assert.equal(
         bridge.posted.length,
-        contract.max_outstanding + 2,
+        2 + contract.max_outstanding + 1,
         "Every admitted request answers exactly once"
     );
 }
 {
     // An unanswered request times out instead of leaking a pending id.
     const bridge = boot({ hold: true });
+    // Two ancestors: one ready announcement each, then the pending request.
     request(bridge, "status", {}, "slow");
-    assert.equal(bridge.posted.length, 1, "Only the ready event so far");
+    assert.equal(bridge.posted.length, 2, "Only the ready events so far");
     bridge.timeouts.forEach((fn) => fn && fn());
     const reply = bridge.posted[bridge.posted.length - 1];
     assert.equal(reply.message.id, "slow");
@@ -312,3 +380,31 @@ function request(bridge, op, params = {}, id = "req-1") {
 console.log(
     `PASS embed bridge: ${contract.operations.length} operations, exact-origin gating, no destructive path`
 );
+
+// --- replies return to the origin that asked ------------------------------
+{
+    // The banner is listed second; a reply must still reach the second origin.
+    const bridge = boot({
+        bootstrap: {
+            v: 1,
+            instance: "kitchen",
+            ancestors: ["https://other.example", "https://ha.example:8123"],
+            protocol: 1,
+            delegatedFullscreen: true,
+            mutedStart: true,
+        },
+    });
+    const reply = request(bridge, "status", {}, "req-2");
+    assert.equal(reply.message.ok, true);
+    assert.equal(
+        reply.origin,
+        "https://ha.example:8123",
+        "A reply targets the asker, not the first ancestor"
+    );
+    // Readiness is still announced to a configured origin, never to '*'.
+    assert.equal(bridge.posted[0].origin, "https://other.example");
+    assert(
+        bridge.posted.every((entry) => entry.origin !== "*"),
+        "No wildcard target anywhere"
+    );
+}

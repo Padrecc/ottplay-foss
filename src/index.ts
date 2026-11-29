@@ -6605,6 +6605,23 @@ window.showPopup = showPopup;
 bindKioskScreen(window);
 // Only an embedded instance (server-injected bootstrap) installs this listener.
 installEmbedBridge(window);
+// The panel pushes connection settings once, after `ready`. They land in this
+// instance's own settings namespace, so two panels on one origin stay separate.
+(window as any).__ottApplyEmbedConfiguration = function (config: any): void {
+    var server = (window as any).__ottCommandServer;
+    if (!server || typeof server.configure !== "function")
+        throw new Error("Command server is not ready");
+    server.configure(
+        {
+            address: config.url,
+            enabled: !!config.token,
+            token: config.token,
+        },
+        true
+    );
+    if (server.status().state === "error")
+        throw new Error(server.status().message || "Connection rejected");
+};
 var remoteInspection = installRemoteInspection(window);
 
 // Runtime authority follows the actual connection, even when saved preferences cannot be updated.

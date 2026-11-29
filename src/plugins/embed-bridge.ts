@@ -16,6 +16,7 @@ const VERSION = 1;
 const MAX_ID = 64;
 const MAX_OUTSTANDING = 32;
 const TIMEOUT_MS = 5000;
+const MAX_MESSAGE = 200;
 
 /** Operations the panel may call. Anything else is refused before dispatch. */
 const OPERATIONS = [
@@ -110,26 +111,41 @@ export function installEmbedBridge(w: any): void {
     if (!config) return;
     var ancestors: string[] = config.ancestors.slice(0, 8);
     var outstanding: Record<string, boolean> = Object.create(null);
+    // The origin each request arrived from. A reply goes back there, so an
+    // operator may list any allowlisted ancestor first without silencing the
+    // other one. Only ever an allowlisted origin, never a wildcard.
+    var replyTo: Record<string, string> = Object.create(null);
     var count = 0;
     var parent = w.parent;
 
     function allowed(origin: any): boolean {
         return typeof origin === "string" && ancestors.indexOf(origin) !== -1;
     }
-    function send(message: any): void {
+    function send(message: any, origin?: string): void {
         if (!parent || typeof parent.postMessage !== "function") return;
-        // Target one exact allowlisted origin; never broadcast.
-        parent.postMessage(message, ancestors[0]);
+        parent.postMessage(message, origin || ancestors[0]);
     }
     function settle(id: string, body: any): void {
+        var target = replyTo[id];
         if (outstanding[id]) {
             delete outstanding[id];
             count--;
         }
-        send({ channel: CHANNEL, v: VERSION, id: id, ...body });
+        delete replyTo[id];
+        send({ channel: CHANNEL, v: VERSION, id: id, ...body }, target);
     }
-    function fail(id: string, error: string): void {
-        settle(id, { ok: false, error: error });
+    function fail(id: string, error: string, message?: any): void {
+        // The code is the contract; the message is a bounded convenience so a
+        // parent can explain a refusal without translating codes itself.
+        var detail = "";
+        if (typeof message === "string")
+            detail = message.replace(/[\x00-\x1f\x7f]/g, " ").slice(0, MAX_MESSAGE);
+        settle(
+            id,
+            detail
+                ? { ok: false, error: error, message: detail }
+                : { ok: false, error: error }
+        );
     }
     function run(id: string, op: string, params: any): void {
         if (op === "configure") {
@@ -141,12 +157,17 @@ export function installEmbedBridge(w: any): void {
                 fail(id, "invalid_request");
                 return;
             }
+            if (typeof w.__ottApplyEmbedConfiguration !== "function") {
+                // Reporting success without applying anything would leave the
+                // parent believing the instance is connected.
+                fail(id, "unsupported");
+                return;
+            }
             try {
-                if (typeof w.__ottApplyEmbedConfiguration === "function")
-                    w.__ottApplyEmbedConfiguration({
-                        url: url,
-                        token: typeof params.token === "string" ? params.token : "",
-                    });
+                w.__ottApplyEmbedConfiguration({
+                    url: url,
+                    token: typeof params.token === "string" ? params.token : "",
+                });
             } catch (_) {
                 fail(id, "storage_unavailable");
                 return;
@@ -187,7 +208,12 @@ export function installEmbedBridge(w: any): void {
                 if (timer && w.clearTimeout) w.clearTimeout(timer);
                 if (outcome && outcome.status === "ok")
                     settle(id, { ok: true, result: outcome.data });
-                else fail(id, "unsupported");
+                else
+                    fail(
+                        id,
+                        "unsupported",
+                        outcome && outcome.data && outcome.data.error
+                    );
             });
         } catch (_) {
             if (!finished) {
@@ -214,6 +240,8 @@ export function installEmbedBridge(w: any): void {
         )
             return;
         if (outstanding[message.id]) return;
+        // Remember the asker before any reply, including the `busy` refusal.
+        replyTo[message.id] = event.origin;
         if (count >= MAX_OUTSTANDING) {
             fail(message.id, "busy");
             return;
@@ -224,12 +252,17 @@ export function installEmbedBridge(w: any): void {
     }
 
     w.addEventListener("message", handle);
-    // Announce readiness so the panel can push configuration exactly once.
-    send({
+    // Announce readiness so the panel knows it may drive this instance. The
+    // announcement goes to every operator-approved ancestor, so the panel's
+    // address need not be first in the allowlist. Never to a wildcard.
+    var announcement = {
         channel: CHANNEL,
         v: VERSION,
         event: "ready",
         instance: config.instance,
         capabilities: OPERATIONS.slice(),
+    };
+    ancestors.forEach(function (origin: string) {
+        send(announcement, origin);
     });
 }

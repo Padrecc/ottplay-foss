@@ -39,7 +39,8 @@
       "v": 1,
       "id": "req-1",
       "ok": false,
-      "error": "unsupported"
+      "error": "unsupported",
+      "message": "Channels are still loading"
     }
   },
   "operations": [
@@ -67,6 +68,9 @@
   ],
   "notes": [
     "No credentials travel in the URL. A parent pushes the control server URL and token once via `configure`, after the iframe has announced `ready`; the page stores them in its instance namespace.",
+    "`error` is a stable code from `errors`; `message` is an optional, bounded human-readable reason supplied by the player. A parent may show the message but must branch on the code, because the message is localized and may change.",
+    "`configure` fails closed. A URL that is not absolute HTTP(S) returns `invalid_request`. A page whose bootstrap did not install the private apply hook returns `unsupported` rather than reporting a connection that was never applied. A hook that throws while persisting returns `storage_unavailable`.",
+    "A message from any origin other than the exact allowlisted ancestor is dropped with no reply, so a foreign frame cannot distinguish refusal from a missing instance. `forbidden_origin`, `unknown_channel` and `not_ready` are part of the shared error vocabulary; this bridge never emits them because those conditions are handled by silence, by dispatch, or by the parent's own readiness gate.",
     "`clear` is intentionally absent: storage.clear() wipes the whole origin and would erase every other instance on the same port.",
     "Each instance derives its own device identity from its namespace, so the control server sees one device per panel."
   ]

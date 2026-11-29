@@ -299,6 +299,12 @@ function isCoreThenable(value: unknown): value is PromiseLike<unknown> {
 function playCoreMedia(media: HTMLVideoElement): void {
     if (media === video)
         setCoreDemoMute((window as any).ottplayDemoActive === true);
+    // An embedded panel is cross-origin: an unmuted play() without a fresh user
+    // gesture is refused. Start muted there and let the panel unmute through
+    // `setVolume`, which runs inside the panel's own gesture.
+    var embedded = (window as any).OTTEmbedInstance;
+    if (embedded && embedded.mutedStart === true && media === video)
+        (media as any).muted = true;
     try {
         var result = media.play();
         if (isCoreThenable(result)) {
@@ -756,6 +762,21 @@ export function isNormalScreen(): boolean {
  * Side effects: Requests fullscreen from the browser; user gesture may be required.
  */
 export function openFullscreen(): void {
+    // Inside a framed panel, fullscreen must be requested by the parent: a child
+    // frame's request is rejected and would leave the panel half-sized.
+    var embedded = (window as any).OTTEmbedInstance;
+    if (embedded && embedded.delegatedFullscreen === true) {
+        var parent = (window as any).parent;
+        if (parent && parent !== window && parent.postMessage) {
+            parent.postMessage(
+                { channel: "ottplay-embed", v: 1, event: "fullscreen" },
+                embedded.ancestors && embedded.ancestors[0]
+                    ? embedded.ancestors[0]
+                    : "*"
+            );
+            return;
+        }
+    }
     var elem = document.documentElement as any;
     if (elem.requestFullscreen) elem.requestFullscreen();
     else if (elem.mozRequestFullScreen) elem.mozRequestFullScreen();
@@ -2871,7 +2892,9 @@ export function stbInfo(): void {
     $("#listAbout").append("<br/>userAgent: " + navigator.userAgent);
     var devId =
         typeof localStorage !== "undefined"
-            ? localStorage.getItem("deviceId")
+            ? localStorage.getItem(
+                  ((window as any).OTTInstanceNamespace || "") + "deviceId"
+              )
             : null;
     if (devId) $("#listAbout").append("<br/>Device ID: " + devId);
     var localUrl =
@@ -4101,7 +4124,12 @@ export function toggleSubtitle(): void {
 export function saveAllOptions(): void {
     try {
         var items = portableSettingsSnapshot(window.stbGetAllItems());
-        localStorage.setItem("stb_settings_backup", JSON.stringify(items));
+        // An embedded panel owns its own backup slot on the shared origin.
+        localStorage.setItem(
+            ((window as any).OTTInstanceNamespace || "") +
+                "stb_settings_backup",
+            JSON.stringify(items)
+        );
         window.showShift(_("Settings saved to storage"));
     } catch (e) {}
 }
@@ -4114,7 +4142,9 @@ export function saveAllOptions(): void {
  */
 export function loadAllOptions(): void {
     try {
-        var d = localStorage.getItem("stb_settings_backup");
+        var d = localStorage.getItem(
+            ((window as any).OTTInstanceNamespace || "") + "stb_settings_backup"
+        );
         if (!d) {
             window.showShift(_("No saved settings found"));
             return;

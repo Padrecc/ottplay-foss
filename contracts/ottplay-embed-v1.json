@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "protocol": "postMessage",
+  "direction": "parent-to-iframe",
+  "max_message_bytes": 8192,
+  "max_id_chars": 64,
+  "max_outstanding": 32,
+  "request_timeout_ms": 5000,
+  "ancestors_max": 8,
+  "instance_pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+  "namespace_format": "ottplay:embed:<instance>:",
+  "bootstrap_global": "OTTEmbedInstance",
+  "bootstrap": {
+    "v": 1,
+    "protocol": 1,
+    "instance": "kitchen",
+    "ancestors": ["https://ha.example:8123"],
+    "delegatedFullscreen": true,
+    "mutedStart": true
+  },
+  "origin_rule": "exact ASCII origin equality against OTTEmbedInstance.ancestors; '*' and 'null' are rejected by the server before the route is mounted",
+  "envelope": {
+    "request": {
+      "channel": "ottplay-embed",
+      "v": 1,
+      "id": "req-1",
+      "op": "status",
+      "params": {}
+    },
+    "success": {
+      "channel": "ottplay-embed",
+      "v": 1,
+      "id": "req-1",
+      "ok": true,
+      "result": {}
+    },
+    "failure": {
+      "channel": "ottplay-embed",
+      "v": 1,
+      "id": "req-1",
+      "ok": false,
+      "error": "unsupported"
+    }
+  },
+  "operations": [
+    "status",
+    "providers",
+    "provider",
+    "channels",
+    "categories",
+    "playChannel",
+    "key",
+    "setVolume",
+    "configure",
+    "fullscreen"
+  ],
+  "events": ["ready", "status", "playback"],
+  "errors": [
+    "invalid_request",
+    "unsupported",
+    "forbidden_origin",
+    "unknown_channel",
+    "not_ready",
+    "busy",
+    "timeout",
+    "storage_unavailable"
+  ],
+  "notes": [
+    "No credentials travel in the URL. A parent pushes the control server URL and token once via `configure`, after the iframe has announced `ready`; the page stores them in its instance namespace.",
+    "`clear` is intentionally absent: storage.clear() wipes the whole origin and would erase every other instance on the same port.",
+    "Each instance derives its own device identity from its namespace, so the control server sees one device per panel."
+  ]
+}

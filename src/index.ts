@@ -360,6 +360,7 @@ import {
     ottInBottomInfoBand,
 } from "./key-handler";
 import { showHomeIntegration } from "./plugins/home-integration";
+import { installEmbedBridge } from "./plugins/embed-bridge";
 import { createKiosk } from "./plugins/kiosk";
 import { bindKioskScreen } from "./plugins/kiosk-screen";
 import { installRemoteInspection } from "./plugins/remote-inspect";
@@ -6602,6 +6603,8 @@ window.showPopup = showPopup;
 
 (window as any).__ottKiosk = createKiosk(window);
 bindKioskScreen(window);
+// Only an embedded instance (server-injected bootstrap) installs this listener.
+installEmbedBridge(window);
 var remoteInspection = installRemoteInspection(window);
 
 // Runtime authority follows the actual connection, even when saved preferences cannot be updated.
@@ -7187,8 +7190,10 @@ window.settingsCommands = function (): void {
     if (!uid) {
         try {
             uid =
-                w.localStorage.getItem("ott_device_uuid") ||
-                w.localStorage.getItem("deviceId");
+                w.localStorage.getItem(
+                    w.OTTInstanceNamespace + "ott_device_uuid"
+                ) ||
+                w.localStorage.getItem(w.OTTInstanceNamespace + "deviceId");
         } catch (_error) {}
     }
     uid = uid || "not generated";

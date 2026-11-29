@@ -122,6 +122,12 @@
       "rangeStrategy": "pin",
       "allowedVersions": ">=2.12.0 <2.13.0",
       "automerge": false
+    },
+    {
+      "description": "Toolkit references remain pinned until the vendored release engine and its local adaptations migrate together.",
+      "matchManagers": ["custom.regex", "custom.jsonata"],
+      "matchDepNames": ["victron-venus/venus-os-ci-toolkit"],
+      "enabled": false
     }
   ],
   "pip_requirements": {

@@ -19,8 +19,8 @@ use anyhow::{bail, Context};
 use axum::{
     body::Bytes,
     extract::{Path, Query},
-    http::{HeaderMap, HeaderValue, StatusCode},
-    response::{Html, IntoResponse},
+    http::{header, HeaderMap, HeaderValue, StatusCode},
+    response::{Html, IntoResponse, Response},
     routing::{any, get, post},
     Json, Router,
 };
@@ -148,6 +148,11 @@ struct Cli {
     /// When `--cert`/`--key` are set and no ports are given, defaults to `[8443]`.
     #[arg(long, action = clap::ArgAction::Append, requires_all = ["cert", "key"])]
     https_port: Vec<u16>,
+    /// Exact parent origin allowed to frame `/embed/<instance>/`. Repeatable.
+    /// Omit to leave the embed route disabled; `/`, `/f/*` and `/dist/home`
+    /// keep their existing framing policy either way.
+    #[arg(long, action = clap::ArgAction::Append)]
+    embed_ancestor: Vec<String>,
 }
 
 impl Cli {
@@ -622,6 +627,9 @@ async fn main() -> anyhow::Result<()> {
         "--allow-lan-local-media requires OTT_OFFLINE_MEDIA_READONLY_PATHS"
     );
     let (http_ports, https_ports) = cli.listen_ports()?;
+    // Validate the embed allowlist before binding; a bad origin must not
+    // produce a listening server that silently refuses every child frame.
+    let embed_ancestors = embed_ancestors(&cli.embed_ancestor)?;
     // rustls 0.23: both aws-lc-rs and ring end up linked (reqwest + tokio-rustls feature
     // unification). Install an explicit process default before ServerConfig::builder(),
     // otherwise HTTPS listen panics with "no process-level CryptoProvider available".
@@ -702,6 +710,7 @@ async fn main() -> anyhow::Result<()> {
         .merge(stalker_api::routes())
         .merge(msx::routes())
         .merge(device_entry_routes(std::path::Path::new(".")))
+        .merge(embed_entry_routes(std::path::Path::new("."), &embed_ancestors))
         .merge(player_asset_routes(std::path::Path::new(".")))
         // Operator-local overrides (gitignored); 404 if directory missing
         .nest_service("/local", ServeDir::new("local"))
@@ -884,6 +893,107 @@ fn device_entry_routes(directory: &std::path::Path) -> Router {
         .route("/f/*device", get(entry))
 }
 
+/// Exact parent origins allowed to frame an embed instance.
+///
+/// The list is deliberately narrower than CSP syntax: only `http(s)://host[:port]`
+/// with no path, credentials, query or fragment. `*`, `'self'` and `null` are
+/// rejected so an operator cannot accidentally widen the policy beyond the one
+/// Home Assistant origin they meant to authorize.
+const EMBED_ANCESTORS_MAX: usize = 8;
+const EMBED_INSTANCE_MAX: usize = 32;
+
+fn embed_ancestors(raw: &[String]) -> anyhow::Result<Vec<String>> {
+    anyhow::ensure!(
+        raw.len() <= EMBED_ANCESTORS_MAX,
+        "--embed-ancestor accepts at most {EMBED_ANCESTORS_MAX} origins"
+    );
+    let mut checked: Vec<String> = Vec::new();
+    for value in raw {
+        let origin = embed_origin(value)
+            .with_context(|| format!("invalid --embed-ancestor {value:?}"))?;
+        if !checked.contains(&origin) {
+            checked.push(origin);
+        }
+    }
+    Ok(checked)
+}
+
+fn embed_origin(raw: &str) -> anyhow::Result<String> {
+    anyhow::ensure!(!raw.is_empty(), "origin is empty");
+    anyhow::ensure!(raw.is_ascii(), "origin must be ASCII");
+    let (scheme, rest) = raw
+        .split_once("://")
+        .context("origin needs an explicit http:// or https:// scheme")?;
+    let scheme = scheme.to_ascii_lowercase();
+    anyhow::ensure!(
+        scheme == "http" || scheme == "https",
+        "scheme must be http or https"
+    );
+    anyhow::ensure!(!rest.is_empty(), "origin has no host");
+    anyhow::ensure!(
+        !rest.contains(['/', '?', '#', '@', '\\', '*']),
+        "origin must be an exact scheme, host and port with no path, query, fragment or credentials"
+    );
+
+    // A bracketed IPv6 literal is the only place a colon is not a port separator.
+    let (host, port) = if let Some(inner) = rest.strip_prefix('[') {
+        let (address, tail) = inner.split_once(']').context("unterminated IPv6 literal")?;
+        anyhow::ensure!(!address.is_empty(), "empty IPv6 literal");
+        anyhow::ensure!(
+            address.bytes().all(|b| b.is_ascii_hexdigit() || b == b':' || b == b'.'),
+            "invalid IPv6 literal"
+        );
+        match tail {
+            "" => (format!("[{address}]"), None),
+            tail => (
+                format!("[{address}]"),
+                Some(tail.strip_prefix(':').context("unexpected IPv6 suffix")?),
+            ),
+        }
+    } else {
+        match rest.rsplit_once(':') {
+            Some((host, port)) => (host.to_string(), Some(port)),
+            None => (rest.to_string(), None),
+        }
+    };
+
+    anyhow::ensure!(!host.is_empty(), "origin has no host");
+    anyhow::ensure!(port.is_none_or(|value| !value.is_empty()), "empty port");
+    anyhow::ensure!(
+        host.bytes().all(|byte| byte.is_ascii_alphanumeric()
+            || matches!(byte, b'.' | b'-' | b'_' | b'[' | b']' | b':')),
+        "origin host has invalid characters"
+    );
+
+    let origin = match port {
+        None => format!("{scheme}://{host}"),
+        Some(port) => {
+            anyhow::ensure!(
+                port.bytes().all(|b| b.is_ascii_digit()),
+                "invalid port"
+            );
+            let number: u32 = port.parse().context("invalid port")?;
+            anyhow::ensure!((1..=65535).contains(&number), "port out of range");
+            format!("{scheme}://{host}:{number}")
+        }
+    };
+    Ok(origin)
+}
+
+/// Embed instance names address one isolated player profile inside the page.
+fn valid_instance(raw: &str) -> bool {
+    let mut bytes = raw.bytes();
+    match bytes.next() {
+        Some(first) if first.is_ascii_lowercase() || first.is_ascii_digit() => {}
+        _ => return false,
+    }
+    raw.len() <= EMBED_INSTANCE_MAX
+        && raw
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+}
+
+
 // Home is a same-origin owned panel, not a public embeddable player. A meta
 // CSP cannot enforce frame-ancestors: emit it on the actual HTTP responses.
 async fn home_frame_headers(
@@ -953,6 +1063,71 @@ async fn home_frame_headers(
             .or_insert(HeaderValue::from_static("SAMEORIGIN"));
     }
     response
+}
+
+/// A Home Assistant sidebar panel frames the player from a different origin.
+///
+/// Only `/embed/<instance>/` carries this policy. The instance slug becomes the
+/// storage namespace and the device identity suffix in the page, so two panels
+/// never share a playlist, profile or registered device. The allowlist is
+/// exact-origin and comes from `--embed-ancestor`; with no configured origin the
+/// route is not mounted at all rather than falling back to a permissive policy.
+fn embed_entry_routes(directory: &std::path::Path, ancestors: &[String]) -> Router {
+    if ancestors.is_empty() {
+        return Router::new();
+    }
+    let directory = directory.to_path_buf();
+    let ancestors = ancestors.to_vec();
+    let entry = move |axum::extract::Path(instance): axum::extract::Path<String>| {
+        let directory = directory.clone();
+        let ancestors = ancestors.clone();
+        async move { embed_root(&directory, &ancestors, &instance) }
+    };
+    Router::new()
+        .route("/embed/:instance", get(entry.clone()))
+        .route("/embed/:instance/", get(entry))
+}
+
+fn embed_root(directory: &std::path::Path, ancestors: &[String], instance: &str) -> Response {
+    if !valid_instance(instance) {
+        return (StatusCode::NOT_FOUND, "Unknown embed instance").into_response();
+    }
+    let Html(html) = read_root(directory);
+    let bootstrap = format!(
+        "<script>window.OTTEmbedInstance = Object.freeze({{v: 1, instance: {}, ancestors: {}, ns: {}, protocol: 1, delegatedFullscreen: true, mutedStart: true}});</script>",
+        serde_json::to_string(instance).unwrap_or_else(|_| "\"\"".into()),
+        serde_json::to_string(ancestors).unwrap_or_else(|_| "[]".into()),
+        serde_json::to_string(&format!("ottplay:embed:{instance}:")).unwrap_or_else(|_| "\"\"".into()),
+    );
+    let body = match html.find("<head>") {
+        Some(index) => {
+            let split = index + "<head>".len();
+            format!("{}{}{}", &html[..split], bootstrap, &html[split..])
+        }
+        // A document without <head> still boots; prepend so the globals exist
+        // before any script the page itself loads.
+        None => format!("{bootstrap}{html}"),
+    };
+    let sources = ancestors
+        .iter()
+        .map(|origin| format!(" {origin}"))
+        .collect::<String>();
+    let policy = format!("frame-ancestors 'self'{sources}");
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8")),
+            (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
+            (
+                header::CONTENT_SECURITY_POLICY,
+                HeaderValue::from_str(&policy)
+                    .unwrap_or_else(|_| HeaderValue::from_static("frame-ancestors 'none'")),
+            ),
+            (header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff")),
+        ],
+        body,
+    )
+        .into_response()
 }
 
 fn player_asset_routes(directory: &std::path::Path) -> Router {
@@ -2707,6 +2882,212 @@ mod device_entry_tests {
                 "{old}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod embed_route_tests {
+    use super::*;
+    use axum::body::{to_bytes, Body};
+    use axum::http::Request;
+    use std::path::PathBuf;
+
+    struct RootFixture {
+        directory: PathBuf,
+    }
+
+    impl Drop for RootFixture {
+        fn drop(&mut self) {
+            std::fs::remove_dir_all(&self.directory).unwrap();
+        }
+    }
+
+    fn fixture() -> RootFixture {
+        // Tests in one binary run on parallel threads: a clock stamp can repeat
+        // and would let one Drop remove another test's fixture root.
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let stamp = NEXT.fetch_add(1, Ordering::Relaxed);
+        let directory = std::env::temp_dir().join(format!(
+            "ottplay-embed-route-{}-{stamp}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(directory.join("dist/home")).unwrap();
+        std::fs::create_dir_all(directory.join("devices/lg/webos")).unwrap();
+        std::fs::write(
+            directory.join("dist/index.html"),
+            "<!doctype html><html><head><title>Player</title></head><body></body></html>",
+        )
+        .unwrap();
+        std::fs::write(
+            directory.join("dist/home/index.html"),
+            "<!doctype html><title>Home</title>",
+        )
+        .unwrap();
+        std::fs::write(
+            directory.join("devices/lg/webos/device.js"),
+            "/* adapter */",
+        )
+        .unwrap();
+        RootFixture { directory }
+    }
+
+    fn app(directory: &std::path::Path, ancestors: &[&str]) -> Router {
+        let ancestors: Vec<String> = ancestors.iter().map(|value| value.to_string()).collect();
+        player_asset_routes(directory)
+            .merge(device_entry_routes(directory))
+            .merge(embed_entry_routes(directory, &ancestors))
+    }
+
+    async fn get(app: &mut Router, path: &str) -> Response {
+        app.call(Request::builder().uri(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap()
+    }
+
+    fn policies(response: &Response) -> Vec<String> {
+        response
+            .headers()
+            .get_all("content-security-policy")
+            .iter()
+            .map(|value| value.to_str().unwrap().to_string())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn embed_entry_frames_only_configured_ancestors_and_bootstraps_the_instance() {
+        let fixture = fixture();
+        let mut app = app(
+            &fixture.directory,
+            &["https://ha.example:8123", "https://ha.example"],
+        );
+        for path in ["/embed/kitchen", "/embed/kitchen/"] {
+            let response = get(&mut app, path).await;
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            assert_eq!(
+                policies(&response),
+                vec!["frame-ancestors 'self' https://ha.example:8123 https://ha.example".to_string()],
+                "{path}"
+            );
+            // XFO cannot express an allowlist; emitting it would block the panel.
+            assert!(
+                !response.headers().contains_key("x-frame-options"),
+                "{path}"
+            );
+            assert_eq!(
+                response.headers()["cache-control"],
+                "no-store",
+                "{path}"
+            );
+            let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+            let body = String::from_utf8(body.to_vec()).unwrap();
+            assert!(
+                body.starts_with(
+                    "<!doctype html><html><head><script>window.OTTEmbedInstance = Object.freeze({v: 1, instance: \"kitchen\", ancestors: [\"https://ha.example:8123\",\"https://ha.example\"], ns: \"ottplay:embed:kitchen:\", protocol: 1, delegatedFullscreen: true, mutedStart: true});</script>"
+                ),
+                "{path}: {body}"
+            );
+            assert!(body.contains("<title>Player</title>"), "{path}");
+        }
+    }
+
+    #[tokio::test]
+    async fn embed_route_is_absent_when_no_ancestor_is_configured() {
+        let fixture = fixture();
+        let mut app = app(&fixture.directory, &[]);
+        assert_eq!(
+            get(&mut app, "/embed/kitchen/").await.status(),
+            StatusCode::NOT_FOUND
+        );
+        // The ordinary player document still works and carries no framing policy.
+        let response = get(&mut app, "/dist/index.html").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(policies(&response).is_empty());
+    }
+
+    #[tokio::test]
+    async fn embed_route_rejects_instance_slugs_the_storage_namespace_cannot_hold() {
+        let fixture = fixture();
+        let mut app = app(&fixture.directory, &["https://ha.example"]);
+        for path in [
+            "/embed/Kitchen/",
+            "/embed/-kitchen/",
+            "/embed/_kitchen/",
+            "/embed/",
+            "/embed/kitchen%2Fextra/",
+            &format!("/embed/{}/", "a".repeat(EMBED_INSTANCE_MAX + 1)),
+        ] {
+            assert_eq!(
+                get(&mut app, path).await.status(),
+                StatusCode::NOT_FOUND,
+                "{path}"
+            );
+        }
+        // Colons and dots are excluded so a slug can never read as a device path.
+        assert!(!valid_instance("kitchen.tv"));
+        assert!(!valid_instance("kitchen:1"));
+        assert!(valid_instance("kitchen-2_x"));
+        assert!(valid_instance(&"a".repeat(EMBED_INSTANCE_MAX)));
+    }
+
+    #[tokio::test]
+    async fn existing_player_and_home_routes_keep_their_framing_policy_beside_embed() {
+        let fixture = fixture();
+        let mut app = app(&fixture.directory, &["https://ha.example:8123"]);
+        for path in ["/dist/index.html", "/f/lg/webos/", "/devices/lg/webos/device.js"] {
+            let response = get(&mut app, path).await;
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            assert!(policies(&response).is_empty(), "{path}");
+            assert!(
+                !response.headers().contains_key("x-frame-options"),
+                "{path}"
+            );
+        }
+        let home = get(&mut app, "/dist/home/index.html").await;
+        assert_eq!(home.status(), StatusCode::OK);
+        assert_eq!(policies(&home), vec!["frame-ancestors 'self'".to_string()]);
+        assert_eq!(home.headers()["x-frame-options"], "SAMEORIGIN");
+    }
+
+    #[test]
+    fn embed_ancestors_accepts_only_exact_ascii_origins() -> anyhow::Result<()> {
+        assert_eq!(
+            embed_ancestors(&[
+                "https://ha.example:8123".into(),
+                "HTTPS://ha.example".into(),
+                "https://ha.example:8123".into(),
+            ])?,
+            vec!["https://ha.example:8123", "https://ha.example"]
+        );
+        assert_eq!(embed_ancestors(&[])?, Vec::<String>::new());
+        assert!(embed_ancestors(&["http://[::1]:8123".into()])?.len() == 1);
+        for rejected in [
+            "",
+            "*",
+            "null",
+            "ha.example:8123",
+            "ftp://ha.example",
+            "https://ha.example/panel",
+            "https://ha.example?x=1",
+            "https://ha.example#top",
+            "https://user:pw@ha.example",
+            "https://ha.example:0",
+            "https://ha.example:70000",
+            "https://ha.example:",
+            "https://",
+            "https://ha example",
+            "https://h\u{00e4}.example",
+        ] {
+            assert!(
+                embed_ancestors(&[rejected.to_string()]).is_err(),
+                "accepted {rejected:?}"
+            );
+        }
+        let too_many: Vec<String> = (0..=EMBED_ANCESTORS_MAX)
+            .map(|index| format!("https://ha{index}.example"))
+            .collect();
+        assert!(embed_ancestors(&too_many).is_err());
+        Ok(())
     }
 }
 

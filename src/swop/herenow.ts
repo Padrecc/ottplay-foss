@@ -334,7 +334,10 @@ export function hereNowStore(w: any, collection: string): any {
         collect: function (): Promise<void> {
             // One small page per attempt; the cursor eventually reaches old orphans.
             // Dates belong to Site Data metadata, never to visitor-controlled fields.
-            var key = "ottplay.swop.gc." + collection;
+            var key =
+                (w.OTTInstanceNamespace || "") +
+                "ottplay.swop.gc." +
+                collection;
             var cursor = "";
             try {
                 cursor = w.localStorage.getItem(key) || "";

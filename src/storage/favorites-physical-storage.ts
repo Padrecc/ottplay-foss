@@ -54,7 +54,8 @@ function unchanged(
 export function createFavoritesPhysicalStorageRead(
     w: any,
     actualStorage: Storage,
-    currentAdapter: () => boolean
+    currentAdapter: () => boolean,
+    scope?: (key: string) => string
 ): FavoritesPhysicalStorageRead | null {
     try {
         var pins = [
@@ -96,7 +97,10 @@ export function createFavoritesPhysicalStorageRead(
             current: current,
             read: function (key: string): string | null {
                 if (!current()) throw new Error("unsupported_persistence");
-                var value = get.call(actualStorage, key);
+                var value = get.call(
+                    actualStorage,
+                    scope ? scope(key) : key
+                );
                 if ((value !== null && typeof value !== "string") || !current())
                     throw new Error("storage_unavailable");
                 return value;
@@ -110,13 +114,15 @@ export function createFavoritesPhysicalStorageRead(
 export function createFavoritesPhysicalStorageGrant(
     w: any,
     actualStorage: Storage,
-    currentAdapter: () => boolean
+    currentAdapter: () => boolean,
+    scope?: (key: string) => string
 ): FavoritesPhysicalStorageGrant | null {
     try {
         var reader = createFavoritesPhysicalStorageRead(
             w,
             actualStorage,
-            currentAdapter
+            currentAdapter,
+            scope
         );
         if (!reader) return null;
         var navigator = w.navigator,
@@ -176,6 +182,7 @@ export function createFavoritesPhysicalStorageGrant(
                     }
                 }
                 if (!held || !current() || !admitted()) return "conflict";
+                var physicalKey = scope ? scope(key) : key;
                 try {
                     if (read(key) !== before) return "conflict";
                 } catch (_) {
@@ -185,13 +192,13 @@ export function createFavoritesPhysicalStorageGrant(
                 // All application callbacks precede this final physical compare.
                 // No ownership/admission callbacks may intervene before the set.
                 try {
-                    if (get.call(actualStorage, key) !== before)
+                    if (get.call(actualStorage, physicalKey) !== before)
                         return "conflict";
                 } catch (_) {
                     return "conflict";
                 }
                 try {
-                    set.call(actualStorage, key, after);
+                    set.call(actualStorage, physicalKey, after);
                     return current() &&
                         read(key) === after &&
                         current() &&

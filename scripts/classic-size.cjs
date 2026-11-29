@@ -509,6 +509,16 @@ const PLAYER_PRESENCE_TRANSPORT_ALLOWANCE = Object.freeze({
     bytes: 27,
     gzipBytes: 10,
 });
+// Embed-instance support: slug/namespace validation, namespaced storage keys,
+// the boot bootstrap and the postMessage bridge add 5432 raw / 1672 gzip entry
+// bytes. Only entry-bundled code grows; provider, optional and legacy assets are
+// unchanged. Count the delta once in each complete total and keep the baseline
+// headroom by adding 20 gzip bytes for release identity variation.
+// Evidence: docs/evidence/embed-instance-size-20261128.json.
+const EMBED_INSTANCE_ENTRY_ALLOWANCE = Object.freeze({
+    bytes: 5432,
+    gzipBytes: 1692,
+});
 // Optional visibility of the two virtual category rows adds 1505 raw / 415 gzip
 // bytes in paired Node22.23.4 entry builds. Preserve the previous headroom;
 // count this entry-only change once in each aggregate, with no provider or
@@ -1016,7 +1026,8 @@ const BUDGET = Object.freeze({
         SHAKA_TRACKS_ENTRY_ALLOWANCE.bytes +
         ARCHIVE_RELATIVE_SEEK_ALLOWANCE.bytes +
         RELATIVE_SEEK_ENTRY_ALLOWANCE.bytes +
-        PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes,
+        PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes +
+        EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes,
     gzipBytes:
         MODERN_CATALOG_ENTRY_ALLOWANCE.gzipBytes +
         SEEK_PREVIEW_ENTRY_ALLOWANCE.gzipBytes +
@@ -1063,6 +1074,7 @@ const BUDGET = Object.freeze({
         ARCHIVE_RELATIVE_SEEK_ALLOWANCE.gzipBytes +
         RELATIVE_SEEK_ENTRY_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.gzipBytes +
+        EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes,
 });
 // The SJCL repair changes only the entry; retain the previous per-provider caps.
@@ -1304,7 +1316,8 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         SHAKA_TRACKS_ENTRY_ALLOWANCE.bytes +
         ARCHIVE_RELATIVE_SEEK_ALLOWANCE.bytes +
         RELATIVE_SEEK_ENTRY_ALLOWANCE.bytes +
-        PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes,
+        PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes +
+        EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes,
     gzipBytes:
         MODERN_CATALOG_ENTRY_ALLOWANCE.gzipBytes +
         SEEK_PREVIEW_ENTRY_ALLOWANCE.gzipBytes +
@@ -1366,6 +1379,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         ARCHIVE_RELATIVE_SEEK_ALLOWANCE.gzipBytes +
         RELATIVE_SEEK_ENTRY_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.gzipBytes +
+        EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes,
 });
 const OPTIONAL_BUDGET = Object.freeze({ bytes: 7800, gzipBytes: 3300 });
@@ -1659,6 +1673,7 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         PLEX_QUEUE_STEP_TOTAL_ALLOWANCE.bytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes +
         PLAYER_PRESENCE_TRANSPORT_ALLOWANCE.bytes +
+        EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.bytes,
     gzipBytes:
         MODERN_VPORTAL_ARTWORK_OPTIONAL_ALLOWANCE.gzipBytes +
@@ -1768,6 +1783,7 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         RELATIVE_SEEK_ENTRY_ALLOWANCE.gzipBytes +
         PLEX_QUEUE_STEP_TOTAL_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.gzipBytes +
+        EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_TRANSPORT_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes,
 });
@@ -2476,6 +2492,7 @@ module.exports = {
     DESKTOP_PLAYLIST_DROP_ALLOWANCE,
     DESKTOP_PLAYLIST_TRANSPORT_ENTRY_ALLOWANCE,
     ENTRY_IDENTITY_HEADROOM,
+    EMBED_INSTANCE_ENTRY_ALLOWANCE,
     EPG_PRESENTATION_ENTRY_ALLOWANCE,
     FAVORITES_CATEGORY_PERSISTENCE_ALLOWANCE,
     FAVORITES_RECOVERY_ENTRY_ALLOWANCE,

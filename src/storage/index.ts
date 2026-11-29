@@ -6,6 +6,83 @@ import {
     type FavoritesPhysicalStorageRead,
 } from "./favorites-physical-storage";
 
+// ---------------------------------------------------------------------------
+// Embed-instance namespace
+// ---------------------------------------------------------------------------
+//
+// One origin can host several embedded player instances (`/embed/<instance>/`).
+// Every instance must own its playlist, profile, favorites and device identity,
+// so all physical storage keys carry a namespace derived from the instance
+// slug. The ordinary (non-embedded) player keeps an empty namespace, which makes
+// every physical key byte-identical to the pre-embed behaviour.
+//
+// Keep the slug rule in sync with `valid_instance` in
+// `src-rs/server/src/main.rs` and the inline bootstrap in `index.html`.
+
+/** Same shape the Rust server enforces before it mounts the route. */
+const INSTANCE_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+
+/** A namespace this build produces: empty, or exactly one validated instance. */
+const NAMESPACE_PATTERN = /^ottplay:embed:[a-z0-9][a-z0-9_-]{0,31}:$/;
+
+/** Physical key prefix for an instance slug. */
+export function instanceNamespaceFor(instance: string): string {
+    return INSTANCE_PATTERN.test(instance)
+        ? "ottplay:embed:" + instance + ":"
+        : "";
+}
+
+/**
+ * Resolve the namespace the page boots into.
+ *
+ * The server injects `window.OTTEmbedInstance` before any page script runs. The
+ * `?instance=` fallback lets a plain browser tab mirror an embedded instance
+ * during development; it applies the same validation as the server.
+ */
+export function resolveInstanceNamespace(source?: any): string {
+    const w = source || (typeof window === "undefined" ? null : window);
+    if (!w) return "";
+    const bootstrap = w.OTTEmbedInstance;
+    if (bootstrap && typeof bootstrap.instance === "string")
+        return instanceNamespaceFor(bootstrap.instance);
+    let instance = "";
+    try {
+        const match = /[?&]instance=([^&#]*)/.exec(w.location.search || "");
+        if (match) instance = decodeURIComponent(match[1]);
+    } catch (_unavailable) {
+        return "";
+    }
+    return instanceNamespaceFor(instance);
+}
+
+let activeNamespace: string | null = null;
+
+/** Install the namespace once at boot. Invalid values fall back to the default. */
+export function setInstanceNamespace(namespace: string): void {
+    activeNamespace =
+        namespace === "" || NAMESPACE_PATTERN.test(namespace) ? namespace : "";
+}
+
+/** Active namespace; `""` for the ordinary single-player page. */
+export function instanceNamespace(): string {
+    // A module may touch storage before the boot installer runs.
+    if (activeNamespace === null) activeNamespace = resolveInstanceNamespace();
+    return activeNamespace;
+}
+
+/**
+ * Map a logical storage key to its physical key.
+ *
+ * Metadata keys are handled by the caller: they describe the origin, not a
+ * player profile, and must stay shared across instances so recovery works.
+ */
+export function instanceStorageKey(key: string): string {
+    return instanceNamespace() + key;
+}
+
+// Install the page's namespace before any profile is read below.
+setInstanceNamespace(resolveInstanceNamespace());
+
 /**
  * Storage abstraction layer.
  *
@@ -579,6 +656,7 @@ function createLocalStorageAdapter(): StorageAdapter {
     };
     const get = function (key: string): string | null {
         if (isStorageMetadataKey(key)) return null;
+        key = instanceStorageKey(key);
         if (overrides[key] || incomplete) {
             const value = fallback.get(key);
             return key === "parentPIN" && value === null && incomplete
@@ -599,6 +677,7 @@ function createLocalStorageAdapter(): StorageAdapter {
     };
     const set = function (key: string, value: string): void {
         if (isStorageMetadataKey(key)) return;
+        key = instanceStorageKey(key);
         if (nativeStorage && !incomplete) {
             try {
                 nativeStorage.setItem(key, value);
@@ -618,6 +697,7 @@ function createLocalStorageAdapter(): StorageAdapter {
     };
     const del = function (key: string): void {
         if (isStorageMetadataKey(key)) return;
+        key = instanceStorageKey(key);
         if (nativeStorage && !incomplete) {
             try {
                 nativeStorage.removeItem(key);
@@ -636,6 +716,14 @@ function createLocalStorageAdapter(): StorageAdapter {
         });
     };
     const clear = function (): void {
+        // An embedded instance owns only its namespace: clearing one panel must
+        // never wipe another panel's playlist, favorites or device identity.
+        if (instanceNamespace()) {
+            Object.keys(dump()).forEach(function (key) {
+                del(key);
+            });
+            return;
+        }
         if (nativeStorage) {
             try {
                 nativeStorage.clear();
@@ -663,27 +751,62 @@ function createLocalStorageAdapter(): StorageAdapter {
         });
     };
     const dump = function (): Record<string, string> {
+        const namespace = instanceNamespace();
+        if (!namespace) {
+            if (nativeStorage && !incomplete) {
+                try {
+                    const result: Record<string, string> = {};
+                    for (let i = 0; i < nativeStorage.length; i++) {
+                        const key = nativeStorage.key(i);
+                        if (key != null && !isStorageMetadataKey(key)) {
+                            const value = nativeStorage.getItem(key);
+                            if (value != null) result[key] = value;
+                        }
+                    }
+                    Object.keys(overrides).forEach(function (key) {
+                        const value = fallback.get(key);
+                        if (value == null) delete result[key];
+                        else result[key] = value;
+                    });
+                    return result;
+                } catch (_error) {
+                    failover();
+                }
+            }
+            return fallback.dump();
+        }
+        // Only this instance's keys, reported under their logical names, so a
+        // settings backup taken inside a panel restores inside the same panel.
+        const physical: Record<string, string> = {};
         if (nativeStorage && !incomplete) {
             try {
-                const result: Record<string, string> = {};
                 for (let i = 0; i < nativeStorage.length; i++) {
                     const key = nativeStorage.key(i);
-                    if (key != null && !isStorageMetadataKey(key)) {
-                        const value = nativeStorage.getItem(key);
-                        if (value != null) result[key] = value;
-                    }
+                    if (key == null || key.indexOf(namespace) !== 0) continue;
+                    const value = nativeStorage.getItem(key);
+                    if (value != null) physical[key] = value;
                 }
-                Object.keys(overrides).forEach(function (key) {
-                    const value = fallback.get(key);
-                    if (value == null) delete result[key];
-                    else result[key] = value;
-                });
-                return result;
             } catch (_error) {
                 failover();
             }
         }
-        return fallback.dump();
+        if (!nativeStorage || incomplete) {
+            const cookies = fallback.dump();
+            Object.keys(cookies).forEach(function (key) {
+                if (key.indexOf(namespace) === 0) physical[key] = cookies[key];
+            });
+        }
+        Object.keys(overrides).forEach(function (key) {
+            if (key.indexOf(namespace) !== 0) return;
+            const value = fallback.get(key);
+            if (value == null) delete physical[key];
+            else physical[key] = value;
+        });
+        const result: Record<string, string> = {};
+        Object.keys(physical).forEach(function (key) {
+            result[key.slice(namespace.length)] = physical[key];
+        });
+        return result;
     };
     var originalNative = nativeStorage;
     function physicalCurrent(): boolean {
@@ -698,14 +821,16 @@ function createLocalStorageAdapter(): StorageAdapter {
         ? createFavoritesPhysicalStorageGrant(
               window,
               originalNative,
-              physicalCurrent
+              physicalCurrent,
+              instanceStorageKey
           )
         : null;
     var favoritesRead = originalNative
         ? createFavoritesPhysicalStorageRead(
               window,
               originalNative,
-              physicalCurrent
+              physicalCurrent,
+              instanceStorageKey
           )
         : null;
     var adapter = createStorageAdapter(get, set, del, clear, dump);
@@ -721,9 +846,16 @@ function createLocalStorageAdapter(): StorageAdapter {
         // Cookie/session fallbacks have no durable transaction contract.
         if (!nativeStorage || incomplete || Object.keys(overrides).length)
             return false;
-        writeSettingsJournal(nativeStorage, writes, current);
+        // The journal is origin-scoped metadata; its entries carry physical keys.
+        writeSettingsJournal(
+            nativeStorage,
+            writes.map(function (entry) {
+                return { ...entry, key: instanceStorageKey(entry.key) };
+            }),
+            current
+        );
         writes.forEach(function (entry) {
-            fallback.del(entry.key);
+            fallback.del(instanceStorageKey(entry.key));
         });
         return true;
     };
@@ -1446,16 +1578,17 @@ export const stbGetItem = storage.get;
 /** Read the value a fresh page can recover, excluding session-memory fallbacks. */
 export function stbGetPersistedItem(key: string): string | null {
     if (settingsRecoveryRequired() || isStorageMetadataKey(key)) return null;
+    const physical = instanceStorageKey(key);
     const cookies = readStorageCookies();
     const overrides = readStorageFallback(cookies);
-    if (overrides !== null && overrides.indexOf(key) < 0) {
+    if (overrides !== null && overrides.indexOf(physical) < 0) {
         try {
             const backing = window.localStorage;
-            if (backing) return backing.getItem(key);
+            if (backing) return backing.getItem(physical);
         } catch (_unavailable) {}
     }
-    return Object.prototype.hasOwnProperty.call(cookies, key)
-        ? cookies[key]
+    return Object.prototype.hasOwnProperty.call(cookies, physical)
+        ? cookies[physical]
         : null;
 }
 
@@ -1466,7 +1599,7 @@ export function stbGetNotificationSetting(): string | null {
     document.cookie;
     var cookies = readStorageCookies();
     var overrides = readStorageFallback(cookies);
-    var key = "sNotificationsEnabled";
+    var key = instanceStorageKey("sNotificationsEnabled");
     if (overrides === null) throw new Error("storage_unavailable");
     if (overrides.indexOf(key) >= 0) {
         // A marked override without a readable value is not a new installation.

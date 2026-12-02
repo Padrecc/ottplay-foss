@@ -341,18 +341,15 @@ function installRemoteSettingsHost(w: any, ports: any): any {
                 if (
                     v.deviceUuid &&
                     (w.deviceUUID !== v.deviceUuid ||
-                        w.localStorage.getItem(
-                            deviceKey("ott_device_uuid")
-                        ) !== v.deviceUuid ||
+                        w.localStorage.getItem(deviceKey("ott_device_uuid")) !==
+                            v.deviceUuid ||
                         w.localStorage.getItem(deviceKey("deviceId")) !==
                             v.deviceUuid)
                 )
                     throw new Error("identity");
                 if (!v.deviceUuid) {
                     w.deviceUUID = "";
-                    w.localStorage.removeItem(
-                        deviceKey("ott_device_uuid")
-                    );
+                    w.localStorage.removeItem(deviceKey("ott_device_uuid"));
                     w.localStorage.removeItem(deviceKey("deviceId"));
                 }
                 done();

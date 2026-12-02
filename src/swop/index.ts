@@ -57,9 +57,10 @@ interface LocalSwopConfig {
  */
 export function ensureDeviceClientId(preferred?: string): string {
     var w = window as any;
-    var scope = typeof w.OTTInstanceNamespace === "string"
-        ? w.OTTInstanceNamespace
-        : "";
+    var scope =
+        typeof w.OTTInstanceNamespace === "string"
+            ? w.OTTInstanceNamespace
+            : "";
     var id = "";
     if (preferred && String(preferred).trim()) id = String(preferred).trim();
     if (!id && w.deviceUUID) id = String(w.deviceUUID).trim();

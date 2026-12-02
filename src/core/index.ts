@@ -769,7 +769,7 @@ export function openFullscreen(): void {
         var parent = (window as any).parent;
         if (parent && parent !== window && parent.postMessage) {
             parent.postMessage(
-                { channel: "ottplay-embed", v: 1, event: "fullscreen" },
+                { channel: "ottplay-embed", event: "fullscreen", v: 1 },
                 embedded.ancestors && embedded.ancestors[0]
                     ? embedded.ancestors[0]
                     : "*"

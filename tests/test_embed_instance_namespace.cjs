@@ -52,7 +52,11 @@ function boot(origin, { instance, search = "" } = {}) {
         location: { search },
     };
     if (instance !== undefined)
-        host.OTTEmbedInstance = { v: 1, instance, ancestors: ["https://ha.test"] };
+        host.OTTEmbedInstance = {
+            v: 1,
+            instance,
+            ancestors: ["https://ha.test"],
+        };
     const colors = {};
     const physical = {};
     vm.runInNewContext(physicalSource, {
@@ -130,10 +134,11 @@ function boot(origin, { instance, search = "" } = {}) {
     assert.equal(bedroom.storage.get("gateway"), null);
 
     // dump() reports logical names, so a settings backup restores in place.
-    assert.deepEqual(
-        Object.keys(kitchen.storage.dump()).sort(),
-        ["gateway", "m3uArr", "offlineProfiles"]
-    );
+    assert.deepEqual(Object.keys(kitchen.storage.dump()).sort(), [
+        "gateway",
+        "m3uArr",
+        "offlineProfiles",
+    ]);
     assert.deepEqual(Object.keys(bedroom.storage.dump()), ["m3uArr"]);
     assert(
         [...origin.keys()].every(
@@ -206,8 +211,10 @@ function boot(origin, { instance, search = "" } = {}) {
     );
     // The injected bootstrap always wins over the query string.
     assert.equal(
-        boot(origin, { instance: "kitchen", search: "?instance=bedroom" })
-            .instanceNamespace(),
+        boot(origin, {
+            instance: "kitchen",
+            search: "?instance=bedroom",
+        }).instanceNamespace(),
         namespaceFor("kitchen")
     );
 }

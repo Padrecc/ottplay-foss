@@ -591,4 +591,102 @@ check(
         }
     }
 );
+check(
+    "Edem settings load the provider asset before the settings codec runs",
+    () => {
+        const f = fixture();
+        const compare = f.run("settings_compare", {
+            number: 1,
+            provider: "edem",
+            runtime: f.state.runtime,
+            settings: { key: "private-key", list: 0, portal: "" },
+            version: 1,
+        });
+        f.install();
+        f.installFields();
+        assert.equal(f.scripts.length, 1);
+        assert(f.scripts[0].src.includes("remote-settings.js?beta-test"));
+        f.scripts[0].onload();
+        // The typed field codecs are in memory, so the provider family is next.
+        assert.equal(f.scripts.length, 2);
+        assert(f.scripts[1].src.includes("provider-edem.js?beta-test"));
+        // Nothing may reach the codec while the Edem factory is absent.
+        assert.equal(f.calls.length, 0);
+        assert.equal(compare.replies.length, 0);
+        f.w.__ottEdemDriver = { create: () => ({}) };
+        f.scripts[1].onload();
+        assert.deepEqual(f.calls, ["vportal"]);
+        assert.equal(compare.replies.length, 1);
+        assert.equal(compare.replies[0].status, "ok");
+        assert(!JSON.stringify(compare.replies).includes("private-key"));
+        const write = f.run("provider_settings", {
+            context: "context-1",
+            number: 1,
+            provider: "edem",
+            revision: "revision-1",
+            runtime: f.state.runtime,
+            settings: { key: "private-key", list: 0, portal: "" },
+            version: 1,
+        });
+        assert.equal(f.scripts.length, 2);
+        assert.equal(write.replies[0].status, "ok");
+        assert.equal(f.calls.length, 2);
+    }
+);
+check(
+    "Edem provider asset failure and stale callers never reach the codec",
+    () => {
+        for (const outcome of ["failed", "runtime", "source", "cancelled"]) {
+            const f = fixture();
+            const result = f.run("settings_compare", {
+                number: 1,
+                provider: "edem",
+                runtime: f.state.runtime,
+                settings: { key: "private-key", list: 0, portal: "" },
+                version: 1,
+            });
+            f.install();
+            f.installFields();
+            f.scripts[0].onload();
+            assert.equal(f.scripts.length, 2);
+            assert(f.scripts[1].src.includes("provider-edem.js"));
+            if (outcome === "failed") f.scripts[1].onerror();
+            else {
+                if (outcome === "runtime") f.state.runtime = "page-new";
+                if (outcome === "source") f.state.scope = "m3u:2";
+                if (outcome === "cancelled") result.cancel();
+                f.w.__ottEdemDriver = { create: () => ({}) };
+                f.scripts[1].onload();
+            }
+            assert.equal(f.calls.length, 0);
+            assert.equal(
+                result.replies.length,
+                outcome === "cancelled" ? 0 : 1
+            );
+            if (result.replies.length)
+                assert.notEqual(result.replies[0].status, "ok");
+        }
+    }
+);
+check(
+    "an already loaded Edem asset dispatches without fetching it again",
+    () => {
+        const f = fixture();
+        f.w.__ottEdemDriver = { create: () => ({}) };
+        const result = f.run("settings_compare", {
+            number: 1,
+            provider: "edem",
+            runtime: f.state.runtime,
+            settings: { key: "private-key", list: 0, portal: "" },
+            version: 1,
+        });
+        f.install();
+        f.installFields();
+        assert.equal(f.scripts.length, 1);
+        f.scripts[0].onload();
+        assert.equal(f.scripts.length, 1);
+        assert.deepEqual(f.calls, ["vportal"]);
+        assert.equal(result.replies[0].status, "ok");
+    }
+);
 console.log("OK: " + passed + " remote settings loader scenarios");

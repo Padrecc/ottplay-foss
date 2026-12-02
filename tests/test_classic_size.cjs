@@ -498,9 +498,7 @@ function capsWithoutAllowances(names) {
         EMBED_INSTANCE_ENTRY_ALLOWANCE,
         evidence.measured_allowance
     );
-    const entry = evidence.entries.find(
-        (row) => row.path === "dist/player.js"
-    );
+    const entry = evidence.entries.find((row) => row.path === "dist/player.js");
     for (const metric of ["bytes", "gzipBytes"])
         assert.equal(
             entry.candidate[metric] - entry.base[metric],
@@ -524,7 +522,8 @@ function capsWithoutAllowances(names) {
         assert.deepEqual(latestCaps[name], evidence.budget_after[scope]);
         for (const metric of ["bytes", "gzipBytes"]) {
             assert.equal(
-                latestCaps[name][metric] - EMBED_INSTANCE_ENTRY_ALLOWANCE[metric],
+                latestCaps[name][metric] -
+                    EMBED_INSTANCE_ENTRY_ALLOWANCE[metric],
                 evidence.budget_before[scope][metric],
                 name + " counts the embed instance once"
             );

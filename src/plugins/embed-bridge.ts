@@ -132,19 +132,21 @@ export function installEmbedBridge(w: any): void {
             count--;
         }
         delete replyTo[id];
-        send({ channel: CHANNEL, v: VERSION, id: id, ...body }, target);
+        send({ channel: CHANNEL, id: id, v: VERSION, ...body }, target);
     }
     function fail(id: string, error: string, message?: any): void {
         // The code is the contract; the message is a bounded convenience so a
         // parent can explain a refusal without translating codes itself.
         var detail = "";
         if (typeof message === "string")
-            detail = message.replace(/[\x00-\x1f\x7f]/g, " ").slice(0, MAX_MESSAGE);
+            detail = message
+                .replace(/[\x00-\x1f\x7f]/g, " ")
+                .slice(0, MAX_MESSAGE);
         settle(
             id,
             detail
-                ? { ok: false, error: error, message: detail }
-                : { ok: false, error: error }
+                ? { error: error, message: detail, ok: false }
+                : { error: error, ok: false }
         );
     }
     function run(id: string, op: string, params: any): void {
@@ -153,7 +155,10 @@ export function installEmbedBridge(w: any): void {
             // http(s) URL is accepted; the token is stored in the instance
             // namespace by the ordinary settings path.
             var url = params && params.url;
-            if (typeof url !== "string" || !/^https?:\/\/[^\s"'<>\\]{1,2048}$/.test(url)) {
+            if (
+                typeof url !== "string" ||
+                !/^https?:\/\/[^\s"'<>\\]{1,2048}$/.test(url)
+            ) {
                 fail(id, "invalid_request");
                 return;
             }
@@ -165,8 +170,8 @@ export function installEmbedBridge(w: any): void {
             }
             try {
                 w.__ottApplyEmbedConfiguration({
-                    url: url,
                     token: typeof params.token === "string" ? params.token : "",
+                    url: url,
                 });
             } catch (_) {
                 fail(id, "storage_unavailable");
@@ -256,11 +261,11 @@ export function installEmbedBridge(w: any): void {
     // announcement goes to every operator-approved ancestor, so the panel's
     // address need not be first in the allowlist. Never to a wildcard.
     var announcement = {
+        capabilities: OPERATIONS.slice(),
         channel: CHANNEL,
-        v: VERSION,
         event: "ready",
         instance: config.instance,
-        capabilities: OPERATIONS.slice(),
+        v: VERSION,
     };
     ancestors.forEach(function (origin: string) {
         send(announcement, origin);

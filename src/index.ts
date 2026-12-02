@@ -359,8 +359,8 @@ import {
     ottBottomInfoBandStart,
     ottInBottomInfoBand,
 } from "./key-handler";
-import { showHomeIntegration } from "./plugins/home-integration";
 import { installEmbedBridge } from "./plugins/embed-bridge";
+import { showHomeIntegration } from "./plugins/home-integration";
 import { createKiosk } from "./plugins/kiosk";
 import { bindKioskScreen } from "./plugins/kiosk-screen";
 import { installRemoteInspection } from "./plugins/remote-inspect";

@@ -97,10 +97,7 @@ export function createFavoritesPhysicalStorageRead(
             current: current,
             read: function (key: string): string | null {
                 if (!current()) throw new Error("unsupported_persistence");
-                var value = get.call(
-                    actualStorage,
-                    scope ? scope(key) : key
-                );
+                var value = get.call(actualStorage, scope ? scope(key) : key);
                 if ((value !== null && typeof value !== "string") || !current())
                     throw new Error("storage_unavailable");
                 return value;

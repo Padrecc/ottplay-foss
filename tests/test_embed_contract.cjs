@@ -61,7 +61,8 @@ assert(main.includes("EMBED_ANCESTORS_MAX: usize = 8"));
 // --- bootstrap the page reads ----------------------------------------------
 for (const field of ["v", "instance", "ancestors", "ns", "protocol"]) {
     assert(
-        main.includes(`${field}:`) || main.includes(`${field}: `.replace(": ", ":")),
+        main.includes(`${field}:`) ||
+            main.includes(`${field}: `.replace(": ", ":")),
         `Rust bootstrap declares ${field}`
     );
 }
@@ -110,8 +111,7 @@ for (const op of contract.operations) {
     );
 }
 assert(
-    bridge.includes('"configure"') &&
-        bridge.includes("parent.postMessage"),
+    bridge.includes('"configure"') && bridge.includes("parent.postMessage"),
     "Bridge answers configure and only posts to the parent"
 );
 assert(

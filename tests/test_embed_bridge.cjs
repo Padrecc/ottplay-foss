@@ -87,12 +87,16 @@ function boot(options = {}) {
                                           status: "rejected",
                                           data: {
                                               error:
-                                                  options.rejectMessage === undefined
+                                                  options.rejectMessage ===
+                                                  undefined
                                                       ? "x"
                                                       : options.rejectMessage,
                                           },
                                       }
-                                    : { status: "ok", data: { echo: request.action } }
+                                    : {
+                                          status: "ok",
+                                          data: { echo: request.action },
+                                      }
                             );
                         },
                     };
@@ -219,12 +223,11 @@ function request(bridge, op, params = {}, id = "req-1") {
         token: "a".repeat(32),
     });
     assert.equal(ok.message.ok, true);
-    assert.equal(
-        JSON.stringify(applied),
-        JSON.stringify([
-            { url: "https://control.example:8090", token: "a".repeat(32) },
-        ])
-    );
+    // The hook reads fields by name, so key order is not part of the payload.
+    assert.equal(applied.length, 1, "configure calls the hook once");
+    assert.equal(applied[0].url, "https://control.example:8090");
+    assert.equal(applied[0].token, "a".repeat(32));
+    assert.equal(Object.keys(applied[0]).length, 2, "url and token only");
     for (const bad of [
         {},
         { url: "javascript:alert(1)" },
@@ -271,20 +274,71 @@ function request(bridge, op, params = {}, id = "req-1") {
     const bridge = boot();
     const before = bridge.posted.length;
     for (const [data, origin, source] of [
-        [{ channel: "ottplay-embed", v: 1, id: "a", op: "status" }, "https://evil.example", undefined],
+        [
+            { channel: "ottplay-embed", v: 1, id: "a", op: "status" },
+            "https://evil.example",
+            undefined,
+        ],
         [{ channel: "other", v: 1, id: "a", op: "status" }, PARENT, undefined],
-        [{ channel: "ottplay-embed", v: 2, id: "a", op: "status" }, PARENT, undefined],
-        [{ channel: "ottplay-embed", v: 1, id: "", op: "status" }, PARENT, undefined],
-        [{ channel: "ottplay-embed", v: 1, id: "a".repeat(65), op: "status" }, PARENT, undefined],
-        [{ channel: "ottplay-embed", v: 1, id: "has space", op: "status" }, PARENT, undefined],
-        [{ channel: "ottplay-embed", v: 1, id: "a", op: "clear" }, PARENT, undefined],
-        [{ channel: "ottplay-embed", v: 1, id: "a", op: "settings" }, PARENT, undefined],
-        [{ channel: "ottplay-embed", v: 1, id: "a", op: "status", params: { pad: "x".repeat(9000) } }, PARENT, undefined],
-        [{ channel: "ottplay-embed", v: 1, id: "a", op: "status" }, PARENT, { malicious: true }],
+        [
+            { channel: "ottplay-embed", v: 2, id: "a", op: "status" },
+            PARENT,
+            undefined,
+        ],
+        [
+            { channel: "ottplay-embed", v: 1, id: "", op: "status" },
+            PARENT,
+            undefined,
+        ],
+        [
+            {
+                channel: "ottplay-embed",
+                v: 1,
+                id: "a".repeat(65),
+                op: "status",
+            },
+            PARENT,
+            undefined,
+        ],
+        [
+            { channel: "ottplay-embed", v: 1, id: "has space", op: "status" },
+            PARENT,
+            undefined,
+        ],
+        [
+            { channel: "ottplay-embed", v: 1, id: "a", op: "clear" },
+            PARENT,
+            undefined,
+        ],
+        [
+            { channel: "ottplay-embed", v: 1, id: "a", op: "settings" },
+            PARENT,
+            undefined,
+        ],
+        [
+            {
+                channel: "ottplay-embed",
+                v: 1,
+                id: "a",
+                op: "status",
+                params: { pad: "x".repeat(9000) },
+            },
+            PARENT,
+            undefined,
+        ],
+        [
+            { channel: "ottplay-embed", v: 1, id: "a", op: "status" },
+            PARENT,
+            { malicious: true },
+        ],
         [null, PARENT, undefined],
         ["ottplay-embed", PARENT, undefined],
     ]) {
-        bridge.deliver(data, origin, source === undefined ? bridge.host.parent : source);
+        bridge.deliver(
+            data,
+            origin,
+            source === undefined ? bridge.host.parent : source
+        );
     }
     assert.equal(
         bridge.posted.length,
@@ -301,7 +355,11 @@ function request(bridge, op, params = {}, id = "req-1") {
     request(bridge, "configure", { url: "https://control.example" });
     const reply = request(bridge, "status");
     assert.equal(reply.message.ok, false);
-    assert.equal(reply.message.error, "unsupported", "Rejections are normalized");
+    assert.equal(
+        reply.message.error,
+        "unsupported",
+        "Rejections are normalized"
+    );
     assert(
         reply.message.message === "x",
         "The player's own reason reaches the panel as a bounded message"
@@ -337,7 +395,11 @@ function request(bridge, op, params = {}, id = "req-1") {
     assert.equal(bridge.dispatched.length, 1);
     const after = bridge.posted.length;
     request(bridge, "status", {}, "dup");
-    assert.equal(bridge.dispatched.length, 1, "Pending duplicate not redelivered");
+    assert.equal(
+        bridge.dispatched.length,
+        1,
+        "Pending duplicate not redelivered"
+    );
     assert.equal(bridge.posted.length, after, "Pending duplicate not answered");
     // The same id is reusable once the first request settles.
     bridge.release();
@@ -354,7 +416,11 @@ function request(bridge, op, params = {}, id = "req-1") {
     assert.equal(bridge.dispatched.length, contract.max_outstanding);
     const overflow = request(bridge, "status", {}, "overflow");
     assert.equal(overflow.message.ok, false);
-    assert.equal(overflow.message.error, "busy", "Overflow is refused, not queued");
+    assert.equal(
+        overflow.message.error,
+        "busy",
+        "Overflow is refused, not queued"
+    );
     assert.equal(bridge.dispatched.length, contract.max_outstanding);
     bridge.release();
     // Two ancestors announced ready; each of the max_outstanding admitted

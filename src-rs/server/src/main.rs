@@ -1094,7 +1094,13 @@ fn embed_root(directory: &std::path::Path, ancestors: &[String], instance: &str)
     }
     let Html(html) = read_root(directory);
     let bootstrap = format!(
-        "<script>window.OTTEmbedInstance = Object.freeze({{v: 1, instance: {}, ancestors: {}, ns: {}, protocol: 1, delegatedFullscreen: true, mutedStart: true}});</script>",
+        // The framed page has to ask for the command server the same way the
+        // standalone build does. That build gets the profile from the bundler;
+        // this route serves the same document without it, so the page answered
+        // "no discovery profile" and never looked. A relative URL resolves
+        // against this route's own origin, which the discovery guard accepts.
+        "<script>window.OTTEmbedInstance = Object.freeze({{v: 1, instance: {}, ancestors: {}, ns: {}, protocol: 1, delegatedFullscreen: true, mutedStart: true}});</script>\
+<script>if(typeof window.__OTT_CONTROL_DISCOVERY_URL__===\"undefined\")window.__OTT_CONTROL_DISCOVERY_URL__=\"/api/control-discovery\";</script>",
         serde_json::to_string(instance).unwrap_or_else(|_| "\"\"".into()),
         serde_json::to_string(ancestors).unwrap_or_else(|_| "[]".into()),
         serde_json::to_string(&format!("ottplay:embed:{instance}:")).unwrap_or_else(|_| "\"\"".into()),
@@ -2989,6 +2995,29 @@ mod embed_route_tests {
             );
             assert!(body.contains("<title>Player</title>"), "{path}");
         }
+    }
+
+    #[tokio::test]
+    async fn embed_entry_lets_the_framed_page_discover_the_command_server() {
+        let fixture = fixture();
+        let mut app = app(&fixture.directory, &["https://ha.example:8123"]);
+        let response = get(&mut app, "/embed/kitchen/").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+        let body = String::from_utf8(body.to_vec()).unwrap();
+        // Without this the page reports "no discovery profile" and the
+        // first-run screen can never reach the control server.
+        assert!(
+            body.contains(
+                "if(typeof window.__OTT_CONTROL_DISCOVERY_URL__===\"undefined\")window.__OTT_CONTROL_DISCOVERY_URL__=\"/api/control-discovery\";"
+            ),
+            "{body}"
+        );
+        // The profile is same-origin and relative: no host, no credentials.
+        assert!(
+            !body.contains("__OTT_CONTROL_DISCOVERY_URL__=\"http"),
+            "{body}"
+        );
     }
 
     #[tokio::test]

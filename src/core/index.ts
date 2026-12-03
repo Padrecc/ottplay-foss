@@ -232,6 +232,36 @@ var _coreDemoMute: {
     muted: boolean;
 } | null = null;
 
+/**
+ * The embed start policy muted this player, and no gesture has lifted it yet.
+ *
+ * A framed page cannot autoplay with sound, so an embedded instance starts
+ * muted and the panel's first volume request is the gesture that unmutes it.
+ * Remember the debt so a later `playCoreMedia` does not mute the panel again.
+ */
+var _coreEmbedMute = false;
+
+/**
+ * The panel has supplied its autoplay gesture, so future plays leave audio on.
+ *
+ * The browser only needs `play()` muted until the first user gesture inside the
+ * frame. After that the panel may keep playing channels without one, so the
+ * start policy must not mute it again.
+ */
+var _coreEmbedAudible = false;
+
+/**
+ * The panel made its own audio decision; stop treating playback as muted-start.
+ *
+ * A volume change or a mute toggle is exactly the gesture the browser wanted, so
+ * the debt is paid either way: the element's own `muted` state belongs to the
+ * viewer from here on, not to the start policy.
+ */
+function settleCoreEmbedAudio(): void {
+    _coreEmbedMute = false;
+    if ((window as any).OTTEmbedInstance) _coreEmbedAudible = true;
+}
+
 function cancelCoreAutoPlayback(modeChange?: boolean): void {
     if (_coreAutoCancel) _coreAutoCancel(modeChange);
     _coreAutoCancel = null;
@@ -300,11 +330,19 @@ function playCoreMedia(media: HTMLVideoElement): void {
     if (media === video)
         setCoreDemoMute((window as any).ottplayDemoActive === true);
     // An embedded panel is cross-origin: an unmuted play() without a fresh user
-    // gesture is refused. Start muted there and let the panel unmute through
-    // `setVolume`, which runs inside the panel's own gesture.
+    // gesture is refused. Start muted there until the panel's own volume control
+    // supplies the gesture; `_coreEmbedAudible` then keeps later channels
+    // audible, and `_coreEmbedMute` records the debt the gesture has to pay.
     var embedded = (window as any).OTTEmbedInstance;
-    if (embedded && embedded.mutedStart === true && media === video)
+    if (
+        embedded &&
+        embedded.mutedStart === true &&
+        media === video &&
+        !_coreEmbedAudible
+    ) {
         (media as any).muted = true;
+        _coreEmbedMute = true;
+    }
     try {
         var result = media.play();
         if (isCoreThenable(result)) {
@@ -2774,6 +2812,9 @@ export function stbToggleMute(): void {
         return;
     }
     setCoreDemoMute(false);
+    // An explicit unmute is the gesture the embed start policy was waiting for;
+    // a deliberate mute must survive the next channel instead of being replayed.
+    if (video!.muted) settleCoreEmbedAudio();
     video!.muted = !video!.muted;
 }
 /**
@@ -2790,6 +2831,10 @@ export function stbGetVolume(): number {
  */
 export function stbSetVolume(v: number): void {
     video!.volume = v / 100;
+    // The panel's volume request is also its autoplay gesture: lift the embed
+    // start mute instead of reporting success while the frame stays silent.
+    if (_coreEmbedMute) video!.muted = false;
+    settleCoreEmbedAudio();
     if (coreDeviceEffects.volume) coreDeviceEffects.volume(v);
     (window as any).__ottPlayerState?.changed();
 }

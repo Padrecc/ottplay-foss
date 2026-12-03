@@ -37,7 +37,7 @@ const namespaceFor = (instance) =>
         : "";
 
 /** Boot the real storage module against one shared physical origin. */
-function boot(origin, { instance, search = "" } = {}) {
+function boot(origin, { instance, search = "", cookies = "" } = {}) {
     const host = {
         localStorage: {
             getItem: (key) => (origin.has(key) ? origin.get(key) : null),
@@ -71,7 +71,7 @@ function boot(origin, { instance, search = "" } = {}) {
             ...colors,
             ...physical,
             console,
-            document: { cookie: "" },
+            document: { cookie: cookies },
             exports: exported,
             require(name) {
                 if (name === "./favorites-physical-storage") return physical;
@@ -228,6 +228,88 @@ function boot(origin, { instance, search = "" } = {}) {
     page.storage.set("m3uArr", "plain");
     assert.equal(page.storage.get("m3uArr"), "plain");
     assert(origin.has("m3uArr"), "Writes go to the unnamespaced key");
+}
+
+// --- the logical PIN check survives the instance prefix -------------------
+{
+    const origin = new Map();
+    origin.set("ottplay:embed:kitchen:parentPIN", "1234");
+    const kitchen = boot(origin, { instance: "kitchen" });
+    assert.equal(
+        kitchen.storage.get("parentPIN"),
+        "1234",
+        "A panel reads its own PIN under the prefixed key"
+    );
+    // The incomplete-read fail-closed branch compares the logical key; a
+    // prefixed key must not make it report "no PIN" for a locked player.
+    assert.equal(
+        kitchen.storage.hasValue("parentPIN"),
+        true,
+        "hasValue still sees the panel's PIN"
+    );
+    // A corrupt override marker makes the cookie fallback incomplete, which is
+    // the fail-closed branch the logical-key check exists for.
+    const locked = boot(new Map(), {
+        instance: "kitchen",
+        cookies: "ottplayStorageFallback=pending",
+    });
+    assert.equal(
+        locked.storage.get("parentPIN"),
+        "!locked-invalid-pin",
+        "An unreadable store still fails closed for parentPIN in a panel"
+    );
+}
+
+// --- an ordinary backup never reads or erases another instance ------------
+{
+    const origin = new Map();
+    const kitchen = boot(origin, { instance: "kitchen" });
+    kitchen.storage.set("m3uArr", "kitchen-playlist");
+    kitchen.storage.set("parentPIN", "1234");
+    const plain = boot(origin);
+    // Restore needs the shared core snapshot helpers; a key-by-key copy that
+    // reports installation keys is enough to exercise the deletion set.
+    plain.host.OttPlayCore = {
+        classicInstallationState: () => ({}),
+        classicPortableKey: () => true,
+        classicPortableSnapshot: (items) => ({ ...items }),
+    };
+    plain.host.stbGetAllItems = plain.stbGetAllItems;
+    plain.host.stbGetItem = (key) => plain.storage.get(key);
+    plain.host.stbSetItem = (key, value) => plain.storage.set(key, value);
+    plain.host.stbDelItem = (key) => plain.storage.del(key);
+    plain.host.ottpStorage = plain.storage;
+    // The real store batches writes through this host callback; applying each
+    // write in order is enough for a deletion-set assertion.
+    plain.host.commitSettingsWrites = (writes) => {
+        for (const write of writes) {
+            if (write.after === null) write.storage.remove();
+            else write.storage.write(write.after);
+        }
+    };
+    plain.host.__ottPinSecurity = {
+        prepare: (value) => value,
+        protectRollback: (value) => value,
+    };
+    assert.equal(
+        Object.keys(plain.stbGetAllItems()).indexOf(
+            "ottplay:embed:kitchen:m3uArr"
+        ),
+        -1,
+        "Another instance's physical key never enters an ordinary backup"
+    );
+    plain.restoreLocalSettingsSnapshot({ m3uArr: "restored" });
+    assert.equal(
+        origin.get("ottplay:embed:kitchen:m3uArr"),
+        "kitchen-playlist",
+        "Restoring an ordinary backup cannot delete a panel's playlist"
+    );
+    assert.equal(
+        origin.get("ottplay:embed:kitchen:parentPIN"),
+        "1234",
+        "Restoring an ordinary backup cannot delete a panel's PIN"
+    );
+    assert.equal(plain.storage.get("m3uArr"), "restored");
 }
 
 console.log(

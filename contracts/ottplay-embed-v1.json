@@ -55,6 +55,44 @@
     "configure",
     "fullscreen"
   ],
+  "parameters": {
+    "status": {
+      "accepts": "{}"
+    },
+    "providers": {
+      "accepts": "{}"
+    },
+    "provider": {
+      "required": "query: string"
+    },
+    "channels": {
+      "optional": "search: string"
+    },
+    "categories": {
+      "required": "runtime: string matching ^[a-z0-9-]{1,64}$ (the `runtime` from the player's own `status`)",
+      "optional": "catalog: string matching ^[A-Za-z0-9_.:-]{1,128}$",
+      "ignored": "offset and limit are fixed to the first page of 200 so the reply stays bounded",
+      "reply": "carries the receipt the parent needs for a later `select`"
+    },
+    "playChannel": {
+      "required": "query: string, a channel number or name"
+    },
+    "key": {
+      "required": "key: one of the named remote keys the control server accepts",
+      "deferred": "the key press runs after the reply is posted, so the parent learns the outcome before the UI it triggered changes"
+    },
+    "setVolume": {
+      "required": "level: finite number in 0..=100",
+      "effect": "also lifts the muted start the frame needed for autoplay"
+    },
+    "configure": {
+      "required": "url: absolute http(s) URL; token: string",
+      "note": "sent once, after `ready`; never carried in the page URL"
+    },
+    "fullscreen": {
+      "optional": "exit: true to leave fullscreen"
+    }
+  },
   "events": ["ready", "status", "playback"],
   "errors": [
     "invalid_request",

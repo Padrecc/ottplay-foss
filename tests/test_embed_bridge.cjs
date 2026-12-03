@@ -30,6 +30,8 @@ function boot(options = {}) {
     const dispatched = [];
     const held = [];
     const timeouts = [];
+    const deferred = [];
+    const effects = [];
     const host = {
         addEventListener(type, handler) {
             assert.equal(type, "message");
@@ -73,8 +75,12 @@ function boot(options = {}) {
             require(name) {
                 if (name === "../commands/remote-requests")
                     return {
-                        executeRemoteRequest(request, done) {
+                        executeRemoteRequest(request, done, afterReply) {
                             dispatched.push(request);
+                            // The input lane defers its key press until the
+                            // reply is posted; the bridge must honour that.
+                            if (afterReply)
+                                afterReply(() => effects.push("key"));
                             if (options.hold) {
                                 held.push(() =>
                                     done({ status: "ok", data: {} })
@@ -110,14 +116,21 @@ function boot(options = {}) {
     const deliver = (data, origin = PARENT, source = host.parent) =>
         listeners.forEach((handler) => handler({ data, origin, source }));
     return {
+        deferred,
         deliver,
         dispatched,
+        effects,
         host,
         listeners,
         posted,
         release: () => held.splice(0).forEach((fn) => fn()),
         timeouts,
     };
+}
+
+/** The bridge runs in a VM context, so copy objects into this realm first. */
+function plain(value) {
+    return JSON.parse(JSON.stringify(value));
 }
 
 function request(bridge, op, params = {}, id = "req-1") {
@@ -190,9 +203,9 @@ function request(bridge, op, params = {}, id = "req-1") {
         providers: [{}, "providers"],
         provider: [{ query: "1" }, "provider"],
         channels: [{ search: "news" }, "channels"],
-        categories: [{}, "categories"],
+        categories: [{ runtime: "abc123" }, "categories"],
         playChannel: [{ query: "1" }, "play"],
-        key: [{ command: "back" }, "command"],
+        key: [{ key: "back" }, "input"],
         setVolume: [{ level: 25 }, "command"],
     };
     for (const [op, [params, action]] of Object.entries(cases)) {
@@ -212,6 +225,108 @@ function request(bridge, op, params = {}, id = "req-1") {
     const exitReply = request(bridge, "fullscreen", { exit: true });
     assert.equal(exitReply.message.ok, true);
     assert.equal(bridge.dispatched.filter((e) => e === "exit").length, 1);
+}
+
+// --- categories names the catalogue generation the panel is looking at ---
+{
+    const bridge = boot();
+    const reply = request(bridge, "categories", {
+        runtime: "abc123",
+        catalog: "movies",
+    });
+    assert.equal(reply.message.ok, true);
+    assert.deepEqual(plain(bridge.dispatched[bridge.dispatched.length - 1]), {
+        action: "categories",
+        params: {
+            catalog: "movies",
+            limit: 200,
+            offset: 0,
+            op: "list",
+            runtime: "abc123",
+        },
+    });
+    // The dispatcher refuses a listing without the owning runtime, so the
+    // bridge must not synthesize one or pass an untrusted value through.
+    for (const params of [
+        {},
+        { runtime: "ABC123" },
+        { runtime: "abc123", op: "select" },
+        { runtime: "abc123", runtime2: "x" },
+        { runtime: 7 },
+    ]) {
+        const refused = request(bridge, "categories", params);
+        assert.equal(
+            refused.message.error,
+            "invalid_request",
+            JSON.stringify(params)
+        );
+    }
+    assert.equal(
+        bridge.dispatched.filter((e) => e.action === "categories").length,
+        1,
+        "No refused request reached the dispatcher"
+    );
+}
+
+// --- key is acknowledged input, and its effect waits for the reply -------
+{
+    const bridge = boot();
+    const before = bridge.posted.length;
+    const reply = request(bridge, "key", { key: "back" });
+    assert.deepEqual(plain(bridge.dispatched[bridge.dispatched.length - 1]), {
+        action: "input",
+        params: { key: "back" },
+    });
+    assert.equal(reply.message.ok, true);
+    assert.equal(bridge.posted.length, before + 1);
+    assert.deepEqual(bridge.effects, ["key"], "The deferred effect ran once");
+    // A panel must not be able to smuggle an unrelated command verb.
+    for (const params of [
+        { command: "back" },
+        {},
+        { key: "restart_app" },
+        { key: "BACK" },
+    ]) {
+        const refused = request(bridge, "key", params);
+        assert.equal(
+            refused.message.error,
+            "invalid_request",
+            JSON.stringify(params)
+        );
+    }
+    assert.deepEqual(bridge.effects, ["key"], "Refusals dispatch nothing");
+}
+
+// --- setVolume sends a number the wire contract accepts ------------------
+{
+    const bridge = boot();
+    request(bridge, "setVolume", { level: 25 });
+    const sent = plain(bridge.dispatched[bridge.dispatched.length - 1]);
+    assert.deepEqual(sent, {
+        action: "command",
+        params: { command: "set_volume", volume: 25 },
+    });
+    assert.equal(
+        typeof sent.params.volume,
+        "number",
+        "validPlayerCommand requires a finite number, not a string"
+    );
+    for (const params of [
+        { level: "25" },
+        { level: -1 },
+        { level: 100.5 },
+        { level: Number.NaN },
+        { level: Number.POSITIVE_INFINITY },
+        { level: true },
+        {},
+    ]) {
+        const refused = request(bridge, "setVolume", params);
+        assert.equal(
+            refused.message.error,
+            "invalid_request",
+            JSON.stringify(params)
+        );
+    }
 }
 
 // --- configure: URL only, token stays out of the URL ----------------------

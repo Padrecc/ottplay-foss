@@ -32,6 +32,32 @@ const OPERATIONS = [
     "fullscreen",
 ];
 
+/** Inputs the player's remote surface already exposes as named keys. */
+const KEYS = [
+    "up",
+    "down",
+    "left",
+    "right",
+    "ok",
+    "back",
+    "menu",
+    "settings",
+    "channels",
+    "guide",
+    "info",
+    "channel_up",
+    "channel_down",
+    "volume_up",
+    "volume_down",
+    "mute",
+    "play_pause",
+    "audio",
+    "aspect",
+    "zoom",
+    "pip",
+    "fullscreen",
+];
+
 /** Map a panel operation onto the control-server request the player already serves. */
 function requestFor(op: string, params: any): any | null {
     switch (op) {
@@ -46,25 +72,53 @@ function requestFor(op: string, params: any): any | null {
         case "channels":
             return { action: "channels", params: { search: params.search } };
         case "categories":
-            return { action: "categories", params: { op: "list" } };
+            // The dispatcher only lists Modern media catalogues, and it refuses a
+            // request that does not name the owner, the page window and the
+            // catalogue generation it read. The panel asks for page zero and
+            // accepts the current runtime; the reply carries the receipt it
+            // needs for a later `select`.
+            return typeof params.runtime === "string" &&
+                /^[a-z0-9-]{1,64}$/.test(params.runtime) &&
+                Object.keys(params).every(function (key: string) {
+                    return (
+                        ["runtime", "catalog", "offset", "limit"].indexOf(
+                            key
+                        ) >= 0
+                    );
+                })
+                ? {
+                      action: "categories",
+                      params: {
+                          catalog: params.catalog,
+                          limit: 200,
+                          offset: 0,
+                          op: "list",
+                          runtime: params.runtime,
+                      },
+                  }
+                : null;
         case "playChannel":
             return typeof params.query === "string"
                 ? { action: "play", params: { query: params.query } }
                 : null;
         case "key":
-            return typeof params.command === "string"
-                ? { action: "command", params: { command: params.command } }
+            // Navigation and transport keys are acknowledged input, not
+            // `handleCommand` verbs; the input lane owns their permission and
+            // surface checks and defers the effect until the reply is sent.
+            return typeof params.key === "string" &&
+                KEYS.indexOf(params.key) >= 0
+                ? { action: "input", params: { key: params.key } }
                 : null;
         case "setVolume":
-            return Number.isInteger(params.level) &&
+            // `validPlayerCommand` requires a finite number; the player clamps
+            // the range itself, but a panel typo should still be refused here.
+            return typeof params.level === "number" &&
+                isFinite(params.level) &&
                 params.level >= 0 &&
                 params.level <= 100
                 ? {
                       action: "command",
-                      params: {
-                          command: "set_volume",
-                          volume: String(params.level),
-                      },
+                      params: { command: "set_volume", volume: params.level },
                   }
                 : null;
         default:
@@ -201,25 +255,44 @@ export function installEmbedBridge(w: any): void {
             return;
         }
         var finished = false;
+        // Acknowledged input defers its key press until after the reply, so the
+        // panel learns the outcome before the UI it triggered can change.
+        var deferred: any = null;
         var timer = w.setTimeout(function () {
             if (finished) return;
             finished = true;
             fail(id, "timeout");
         }, TIMEOUT_MS);
+        var complete = function (outcome: any): void {
+            if (finished) return;
+            finished = true;
+            if (timer && w.clearTimeout) w.clearTimeout(timer);
+            if (outcome && outcome.status === "ok")
+                settle(id, { ok: true, result: outcome.data });
+            else
+                fail(
+                    id,
+                    "unsupported",
+                    outcome && outcome.data && outcome.data.error
+                );
+            if (deferred) {
+                var effect = deferred;
+                deferred = null;
+                try {
+                    effect();
+                } catch (_) {
+                    /* The reply is already posted; a failed effect is local. */
+                }
+            }
+        };
         try {
-            executeRemoteRequest(request, function (outcome: any) {
-                if (finished) return;
-                finished = true;
-                if (timer && w.clearTimeout) w.clearTimeout(timer);
-                if (outcome && outcome.status === "ok")
-                    settle(id, { ok: true, result: outcome.data });
-                else
-                    fail(
-                        id,
-                        "unsupported",
-                        outcome && outcome.data && outcome.data.error
-                    );
-            });
+            executeRemoteRequest(
+                request,
+                complete,
+                function (effect: () => void) {
+                    deferred = effect;
+                }
+            );
         } catch (_) {
             if (!finished) {
                 finished = true;

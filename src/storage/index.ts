@@ -22,13 +22,16 @@ import {
 /** Same shape the Rust server enforces before it mounts the route. */
 const INSTANCE_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
+/** Physical key prefix shared by every embed instance on this origin. */
+const EMBED_NAMESPACE_PREFIX = "ottplay:embed:";
+
 /** A namespace this build produces: empty, or exactly one validated instance. */
 const NAMESPACE_PATTERN = /^ottplay:embed:[a-z0-9][a-z0-9_-]{0,31}:$/;
 
 /** Physical key prefix for an instance slug. */
 export function instanceNamespaceFor(instance: string): string {
     return INSTANCE_PATTERN.test(instance)
-        ? "ottplay:embed:" + instance + ":"
+        ? EMBED_NAMESPACE_PREFIX + instance + ":"
         : "";
 }
 
@@ -656,10 +659,13 @@ function createLocalStorageAdapter(): StorageAdapter {
     };
     const get = function (key: string): string | null {
         if (isStorageMetadataKey(key)) return null;
+        // The PIN check below is about the logical key; the physical key carries
+        // the instance prefix, so capture the answer before mapping it.
+        var pin = key === "parentPIN";
         key = instanceStorageKey(key);
         if (overrides[key] || incomplete) {
             const value = fallback.get(key);
-            return key === "parentPIN" && value === null && incomplete
+            return pin && value === null && incomplete
                 ? "!locked-invalid-pin"
                 : value;
         }
@@ -671,7 +677,7 @@ function createLocalStorageAdapter(): StorageAdapter {
             }
         }
         const value = fallback.get(key);
-        return key === "parentPIN" && value === null && pinReadUncertain
+        return pin && value === null && pinReadUncertain
             ? "!locked-invalid-pin"
             : value;
     };
@@ -1647,6 +1653,10 @@ function isInstallationSettingsKey(key: string): boolean {
         key === "torrentStreamAddons" ||
         key === "sTorrentStreamAddons" ||
         /^__ottRemoteLifecycleToken_/.test(key) ||
+        // Another panel's data shares this origin. Never list it in an ordinary
+        // backup and never delete it on restore; the owning instance sees its
+        // own keys without the prefix, so this only matches foreign ones.
+        key.indexOf("ottplay:embed:") === 0 ||
         isStorageMetadataKey(key)
     );
 }

@@ -921,63 +921,36 @@ fn embed_ancestors(raw: &[String]) -> anyhow::Result<Vec<String>> {
 fn embed_origin(raw: &str) -> anyhow::Result<String> {
     anyhow::ensure!(!raw.is_empty(), "origin is empty");
     anyhow::ensure!(raw.is_ascii(), "origin must be ASCII");
-    let (scheme, rest) = raw
-        .split_once("://")
-        .context("origin needs an explicit http:// or https:// scheme")?;
-    let scheme = scheme.to_ascii_lowercase();
+    // Parse rather than pattern-match: the browser compares the serialized
+    // origin byte for byte, so `https://HA.example:443` and a noncanonical IPv6
+    // literal must reach the same string the page will report.
+    let parsed = url::Url::parse(raw).with_context(|| format!("invalid origin {raw:?}"))?;
+    let scheme = parsed.scheme();
     anyhow::ensure!(
         scheme == "http" || scheme == "https",
         "scheme must be http or https"
     );
-    anyhow::ensure!(!rest.is_empty(), "origin has no host");
+    anyhow::ensure!(parsed.host().is_some(), "origin has no host");
     anyhow::ensure!(
-        !rest.contains(['/', '?', '#', '@', '\\', '*']),
-        "origin must be an exact scheme, host and port with no path, query, fragment or credentials"
+        parsed.port() != Some(0),
+        "origin port must be in 1..=65535"
     );
-
-    // A bracketed IPv6 literal is the only place a colon is not a port separator.
-    let (host, port) = if let Some(inner) = rest.strip_prefix('[') {
-        let (address, tail) = inner.split_once(']').context("unterminated IPv6 literal")?;
-        anyhow::ensure!(!address.is_empty(), "empty IPv6 literal");
-        anyhow::ensure!(
-            address.bytes().all(|b| b.is_ascii_hexdigit() || b == b':' || b == b'.'),
-            "invalid IPv6 literal"
-        );
-        match tail {
-            "" => (format!("[{address}]"), None),
-            tail => (
-                format!("[{address}]"),
-                Some(tail.strip_prefix(':').context("unexpected IPv6 suffix")?),
-            ),
-        }
-    } else {
-        match rest.rsplit_once(':') {
-            Some((host, port)) => (host.to_string(), Some(port)),
-            None => (rest.to_string(), None),
-        }
-    };
-
-    anyhow::ensure!(!host.is_empty(), "origin has no host");
-    anyhow::ensure!(port.is_none_or(|value| !value.is_empty()), "empty port");
+    anyhow::ensure!(!raw.ends_with(':'), "origin has an empty port");
     anyhow::ensure!(
-        host.bytes().all(|byte| byte.is_ascii_alphanumeric()
-            || matches!(byte, b'.' | b'-' | b'_' | b'[' | b']' | b':')),
-        "origin host has invalid characters"
+        parsed.username().is_empty() && parsed.password().is_none(),
+        "origin must not carry credentials"
     );
-
-    let origin = match port {
-        None => format!("{scheme}://{host}"),
-        Some(port) => {
-            anyhow::ensure!(
-                port.bytes().all(|b| b.is_ascii_digit()),
-                "invalid port"
-            );
-            let number: u32 = port.parse().context("invalid port")?;
-            anyhow::ensure!((1..=65535).contains(&number), "port out of range");
-            format!("{scheme}://{host}:{number}")
-        }
-    };
-    Ok(origin)
+    anyhow::ensure!(
+        parsed.path() == "/" && parsed.query().is_none() && parsed.fragment().is_none(),
+        "origin must be an exact scheme, host and port with no path, query or fragment"
+    );
+    // A host the browser would serialize with a trailing dot or non-ASCII form
+    // would not match the Origin header, so reject rather than rewrite it.
+    anyhow::ensure!(
+        parsed.host_str().is_some_and(|host| !host.ends_with('.')),
+        "origin host must be canonical"
+    );
+    Ok(parsed.origin().ascii_serialization())
 }
 
 /// Embed instance names address one isolated player profile inside the page.
@@ -3089,7 +3062,28 @@ mod embed_route_tests {
             vec!["https://ha.example:8123", "https://ha.example"]
         );
         assert_eq!(embed_ancestors(&[])?, Vec::<String>::new());
-        assert!(embed_ancestors(&["http://[::1]:8123".into()])?.len() == 1);
+        assert_eq!(
+            embed_ancestors(&["http://[::1]:8123".into()])?,
+            vec!["http://[::1]:8123"]
+        );
+        // A default port and a mixed-case host serialize to the origin the
+        // browser sends, so the two spellings must collapse to one entry.
+        assert_eq!(
+            embed_ancestors(&[
+                "https://HA.Example:443".into(),
+                "https://ha.example".into(),
+            ])?,
+            vec!["https://ha.example"]
+        );
+        assert_eq!(
+            embed_ancestors(&["http://Example.COM:80".into()])?,
+            vec!["http://example.com"]
+        );
+        // RFC 5952 compression: the page reports `[::1]`, never `[0:0:0:0:0:0:0:1]`.
+        assert_eq!(
+            embed_ancestors(&["http://[0:0:0:0:0:0:0:1]".into()])?,
+            vec!["http://[::1]"]
+        );
         for rejected in [
             "",
             "*",
@@ -3106,6 +3100,8 @@ mod embed_route_tests {
             "https://",
             "https://ha example",
             "https://h\u{00e4}.example",
+            "https://ha.example.",
+            "http://[:]:8123",
         ] {
             assert!(
                 embed_ancestors(&[rejected.to_string()]).is_err(),

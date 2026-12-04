@@ -71,7 +71,10 @@ FROM server-runtime AS player
 # The opt-in private compositor invokes trusted local tools; the guide-only
 # image above keeps its smaller runtime. No media is admitted by default.
 USER root
-RUN apk add --no-cache ffmpeg
+# Pin the FFmpeg line rather than the floating 'ffmpeg' package: the Alpine
+# 3.25 'ffmpeg' package is 9.1, whose muxer interleaving deadlocks the
+# clocked decoder. ffmpeg8 still installs the canonical /usr/bin/ffmpeg.
+RUN apk add --no-cache ffmpeg8
 USER nonroot
 # Use the validated web root, including the runtime-only player image allowlist.
 # Copying source trees here would reintroduce retired and private assets.

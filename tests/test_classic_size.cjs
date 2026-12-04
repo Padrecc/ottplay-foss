@@ -67,6 +67,7 @@ let {
     PLEX_QUEUE_STEP_TOTAL_ALLOWANCE,
     PLAYER_PRESENCE_ENTRY_ALLOWANCE,
     PLAYER_PRESENCE_TRANSPORT_ALLOWANCE,
+    EMBED_INSTANCE_ENTRY_ALLOWANCE,
     STB_PLAYER_ENTRY_ALLOWANCE,
     STB_PLAYER_FAVORITES_ALLOWANCE,
     STB_PLAYER_STALKER_ALLOWANCE,
@@ -198,6 +199,8 @@ function capsWithoutAllowances(names) {
         "VIDEO_FIT_LIFECYCLE_ENTRY_ALLOWANCE",
         "EDEM_PROVIDER_SETTINGS_ALLOWANCE",
         "ENTRY_IDENTITY_HEADROOM",
+        // Recorded receipts predate the embed allowance; it has its own receipt.
+        "EMBED_INSTANCE_ENTRY_ALLOWANCE",
         ...names,
     ]);
 }
@@ -320,6 +323,7 @@ function capsWithoutAllowances(names) {
         "DESKTOP_PLAYLIST_TRANSPORT_ENTRY_ALLOWANCE",
         "EDEM_PROVIDER_SETTINGS_ALLOWANCE",
         "ENTRY_IDENTITY_HEADROOM",
+        "EMBED_INSTANCE_ENTRY_ALLOWANCE",
     ]);
     const before = capsWithoutAllowances([]);
     const allowance = VIDEO_FIT_LIFECYCLE_ENTRY_ALLOWANCE;
@@ -484,6 +488,57 @@ function capsWithoutAllowances(names) {
             before[name],
             name + " remains unchanged by transport routing"
         );
+}
+{
+    // The receipt pins the exact caps with and without this one allowance, so
+    // measure it against the live caps instead of a projected baseline.
+    const evidence = require("../docs/evidence/embed-instance-size-20261128.json");
+    assert(Object.isFrozen(EMBED_INSTANCE_ENTRY_ALLOWANCE));
+    assert.deepEqual(
+        EMBED_INSTANCE_ENTRY_ALLOWANCE,
+        evidence.measured_allowance
+    );
+    const entry = evidence.entries.find((row) => row.path === "dist/player.js");
+    for (const metric of ["bytes", "gzipBytes"])
+        assert.equal(
+            entry.candidate[metric] - entry.base[metric],
+            entry.delta[metric]
+        );
+    assert(
+        Math.max(...evidence.entries.map((row) => row.delta.bytes)) <=
+            EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes
+    );
+    assert(
+        Math.max(...evidence.entries.map((row) => row.delta.gzipBytes)) + 20 ===
+            EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes,
+        "gzip allowance keeps 20 bytes for stamped-identity variation"
+    );
+    for (const [scope, name] of Object.entries({
+        baseTotal: "BASE_TOTAL_BUDGET",
+        completeTotal: "TOTAL_BUDGET",
+        entry: "BUDGET",
+        legacyTotal: "LEGACY_TOTAL_BUDGET",
+    })) {
+        assert.deepEqual(latestCaps[name], evidence.budget_after[scope]);
+        for (const metric of ["bytes", "gzipBytes"]) {
+            assert.equal(
+                latestCaps[name][metric] -
+                    EMBED_INSTANCE_ENTRY_ALLOWANCE[metric],
+                evidence.budget_before[scope][metric],
+                name + " counts the embed instance once"
+            );
+            assert(
+                entry.candidate[metric] <= latestCaps[name][metric],
+                name + " covers the measured entry"
+            );
+        }
+    }
+    assert.equal(evidence.providerBudget.changed, false);
+    assert.equal(evidence.optionalBudget.changed, false);
+    assert.deepEqual(PROVIDER_BUDGET, {
+        bytes: evidence.providerBudget.bytes,
+        gzipBytes: evidence.providerBudget.gzipBytes,
+    });
 }
 // Keep immutable earlier receipts on their original caps. Live inspectors below
 // still restore latestCaps, including this independently measured feature cost.

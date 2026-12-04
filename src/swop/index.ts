@@ -57,6 +57,10 @@ interface LocalSwopConfig {
  */
 export function ensureDeviceClientId(preferred?: string): string {
     var w = window as any;
+    var scope =
+        typeof w.OTTInstanceNamespace === "string"
+            ? w.OTTInstanceNamespace
+            : "";
     var id = "";
     if (preferred && String(preferred).trim()) id = String(preferred).trim();
     if (!id && w.deviceUUID) id = String(w.deviceUUID).trim();
@@ -64,8 +68,8 @@ export function ensureDeviceClientId(preferred?: string): string {
         try {
             if (typeof localStorage !== "undefined") {
                 id = (
-                    localStorage.getItem("ott_device_uuid") ||
-                    localStorage.getItem("deviceId") ||
+                    localStorage.getItem(scope + "ott_device_uuid") ||
+                    localStorage.getItem(scope + "deviceId") ||
                     ""
                 ).trim();
             }
@@ -102,8 +106,8 @@ export function ensureDeviceClientId(preferred?: string): string {
     w.deviceUUID = id;
     try {
         if (typeof localStorage !== "undefined") {
-            localStorage.setItem("ott_device_uuid", id);
-            localStorage.setItem("deviceId", id);
+            localStorage.setItem(scope + "ott_device_uuid", id);
+            localStorage.setItem(scope + "deviceId", id);
         }
     } catch (_e) {
         /* private mode */

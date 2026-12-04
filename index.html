@@ -560,14 +560,34 @@
             }
         }
         // Preserve provisioned/stored IDs. Old engines can boot without remote text entry.
+        // An embed instance owns a private key namespace: one origin may host
+        // several independent players, each with its own playlist and device.
+        function bootInstanceNamespace() {
+            var bootstrap = window.OTTEmbedInstance;
+            var instance = bootstrap && typeof bootstrap.instance === "string"
+                ? bootstrap.instance
+                : "";
+            if (!instance) {
+                try {
+                    var match = /[?&]instance=([^&#]*)/.exec(window.location.search || "");
+                    if (match) instance = decodeURIComponent(match[1]);
+                } catch (_searchError) { instance = ""; }
+            }
+            return /^[a-z0-9][a-z0-9_-]{0,31}$/.test(instance)
+                ? "ottplay:embed:" + instance + ":"
+                : "";
+        }
+        var ottNamespace = bootInstanceNamespace();
+        window.OTTInstanceNamespace = ottNamespace;
+        function bootKey(key) { return ottNamespace + key; }
         var deviceUUID = "";
         try {
-            deviceUUID = localStorage.getItem("ott_device_uuid") || localStorage.getItem("deviceId") || "";
+            deviceUUID = localStorage.getItem(bootKey("ott_device_uuid")) || localStorage.getItem(bootKey("deviceId")) || "";
         } catch (_readError) {}
         if (!deviceUUID) {
             deviceUUID = bootSecureDeviceId();
             try {
-                if (deviceUUID) localStorage.setItem("ott_device_uuid", deviceUUID);
+                if (deviceUUID) localStorage.setItem(bootKey("ott_device_uuid"), deviceUUID);
             } catch (_writeError) {}
         }
         window.deviceUUID = deviceUUID;

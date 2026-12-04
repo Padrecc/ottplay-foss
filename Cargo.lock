@@ -4312,6 +4312,7 @@ dependencies = [
  "tower-http",
  "tracing",
  "unicode-normalization",
+ "url",
  "urlencoding",
  "uuid",
  "x509-cert",

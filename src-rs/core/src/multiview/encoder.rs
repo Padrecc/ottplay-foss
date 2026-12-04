@@ -517,6 +517,7 @@ fn encoder_arguments(
     arguments
 }
 
+#[cfg(any(target_os = "linux", target_os = "macos", test))]
 fn validate_capture_selection_detail(
     frame: &Arc<CaptureFrame>,
     generation: u64,

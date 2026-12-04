@@ -1960,7 +1960,11 @@ function startCoreEngine(
                   // source retries. Resetting it here can loop a Tauri/WKWebView
                   // stream that decodes but drops all native frames back into
                   // the same broken native path after hls.js exhausts recovery.
-                  if (playerMode !== 3 || getDefaultPlayerMode() !== 3 || transient)
+                  if (
+                      playerMode !== 3 ||
+                      getDefaultPlayerMode() !== 3 ||
+                      transient
+                  )
                       _coreAutoHlsUsed = false;
                   if (_coreShakaTeardown) {
                       if (session === _playSession)

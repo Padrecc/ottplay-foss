@@ -415,6 +415,108 @@ fn saturate_offset_ns(magnitude: u128, future: bool) -> i64 {
     }
 }
 #[cfg(any(target_os = "linux", target_os = "macos"))]
+/// The exact encoder argv, independent of the local FFmpeg version.
+///
+/// `-thread_queue_size` is not passed at all. It was a demuxer option through
+/// FFmpeg 9.0, so `-thread_queue_size 4 -i …` was valid; from 9.1 on it is a
+/// muxer-only option and the same placement is a hard failure ("cannot be
+/// applied to input url"). No spelling satisfies both releases. The demuxers
+/// need no queue hint either way: both inputs are in-process, nonblocking pipes
+/// the encoder fills at its own pace, and the HLS muxer keeps FFmpeg's default
+/// muxing queue, which is bounded and error-reporting rather than unbounded.
+fn encoder_arguments(
+    canvas: &CanvasSpec,
+    audio: &Path,
+    progress: &Path,
+    segments: &Path,
+    playlist: &Path,
+) -> Vec<std::ffi::OsString> {
+    use std::ffi::OsString;
+    let gop = canvas.fps.to_string();
+    let dimensions = format!("{}x{}", canvas.width, canvas.height);
+    let rate = canvas.fps.to_string();
+    let mut arguments: Vec<OsString> = [
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-n",
+        "-f",
+        "rawvideo",
+        "-pixel_format",
+        "rgb24",
+        "-video_size",
+    ]
+    .iter()
+    .map(OsString::from)
+    .collect();
+    arguments.extend([
+        OsString::from(dimensions),
+        OsString::from("-framerate"),
+        OsString::from(rate),
+        OsString::from("-probesize"),
+        OsString::from("32"),
+        OsString::from("-analyzeduration"),
+        OsString::from("0"),
+        OsString::from("-i"),
+        OsString::from("pipe:0"),
+        OsString::from("-f"),
+        OsString::from("s16le"),
+        OsString::from("-ar"),
+        OsString::from("48000"),
+        OsString::from("-ac"),
+        OsString::from("2"),
+        OsString::from("-probesize"),
+        OsString::from("32"),
+        OsString::from("-analyzeduration"),
+        OsString::from("0"),
+        OsString::from("-i"),
+        audio.to_path_buf().into_os_string(),
+        OsString::from("-map"),
+        OsString::from("0:v:0"),
+        OsString::from("-map"),
+        OsString::from("1:a:0"),
+        OsString::from("-c:v"),
+        OsString::from("libx264"),
+        OsString::from("-preset"),
+        OsString::from("ultrafast"),
+        OsString::from("-tune"),
+        OsString::from("zerolatency"),
+        OsString::from("-threads"),
+        OsString::from("1"),
+        OsString::from("-g"),
+        OsString::from(gop.clone()),
+        OsString::from("-keyint_min"),
+        OsString::from(gop),
+        OsString::from("-sc_threshold"),
+        OsString::from("0"),
+        OsString::from("-pix_fmt"),
+        OsString::from("yuv420p"),
+        OsString::from("-c:a"),
+        OsString::from("aac"),
+        OsString::from("-b:a"),
+        OsString::from("128k"),
+        OsString::from("-f"),
+        OsString::from("hls"),
+        OsString::from("-hls_time"),
+        OsString::from("1"),
+        OsString::from("-hls_list_size"),
+        OsString::from("8"),
+        OsString::from("-hls_delete_threshold"),
+        OsString::from("2"),
+        OsString::from("-hls_flags"),
+        OsString::from("delete_segments+temp_file+independent_segments"),
+        OsString::from("-hls_segment_filename"),
+        segments.to_path_buf().into_os_string(),
+        OsString::from("-stats_period"),
+        OsString::from("0.1"),
+        OsString::from("-progress"),
+        progress.to_path_buf().into_os_string(),
+        playlist.to_path_buf().into_os_string(),
+    ]);
+    arguments
+}
+
 fn validate_capture_selection_detail(
     frame: &Arc<CaptureFrame>,
     generation: u64,
@@ -3432,89 +3534,15 @@ mod runtime {
                 .custom_flags(NONBLOCK)
                 .open(&progress_fifo)
                 .map_err(|_| EncoderError::Io)?;
-            let gop = canvas.fps.to_string();
             let mut command = Command::new(ffmpeg);
             command
-                .args([
-                    "-nostdin",
-                    "-hide_banner",
-                    "-loglevel",
-                    "error",
-                    "-n",
-                    "-thread_queue_size",
-                    "4",
-                    "-f",
-                    "rawvideo",
-                    "-pixel_format",
-                    "rgb24",
-                    "-video_size",
-                ])
-                .arg(format!("{}x{}", canvas.width, canvas.height))
-                .args([
-                    "-framerate",
-                    &canvas.fps.to_string(),
-                    "-probesize",
-                    "32",
-                    "-analyzeduration",
-                    "0",
-                    "-i",
-                    "pipe:0",
-                    "-thread_queue_size",
-                    "4",
-                    "-f",
-                    "s16le",
-                    "-ar",
-                    "48000",
-                    "-ac",
-                    "2",
-                    "-probesize",
-                    "32",
-                    "-analyzeduration",
-                    "0",
-                    "-i",
-                ])
-                .arg(&fifo)
-                .args([
-                    "-map",
-                    "0:v:0",
-                    "-map",
-                    "1:a:0",
-                    "-c:v",
-                    "libx264",
-                    "-preset",
-                    "ultrafast",
-                    "-tune",
-                    "zerolatency",
-                    "-threads",
-                    "1",
-                    "-g",
-                    &gop,
-                    "-keyint_min",
-                    &gop,
-                    "-sc_threshold",
-                    "0",
-                    "-pix_fmt",
-                    "yuv420p",
-                    "-c:a",
-                    "aac",
-                    "-b:a",
-                    "128k",
-                    "-f",
-                    "hls",
-                    "-hls_time",
-                    "1",
-                    "-hls_list_size",
-                    "8",
-                    "-hls_delete_threshold",
-                    "2",
-                    "-hls_flags",
-                    "delete_segments+temp_file+independent_segments",
-                    "-hls_segment_filename",
-                ])
-                .arg(directory.join("segment-%06d.ts"))
-                .args(["-stats_period", "0.1", "-progress"])
-                .arg(&progress_fifo)
-                .arg(directory.join("index.m3u8"))
+                .args(encoder_arguments(
+                    &canvas,
+                    &fifo,
+                    &progress_fifo,
+                    &directory.join("segment-%06d.ts"),
+                    &directory.join("index.m3u8"),
+                ))
                 .stdin(Stdio::piped())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null());
@@ -7165,5 +7193,43 @@ mod lifetime_policy_tests {
             assert!(!valid_lifetime(Duration::ZERO, seconds(1), granted));
             assert!(!valid_lifetime(seconds(1), Duration::ZERO, granted));
         }
+    }
+    #[test]
+    fn encoder_arguments_avoid_version_dependent_options() {
+        let canvas = CanvasSpec {
+            width: 320,
+            height: 180,
+            fps: 25,
+        };
+        let arguments = encoder_arguments(
+            &canvas,
+            Path::new("/run/audio.pcm"),
+            Path::new("/run/progress.pipe"),
+            Path::new("/run/output/segment-%06d.ts"),
+            Path::new("/run/output/index.m3u8"),
+        );
+        // FFmpeg 9.1 made -thread_queue_size muxer-only, so a demuxer position
+        // fails outright and a muxer position is meaningless for these pipes.
+        assert!(!arguments
+            .iter()
+            .any(|argument| argument == "-thread_queue_size"));
+        let inputs = arguments
+            .iter()
+            .enumerate()
+            .filter(|(_, argument)| *argument == "-i")
+            .map(|(index, _)| index)
+            .collect::<Vec<_>>();
+        assert_eq!(inputs.len(), 2, "both pipes are inputs");
+        // Every named option that only some releases accept must stay after the
+        // last input, where both 9.0 and 9.1 read it as an output option.
+        for option in ["-hls_flags", "-stats_period", "-progress"] {
+            let position = arguments
+                .iter()
+                .position(|argument| argument == option)
+                .expect("encoder carries the named output option");
+            assert!(position > inputs[1], "{option} must follow the last input");
+        }
+        assert_eq!(arguments.last().unwrap(), "/run/output/index.m3u8");
+        assert!(arguments.iter().any(|argument| argument == "libx264"));
     }
 }

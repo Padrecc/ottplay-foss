@@ -268,6 +268,21 @@ function executeRemoteSettingsDispatch(
             );
         else execute();
     }
+    /**
+     * Edem's factory lives in the lazily loaded provider asset, so the settings
+     * codec cannot create its driver until that family has been fetched.
+     */
+    function executeWithProviderAssets(): void {
+        if (nativeProvider)
+            ensure(
+                "provider-edem",
+                function () {
+                    return !!w.__ottEdemDriver;
+                },
+                executeWithLifecycle
+            );
+        else executeWithLifecycle();
+    }
     function executeWithLifecycle(): void {
         if (
             /^player_settings(?:_patch)?$/.test(request.action) &&
@@ -354,9 +369,9 @@ function executeRemoteSettingsDispatch(
                                 !!w.__ottRemotePlexFolders)
                         );
                     },
-                    executeWithLifecycle
+                    executeWithProviderAssets
                 );
-            } else executeWithLifecycle();
+            } else executeWithProviderAssets();
         }
     );
     return function () {

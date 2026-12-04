@@ -1,5 +1,9 @@
 /** Small bridge to the real owners. The transactional protocol is lazy loaded. */
 function installRemoteSettingsHost(w: any, ports: any): any {
+    function deviceKey(key: string): string {
+        var namespace = w.OTTInstanceNamespace;
+        return (typeof namespace === "string" ? namespace : "") + key;
+    }
     var native = !!(
         w.__TAURI__ ||
         (w.Capacitor &&
@@ -198,9 +202,10 @@ function installRemoteSettingsHost(w: any, ports: any): any {
             group === "swop" &&
             !w.__ottCancelSwopSession &&
             (w.deviceUUID || "") === v.deviceUuid &&
-            (w.localStorage.getItem("ott_device_uuid") || "") ===
+            (w.localStorage.getItem(deviceKey("ott_device_uuid")) || "") ===
                 v.deviceUuid &&
-            (w.localStorage.getItem("deviceId") || "") === v.deviceUuid
+            (w.localStorage.getItem(deviceKey("deviceId")) || "") ===
+                v.deviceUuid
         );
     }
     function apply(
@@ -336,15 +341,16 @@ function installRemoteSettingsHost(w: any, ports: any): any {
                 if (
                     v.deviceUuid &&
                     (w.deviceUUID !== v.deviceUuid ||
-                        w.localStorage.getItem("ott_device_uuid") !==
+                        w.localStorage.getItem(deviceKey("ott_device_uuid")) !==
                             v.deviceUuid ||
-                        w.localStorage.getItem("deviceId") !== v.deviceUuid)
+                        w.localStorage.getItem(deviceKey("deviceId")) !==
+                            v.deviceUuid)
                 )
                     throw new Error("identity");
                 if (!v.deviceUuid) {
                     w.deviceUUID = "";
-                    w.localStorage.removeItem("ott_device_uuid");
-                    w.localStorage.removeItem("deviceId");
+                    w.localStorage.removeItem(deviceKey("ott_device_uuid"));
+                    w.localStorage.removeItem(deviceKey("deviceId"));
                 }
                 done();
             } catch (_) {

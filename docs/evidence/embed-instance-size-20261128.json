@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "feature": "Embed-instance player: slug/namespace validation, namespaced storage, boot bootstrap and the postMessage bridge",
+  "source": {
+    "baseProductionCommit": "working-tree baseline (feat/ha-embed-instance parent)",
+    "comparisonHead": "feat/ha-embed-instance",
+    "before": {
+      "src/storage/index.ts": "pre-namespace adapter and aliases",
+      "src/core/index.ts": "pre-embed playback/fullscreen"
+    },
+    "candidate": {
+      "src/storage/index.ts": "instance namespace constants, instanceStorageKey, scoped clear/dump/transaction",
+      "src/core/index.ts": "muted start and delegated fullscreen for framed panels",
+      "src/plugins/embed-bridge.ts": "new postMessage facade",
+      "src/index.ts": "installs the bridge after kiosk binding",
+      "index.html": "bootInstanceNamespace / bootKey device bootstrap",
+      "src-rs/server/src/main.rs": "service-side only; not part of the JS payload"
+    },
+    "identityMode": "Same-tree production build; only entry-bundled TypeScript and the inline boot script change. Empty embedded revision in both; normal stamped release CI remains mandatory."
+  },
+  "toolchain": {
+    "node": "26.8.2",
+    "zlib": "1.2.12",
+    "gzipLevel": 9
+  },
+  "entries": [
+    {
+      "path": "dist/player.js",
+      "base": {
+        "bytes": 1220366,
+        "gzipBytes": 372714,
+        "sha256": "378d407e2d1303a43684ccdf6e90c5255e5b9bfbdb7ef32867f2589e306426c9"
+      },
+      "candidate": {
+        "bytes": 1225798,
+        "gzipBytes": 374386,
+        "sha256": "09554315da1c0b97ff11c01d5e34f5394161865103612182119020ff51243b20"
+      },
+      "delta": {
+        "bytes": 5432,
+        "gzipBytes": 1672
+      }
+    }
+  ],
+  "measured_allowance": {
+    "bytes": 5432,
+    "gzipBytes": 1692
+  },
+  "allocation": "Add one named entry allowance (5432 raw / 1692 gzip: the measured 1672 gzip delta plus 20 bytes for stamped-identity variation) to the entry, legacy, base and complete totals. Provider, optional-asset and unrelated caps are unchanged; no second copy is allocated for the aggregate subtotal.",
+  "budget_before": {
+    "entry": {
+      "bytes": 1223237,
+      "gzipBytes": 374737
+    },
+    "legacyTotal": {
+      "bytes": 1468370,
+      "gzipBytes": 459236
+    },
+    "baseTotal": {
+      "bytes": 1956070,
+      "gzipBytes": 605433
+    },
+    "completeTotal": {
+      "bytes": 1966350,
+      "gzipBytes": 609461
+    }
+  },
+  "budget_after": {
+    "entry": {
+      "bytes": 1228669,
+      "gzipBytes": 376429
+    },
+    "legacyTotal": {
+      "bytes": 1473802,
+      "gzipBytes": 460928
+    },
+    "baseTotal": {
+      "bytes": 1961502,
+      "gzipBytes": 607125
+    },
+    "completeTotal": {
+      "bytes": 1971782,
+      "gzipBytes": 611153
+    }
+  },
+  "providerBudget": {
+    "bytes": 863400,
+    "gzipBytes": 268490,
+    "changed": false
+  },
+  "optionalBudget": {
+    "bytes": 7800,
+    "gzipBytes": 3300,
+    "changed": false
+  },
+  "optionalBudgets": "unchanged; the embed bridge is entry-bundled and adds no optional asset",
+  "unchangedAssets": [
+    "provider payload",
+    "optional asset families",
+    "dist/home dashboard assets"
+  ],
+  "validation": [
+    "npm run build passes the classic size gate with the allowance above",
+    "tests/test_embed_contract.cjs, test_embed_instance_namespace.cjs and test_embed_bridge.cjs pass",
+    "scripts/check-es5.cjs accepts the rebuilt inline boot script and player bundle",
+    "scripts/check-test-inventory.cjs reports 0 unjustified exclusions"
+  ],
+  "limitations": [
+    "Only the JS entry payload is measured here; the Rust `/embed/<instance>/` route adds no player bytes.",
+    "Gzip figures are toolchain-specific; a different Node/zlib pair can shift them by a few bytes, which the 20-byte reserve covers."
+  ]
+}

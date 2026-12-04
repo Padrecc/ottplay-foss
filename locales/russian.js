@@ -88,7 +88,7 @@ var keyStrings = {
         "Примените изменения к этому черновику, затем выберите Сохранить настройки.",
     "Applying HTTP remote settings...": "Применение настроек HTTP-пульта...",
     "Approve the code for %1 with ott approve NAME CODE:":
-        "Подтвердите код для %1 командой ott approve NAME CODE:",
+        "Откройте %1, введите код или выполните ott approve NAME CODE:",
     Archive: "Архив",
     "Archive - begin": "Архив — начало",
     "Archive hours": "Количество часов архива",

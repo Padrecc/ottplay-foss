@@ -86,7 +86,7 @@ var keyStrings = {
         "Apply changes to this draft, then use Save Settings.",
     "Applying HTTP remote settings...": "Applying HTTP remote settings...",
     "Approve the code for %1 with ott approve NAME CODE:":
-        "Approve the code for %1 with ott approve NAME CODE:",
+        "Open %1 and enter the code, or run ott approve NAME CODE:",
     Archive: "Archive",
     "Archive - begin": "Archive — start",
     "Archive hours": "Archive hours",

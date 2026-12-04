@@ -28,6 +28,7 @@ export function watchAutoNativePlayback(
     var checkTimer: ReturnType<typeof setTimeout> | 0 = 0;
     var probeTimer: ReturnType<typeof setTimeout> | 0 = 0;
     var actionTimer: ReturnType<typeof setTimeout> | 0 = 0;
+    var nativeStartTimeout: ReturnType<typeof setTimeout> | 0 = 0;
     var cancelFrameWatch: (() => void) | null = null;
     var detectDrops = !!options.monitorDroppedFrames;
     // 0: disabled; 1: observing initial playback; 2: finished, retaining source ownership.
@@ -64,7 +65,13 @@ export function watchAutoNativePlayback(
     function clearWaits(): void {
         clearTimeout(checkTimer);
         clearTimeout(probeTimer);
-        checkTimer = probeTimer = 0;
+        clearTimeout(nativeStartTimeout);
+        checkTimer = probeTimer = nativeStartTimeout = 0;
+    }
+
+    function clearNativeStartTimeout(): void {
+        clearTimeout(nativeStartTimeout);
+        nativeStartTimeout = 0;
     }
 
     function stopProbe(): void {
@@ -258,6 +265,9 @@ export function watchAutoNativePlayback(
 
     function inspect(): void {
         if (!current() || decided || probing) return;
+        if (media.currentTime > 0 || media.readyState >= 2) {
+            clearNativeStartTimeout();
+        }
         if (!audioWithoutVideo()) {
             clearTimeout(checkTimer);
             checkTimer = 0;
@@ -273,8 +283,8 @@ export function watchAutoNativePlayback(
     function onNativeError(): void {
         if (!current() || decided || probing) return;
         var error = media.error;
-        // Network errors and stalled playback do not prove codec mismatch.
-        if (error && (error.code === 3 || error.code === 4)) finish(true);
+        // Any media error proves native playback is broken; fall back to hls.js.
+        if (error) finish(true);
     }
 
     function canObserve(): boolean {
@@ -299,6 +309,14 @@ export function watchAutoNativePlayback(
     // metadata or failed. Inspect that state as well as subsequent events.
     onNativeError();
     inspect();
+    // Fallback for silent native failures: decoder unknown, video dimensions 0,
+    // no error event fired. If playback hasn't started within 10s, use hls.js.
+    nativeStartTimeout = setTimeout(function () {
+        nativeStartTimeout = 0;
+        if (!current() || decided || probing) return;
+        if (media.currentTime > 0 || media.readyState >= 2) return;
+        finish(true);
+    }, 10000);
     var watcher = cancel as typeof cancel & { pending: () => boolean };
     watcher.pending = function (): boolean {
         return !disposed && (probing || !!actionTimer);
@@ -325,11 +343,13 @@ export function watchAutoNativePlayback(
         var now = 0,
             position = 0,
             total = 0,
-            dropped = 0;
+            dropped = 0,
+            corrupted = 0;
         var baselineTime: number | null = null;
         var baselinePosition = 0,
             baselineTotal = 0,
-            baselineDropped = 0;
+            baselineDropped = 0,
+            baselineCorrupted = 0;
         // -1 is the warmup window; nonnegative values count consecutive bad windows.
         var badWindows = -1;
         var resetEvents = [
@@ -369,6 +389,7 @@ export function watchAutoNativePlayback(
             baselinePosition = position;
             baselineTotal = total;
             baselineDropped = dropped;
+            baselineCorrupted = corrupted;
         }
 
         function validCounter(value: any): boolean {
@@ -425,6 +446,7 @@ export function watchAutoNativePlayback(
                     dropped = quality
                         ? quality.droppedVideoFrames
                         : target.webkitDroppedFrameCount;
+                    corrupted = quality ? quality.corruptedVideoFrames : 0;
                     now = Date.now();
                     return true;
                 }
@@ -488,12 +510,14 @@ export function watchAutoNativePlayback(
                 var played = position - baselinePosition;
                 var decoded = total - baselineTotal;
                 var lost = dropped - baselineDropped;
+                var corruptedDelta = corrupted - baselineCorrupted;
                 // Preserve the existing frame-drop warmup and reset conditions.
                 if (
                     elapsed <= 0 ||
                     elapsed > 6 ||
                     decoded < 0 ||
                     lost < 0 ||
+                    corruptedDelta < 0 ||
                     lost > decoded ||
                     played < elapsed * 0.75 ||
                     played > elapsed * 1.25
@@ -507,10 +531,23 @@ export function watchAutoNativePlayback(
                     badWindows = 0;
                     return;
                 }
-                badWindows =
+                var rendered = decoded - lost;
+                var severeDrop =
                     decoded >= played * 10 &&
                     lost >= decoded * 0.8 &&
-                    decoded - lost <= played * 3
+                    rendered <= played * 3;
+                // WKWebView/Tauri can report HEVC decode as time/buffer progress
+                // while dropping or corrupting every frame. Fall back to hls.js.
+                var decodeWithoutRender =
+                    decoded >= played * 2 &&
+                    lost >= decoded * 0.8 &&
+                    rendered <= played * 0.5;
+                var corruptedOnly =
+                    decoded >= played * 2 &&
+                    corruptedDelta >= decoded * 0.8 &&
+                    rendered <= played * 0.5;
+                badWindows =
+                    severeDrop || decodeWithoutRender || corruptedOnly
                         ? badWindows + 1
                         : 0;
                 if (badWindows >= 2) {

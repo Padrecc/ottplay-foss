@@ -1,4 +1,6 @@
 fn main() {
+    println!("cargo:rerun-if-changed=frontend");
+    println!("cargo:rerun-if-changed=tauri.conf.json");
     println!("cargo:rerun-if-env-changed=OTTPLAY_GST_COMPAT_MANIFEST_SHA256");
     println!("cargo:rerun-if-env-changed=RELEASE_CHANNEL");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")

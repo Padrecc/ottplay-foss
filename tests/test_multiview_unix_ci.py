@@ -2456,7 +2456,7 @@ class ProvisionTests(unittest.TestCase):
             with self.subTest(case=case), tempfile.TemporaryDirectory(prefix='multiview-ci-brew-offline-') as raw:
                 prefix = Path(raw).resolve() / 'formula'
                 calls = []
-                formula = {'name': 'ffmpeg', 'tap': 'homebrew/core', 'installed': [],
+                formula = {'name': 'ffmpeg@8', 'tap': 'homebrew/core', 'installed': [],
                     'bottle': {'stable': {'files': {'arm64_sequoia': {
                         'sha256': 'c' * 64, 'url': 'https://ghcr.io/v2/homebrew/core/ffmpeg/blobs/sha256:synthetic'}}}}}
                 if case == 'foreign-tap':
@@ -2491,7 +2491,7 @@ class ProvisionTests(unittest.TestCase):
                         with self.assertRaises(RuntimeError):
                             ci.provision_tools(driver, budget, command)
                 installs = [argv for name, argv, _ in calls if name == 'brew-ffmpeg-install']
-                self.assertEqual(installs, [['/synthetic/brew', 'install', '--force-bottle', 'homebrew/core/ffmpeg']]
+                self.assertEqual(installs, [['/synthetic/brew', 'install', '--force-bottle', 'homebrew/core/ffmpeg@8']]
                                  if case == 'good' else [])
                 self.assertEqual(driver.env['HOMEBREW_NO_AUTO_UPDATE'], '1')
 

@@ -35,6 +35,10 @@ The server invokes explicitly configured local `ffmpeg`, `ffprobe` and `mkfifo`
 executables. FFmpeg must provide H.264 encoding through `libx264` and AAC encoding.
 There is no executable search through a request, source URL or inherited `PATH`.
 The complete player container supplies FFmpeg; the guide-only image stays small.
+That image installs the `ffmpeg8` package, because the floating `ffmpeg` package
+on the current Alpine base is 9.1, whose muxer interleaving can deadlock the
+clocked decoder. `ffmpeg8` still provides `/usr/bin/ffmpeg` and `/usr/bin/ffprobe`,
+so the documented paths below keep working.
 For a standalone server installation, install compatible tools on that host and
 use their absolute paths. Trusted Homebrew symlinks are resolved before use.
 

@@ -414,10 +414,11 @@ def provision_tools(driver, budget, command):
     require(brew and Path(brew).is_absolute(), 'Official Homebrew unavailable')
     driver.env.update(HOMEBREW_NO_AUTO_UPDATE='1', HOMEBREW_NO_INSTALL_CLEANUP='1',
                       HOMEBREW_NO_ENV_HINTS='1', HOMEBREW_NO_ANALYTICS='1', HOMEBREW_CURL_RETRIES='0')
-    # Pin the FFmpeg line the shipped Alpine 3.24 runtime installs (8.1.x) instead
-    # of trusting whatever Homebrew happens to preinstall on the runner. A new
-    # bottle in the rolling `ffmpeg` formula otherwise changes this gate silently:
-    # 9.1 altered muxer interleaving and wedged the pending-clock decode fixture.
+    # Pin the FFmpeg line the player container installs (8.1.x) instead of
+    # trusting whatever Homebrew happens to preinstall on the runner. A new
+    # bottle in the rolling `ffmpeg` formula otherwise changes this gate
+    # silently: 9.1 altered muxer interleaving and wedged the pending-clock
+    # decode fixture, and the container pins ffmpeg8 for the same reason.
     formula = 'homebrew/core/ffmpeg@8'
     # Formula-qualified name prevents accidental selection of an unrelated tap.
     info = json.loads(provision('brew-ffmpeg-info-before', [brew, 'info', '--json=v2', formula]))

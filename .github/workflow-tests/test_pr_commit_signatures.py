@@ -10,6 +10,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -20,6 +21,47 @@ from unittest import mock
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+# Pins are read from the workflows instead of being copied here: Renovate moves
+# every reference in one branch, and a literal digest in a test would then fail
+# on each update while proving nothing about the pin itself.
+ACTION_REFERENCE = re.compile(r"\A(?P<action>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)@(?P<digest>[0-9a-f]{40})\Z")
+LITERAL_ACTION_PIN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}")
+TEST_DIRECTORY = Path(__file__).resolve().parent
+
+
+def repository_digests():
+    """Map each pinned action or reusable workflow to the digests it is used with."""
+    found = {}
+    for path in sorted((ROOT / ".github/workflows").glob("*.y*ml")):
+        for reference in action_references(yaml.safe_load(path.read_text(encoding="utf-8"))):
+            if reference.startswith("./"):
+                continue
+            action, _, digest = reference.rpartition("@")
+            found.setdefault(action, set()).add(digest)
+    return found
+
+
+def action_references(node):
+    """Yield every `uses:` value of one parsed workflow document."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "uses" and isinstance(value, str):
+                yield value
+            else:
+                yield from action_references(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from action_references(value)
+
+
+def assert_immutable_action(test, step, action):
+    """Assert one step pins that action to one full commit SHA, not a moving tag."""
+    reference = ACTION_REFERENCE.fullmatch(step.get("uses", ""))
+    test.assertIsNotNone(reference, step.get("uses"))
+    test.assertEqual(reference["action"], action)
+    digests = repository_digests().get(action, set())
+    test.assertEqual(len(digests), 1, f"{action} must use one digest repository-wide: {sorted(digests)}")
+    test.assertEqual(reference["digest"], next(iter(digests)))
 SPEC = importlib.util.spec_from_file_location(
     "check_pr_commit_signatures", ROOT / "scripts/check-pr-commit-signatures.py"
 )
@@ -330,14 +372,8 @@ class GatePlacementTests(unittest.TestCase):
         self.assertEqual(job["name"], "Commit signatures")
         self.assertEqual(job["timeout-minutes"], 5)
         steps = job["steps"]
-        self.assertEqual(
-            steps[0]["uses"],
-            "step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c",
-        )
-        self.assertEqual(
-            steps[1]["uses"],
-            "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-        )
+        assert_immutable_action(self, steps[0], "step-security/harden-runner")
+        assert_immutable_action(self, steps[1], "actions/checkout")
         self.assertEqual(steps[1]["with"]["persist-credentials"], False)
         checks = [
             step
@@ -351,6 +387,17 @@ class GatePlacementTests(unittest.TestCase):
         )
         self.assertIn('--repo "${{ github.repository }}"', checks[0]["run"])
         self.assertEqual(checks[0]["env"]["GITHUB_TOKEN"], "${{ github.token }}")
+
+    def test_action_pins_are_derived_from_workflows_instead_of_copied_into_tests(self):
+        # Renovate moves every action digest in one branch. A literal digest in
+        # a contract test would break each update and still prove nothing about
+        # immutability or consistency, so the checks derive the digest from the
+        # workflows, and the suite rejects a reintroduced literal.
+        for path in sorted(TEST_DIRECTORY.glob("test_*.py")):
+            self.assertEqual(LITERAL_ACTION_PIN.findall(path.read_text(encoding="utf-8")), [], path.name)
+        for action in ("step-security/harden-runner", "actions/checkout", "actions/setup-python"):
+            digests = repository_digests()[action]
+            self.assertEqual(len(digests), 1, action)
 
     def test_policy_schedules_the_validator_for_every_pull_request(self):
         policy = self.policy()

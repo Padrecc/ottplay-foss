@@ -13,18 +13,18 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 M = runpy.run_path(str(ROOT / "scripts/check-multiview-alpine-tools.py"))
-BASE = "alpine:3.24@sha256:" + "a" * 64
+BASE = "alpine:3.25@sha256:" + "a" * 64
 SOURCE = (
     f"FROM {BASE} AS server-runtime\n"
     "RUN apk add --no-cache ca-certificates \\\n && adduser -D -H -u 65532 -g nonroot nonroot\n"
     "COPY --from=rust-build /app/server ./server\n"
-    "FROM server-runtime AS player\nUSER root\nRUN apk add --no-cache ffmpeg\nUSER nonroot\n"
+    "FROM server-runtime AS player\nUSER root\nRUN apk add --no-cache ffmpeg8\nUSER nonroot\n"
 ).encode()
 
 
 def successful_output():
     return ("\n".join("ASSERT " + name for name in sorted(M["ASSERTIONS"])) +
-            "\nPACKAGE ffmpeg-8.0-r1\nPACKAGE busybox-1.37.0-r2\n" +
+            "\nPACKAGE ffmpeg8-8.1.3-r3\nPACKAGE busybox-1.37.0-r2\n" +
             "\n".join("b" * 64 + "  " + path for path in
                       ("/usr/bin/ffmpeg", "/usr/bin/ffprobe", "/bin/busybox")) + "\n").encode()
 
@@ -104,7 +104,7 @@ class AlpineTools(unittest.TestCase):
 
     def test_current_docker_source_has_exact_admitted_recipe(self):
         plan = M["source_plan"]((ROOT / "Dockerfile").read_bytes())
-        self.assertRegex(plan["base"], r"^alpine:3\.24@sha256:[a-f0-9]{64}$")
+        self.assertRegex(plan["base"], r"^alpine:3\.25@sha256:[a-f0-9]{64}$")
         generated = M["recipe"](plan, "c" * 32)
         self.assertNotIn("cargo", generated)
         self.assertNotIn("npm", generated)
@@ -115,7 +115,7 @@ class AlpineTools(unittest.TestCase):
         for source in (
             SOURCE.replace(b"@sha256:" + b"a" * 64, b""),
             SOURCE + b"RUN curl https://example.test\n",
-            SOURCE.replace(b"apk add --no-cache ffmpeg", b"apk add --no-cache ffmpeg; true"),
+            SOURCE.replace(b"apk add --no-cache ffmpeg8", b"apk add --no-cache ffmpeg8; true"),
             SOURCE.replace(b"-u 65532", b"-u 0"),
             SOURCE.replace(b"COPY --from=rust-build", b"RUN apk add other\nCOPY --from=rust-build"),
             SOURCE + f"FROM {BASE} AS server-runtime\n".encode(),

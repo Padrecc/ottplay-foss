@@ -129,9 +129,13 @@ check("an already saved slot matches without writing", () => {
 check("inactive save writes the slot bytes without switching provider", () => {
     const f = create(),
         before = f.host.__ottActiveProviderDriver;
-    const save = f.write(f.compare());
+    const compare = f.compare();
+    const save = f.write(compare);
     assert.equal(save.status, "ok");
     assert.deepEqual(Object.keys(save.data).sort(), writeKeys.slice().sort());
+    // The save confirms the authority it consumed, never a different one.
+    assert.equal(save.data.revision, compare.data.revision);
+    assert.equal(save.data.context, compare.data.context);
     assert.equal(save.data.saved, true);
     assert.equal(save.data.reloaded, false);
     assert.equal(save.data.reload_required, false);

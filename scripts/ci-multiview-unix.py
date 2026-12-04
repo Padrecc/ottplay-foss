@@ -414,27 +414,33 @@ def provision_tools(driver, budget, command):
     require(brew and Path(brew).is_absolute(), 'Official Homebrew unavailable')
     driver.env.update(HOMEBREW_NO_AUTO_UPDATE='1', HOMEBREW_NO_INSTALL_CLEANUP='1',
                       HOMEBREW_NO_ENV_HINTS='1', HOMEBREW_NO_ANALYTICS='1', HOMEBREW_CURL_RETRIES='0')
+    # Pin the FFmpeg line the shipped Alpine 3.24 runtime installs (8.1.x) instead
+    # of trusting whatever Homebrew happens to preinstall on the runner. A new
+    # bottle in the rolling `ffmpeg` formula otherwise changes this gate silently:
+    # 9.1 altered muxer interleaving and wedged the pending-clock decode fixture.
+    formula = 'homebrew/core/ffmpeg@8'
     # Formula-qualified name prevents accidental selection of an unrelated tap.
-    info = json.loads(provision('brew-ffmpeg-info-before', [brew, 'info', '--json=v2', 'homebrew/core/ffmpeg']))
+    info = json.loads(provision('brew-ffmpeg-info-before', [brew, 'info', '--json=v2', formula]))
     formulae = info.get('formulae', [])
     require(len(formulae) == 1 and formulae[0].get('tap') == 'homebrew/core'
-            and formulae[0].get('name') == 'ffmpeg', 'Expected official Homebrew core formula')
+            and formulae[0].get('name') == 'ffmpeg@8', 'Expected official Homebrew core formula')
     if not formulae[0].get('installed'):
-        os_tag = {15: 'sequoia'}.get(int(platform.mac_ver()[0].split('.')[0]))
+        major, minor = (int(part) for part in platform.mac_ver()[0].split('.')[:2])
+        os_tag = {(15, 0): 'sequoia', (26, 0): 'tahoe'}.get((major, 0))
         require(os_tag and platform.machine() in ('arm64', 'x86_64'), 'Unreviewed Homebrew image architecture')
         tag = ('arm64_' if platform.machine() == 'arm64' else '') + os_tag
         bottle = formulae[0].get('bottle', {}).get('stable', {}).get('files', {}).get(tag, {})
         require(re.fullmatch(r'[0-9a-f]{64}', bottle.get('sha256', ''))
                 and bottle.get('url', '').startswith('https://ghcr.io/v2/homebrew/core/'),
                 'Official bottle for this image is unavailable; no source-build fallback')
-        provision('brew-ffmpeg-install', [brew, 'install', '--force-bottle', 'homebrew/core/ffmpeg'])
-    prefix = provision('brew-ffmpeg-prefix', [brew, '--prefix', 'homebrew/core/ffmpeg']).strip()
+        provision('brew-ffmpeg-install', [brew, 'install', '--force-bottle', formula])
+    prefix = provision('brew-ffmpeg-prefix', [brew, '--prefix', formula]).strip()
     require(Path(prefix).is_absolute() and '\n' not in prefix, 'Expected Homebrew formula prefix')
     tools = {name: str(Path(prefix) / 'bin' / name) for name in ('ffmpeg', 'ffprobe')}
     require(all(Path(path).is_file() for path in tools.values()), 'Homebrew FFmpeg pair unavailable')
     provision('brew-version', [brew, '--version'])
-    provision('brew-ffmpeg-info', [brew, 'info', '--json=v2', 'homebrew/core/ffmpeg'])
-    return tools, 'Observed official Homebrew core installation; new installs request a verified bottle'
+    provision('brew-ffmpeg-info', [brew, 'info', '--json=v2', formula])
+    return tools, 'Observed pinned official Homebrew core ffmpeg@8 installation; new installs request a verified bottle'
 
 
 def activation_home_preflight(driver, budget):

@@ -414,7 +414,7 @@ fn saturate_offset_ns(magnitude: u128, future: bool) -> i64 {
         -(magnitude as i64)
     }
 }
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos", test))]
 /// The exact encoder argv, independent of the local FFmpeg version.
 ///
 /// `-thread_queue_size` is not passed at all. It was a demuxer option through
@@ -517,6 +517,7 @@ fn encoder_arguments(
     arguments
 }
 
+#[cfg(any(target_os = "linux", target_os = "macos", test))]
 fn validate_capture_selection_detail(
     frame: &Arc<CaptureFrame>,
     generation: u64,
@@ -1383,7 +1384,7 @@ impl From<EncoderError> for EncoderFailureDetail {
     }
 }
 impl EncoderFailureDetail {
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", test))]
     fn stalled(site: EncoderFailureSite, lane: EncoderFailureLane) -> Self {
         Self {
             error: EncoderError::Stalled,

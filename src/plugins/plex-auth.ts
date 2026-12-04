@@ -74,7 +74,7 @@ var plexAuthClient = "";
 
 function plexAuthClientId(): string {
     if (plexAuthClient) return plexAuthClient;
-    var key = "ottplay.plex.client";
+    var key = (window.OTTInstanceNamespace || "") + "ottplay.plex.client";
     try {
         var stored = window.localStorage.getItem(key);
         if (stored && /^[a-z0-9-]{20,100}$/i.test(stored))

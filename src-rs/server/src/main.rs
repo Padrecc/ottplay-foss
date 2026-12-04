@@ -19,8 +19,8 @@ use anyhow::{bail, Context};
 use axum::{
     body::Bytes,
     extract::{Path, Query},
-    http::{HeaderMap, HeaderValue, StatusCode},
-    response::{Html, IntoResponse},
+    http::{header, HeaderMap, HeaderValue, StatusCode},
+    response::{Html, IntoResponse, Response},
     routing::{any, get, post},
     Json, Router,
 };
@@ -148,6 +148,11 @@ struct Cli {
     /// When `--cert`/`--key` are set and no ports are given, defaults to `[8443]`.
     #[arg(long, action = clap::ArgAction::Append, requires_all = ["cert", "key"])]
     https_port: Vec<u16>,
+    /// Exact parent origin allowed to frame `/embed/<instance>/`. Repeatable.
+    /// Omit to leave the embed route disabled; `/`, `/f/*` and `/dist/home`
+    /// keep their existing framing policy either way.
+    #[arg(long, action = clap::ArgAction::Append)]
+    embed_ancestor: Vec<String>,
 }
 
 impl Cli {
@@ -622,6 +627,9 @@ async fn main() -> anyhow::Result<()> {
         "--allow-lan-local-media requires OTT_OFFLINE_MEDIA_READONLY_PATHS"
     );
     let (http_ports, https_ports) = cli.listen_ports()?;
+    // Validate the embed allowlist before binding; a bad origin must not
+    // produce a listening server that silently refuses every child frame.
+    let embed_ancestors = embed_ancestors(&cli.embed_ancestor)?;
     // rustls 0.23: both aws-lc-rs and ring end up linked (reqwest + tokio-rustls feature
     // unification). Install an explicit process default before ServerConfig::builder(),
     // otherwise HTTPS listen panics with "no process-level CryptoProvider available".
@@ -702,6 +710,7 @@ async fn main() -> anyhow::Result<()> {
         .merge(stalker_api::routes())
         .merge(msx::routes())
         .merge(device_entry_routes(std::path::Path::new(".")))
+        .merge(embed_entry_routes(std::path::Path::new("."), &embed_ancestors))
         .merge(player_asset_routes(std::path::Path::new(".")))
         // Operator-local overrides (gitignored); 404 if directory missing
         .nest_service("/local", ServeDir::new("local"))
@@ -884,6 +893,80 @@ fn device_entry_routes(directory: &std::path::Path) -> Router {
         .route("/f/*device", get(entry))
 }
 
+/// Exact parent origins allowed to frame an embed instance.
+///
+/// The list is deliberately narrower than CSP syntax: only `http(s)://host[:port]`
+/// with no path, credentials, query or fragment. `*`, `'self'` and `null` are
+/// rejected so an operator cannot accidentally widen the policy beyond the one
+/// Home Assistant origin they meant to authorize.
+const EMBED_ANCESTORS_MAX: usize = 8;
+const EMBED_INSTANCE_MAX: usize = 32;
+
+fn embed_ancestors(raw: &[String]) -> anyhow::Result<Vec<String>> {
+    anyhow::ensure!(
+        raw.len() <= EMBED_ANCESTORS_MAX,
+        "--embed-ancestor accepts at most {EMBED_ANCESTORS_MAX} origins"
+    );
+    let mut checked: Vec<String> = Vec::new();
+    for value in raw {
+        let origin = embed_origin(value)
+            .with_context(|| format!("invalid --embed-ancestor {value:?}"))?;
+        if !checked.contains(&origin) {
+            checked.push(origin);
+        }
+    }
+    Ok(checked)
+}
+
+fn embed_origin(raw: &str) -> anyhow::Result<String> {
+    anyhow::ensure!(!raw.is_empty(), "origin is empty");
+    anyhow::ensure!(raw.is_ascii(), "origin must be ASCII");
+    // Parse rather than pattern-match: the browser compares the serialized
+    // origin byte for byte, so `https://HA.example:443` and a noncanonical IPv6
+    // literal must reach the same string the page will report.
+    let parsed = url::Url::parse(raw).with_context(|| format!("invalid origin {raw:?}"))?;
+    let scheme = parsed.scheme();
+    anyhow::ensure!(
+        scheme == "http" || scheme == "https",
+        "scheme must be http or https"
+    );
+    anyhow::ensure!(parsed.host().is_some(), "origin has no host");
+    anyhow::ensure!(
+        parsed.port() != Some(0),
+        "origin port must be in 1..=65535"
+    );
+    anyhow::ensure!(!raw.ends_with(':'), "origin has an empty port");
+    anyhow::ensure!(
+        parsed.username().is_empty() && parsed.password().is_none(),
+        "origin must not carry credentials"
+    );
+    anyhow::ensure!(
+        parsed.path() == "/" && parsed.query().is_none() && parsed.fragment().is_none(),
+        "origin must be an exact scheme, host and port with no path, query or fragment"
+    );
+    // A host the browser would serialize with a trailing dot or non-ASCII form
+    // would not match the Origin header, so reject rather than rewrite it.
+    anyhow::ensure!(
+        parsed.host_str().is_some_and(|host| !host.ends_with('.')),
+        "origin host must be canonical"
+    );
+    Ok(parsed.origin().ascii_serialization())
+}
+
+/// Embed instance names address one isolated player profile inside the page.
+fn valid_instance(raw: &str) -> bool {
+    let mut bytes = raw.bytes();
+    match bytes.next() {
+        Some(first) if first.is_ascii_lowercase() || first.is_ascii_digit() => {}
+        _ => return false,
+    }
+    raw.len() <= EMBED_INSTANCE_MAX
+        && raw
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+}
+
+
 // Home is a same-origin owned panel, not a public embeddable player. A meta
 // CSP cannot enforce frame-ancestors: emit it on the actual HTTP responses.
 async fn home_frame_headers(
@@ -953,6 +1036,77 @@ async fn home_frame_headers(
             .or_insert(HeaderValue::from_static("SAMEORIGIN"));
     }
     response
+}
+
+/// A Home Assistant sidebar panel frames the player from a different origin.
+///
+/// Only `/embed/<instance>/` carries this policy. The instance slug becomes the
+/// storage namespace and the device identity suffix in the page, so two panels
+/// never share a playlist, profile or registered device. The allowlist is
+/// exact-origin and comes from `--embed-ancestor`; with no configured origin the
+/// route is not mounted at all rather than falling back to a permissive policy.
+fn embed_entry_routes(directory: &std::path::Path, ancestors: &[String]) -> Router {
+    if ancestors.is_empty() {
+        return Router::new();
+    }
+    let directory = directory.to_path_buf();
+    let ancestors = ancestors.to_vec();
+    let entry = move |axum::extract::Path(instance): axum::extract::Path<String>| {
+        let directory = directory.clone();
+        let ancestors = ancestors.clone();
+        async move { embed_root(&directory, &ancestors, &instance) }
+    };
+    Router::new()
+        .route("/embed/:instance", get(entry.clone()))
+        .route("/embed/:instance/", get(entry))
+}
+
+fn embed_root(directory: &std::path::Path, ancestors: &[String], instance: &str) -> Response {
+    if !valid_instance(instance) {
+        return (StatusCode::NOT_FOUND, "Unknown embed instance").into_response();
+    }
+    let Html(html) = read_root(directory);
+    let bootstrap = format!(
+        // The framed page has to ask for the command server the same way the
+        // standalone build does. That build gets the profile from the bundler;
+        // this route serves the same document without it, so the page answered
+        // "no discovery profile" and never looked. A relative URL resolves
+        // against this route's own origin, which the discovery guard accepts.
+        "<script>window.OTTEmbedInstance = Object.freeze({{v: 1, instance: {}, ancestors: {}, ns: {}, protocol: 1, delegatedFullscreen: true, mutedStart: true}});</script>\
+<script>if(typeof window.__OTT_CONTROL_DISCOVERY_URL__===\"undefined\")window.__OTT_CONTROL_DISCOVERY_URL__=\"/api/control-discovery\";</script>",
+        serde_json::to_string(instance).unwrap_or_else(|_| "\"\"".into()),
+        serde_json::to_string(ancestors).unwrap_or_else(|_| "[]".into()),
+        serde_json::to_string(&format!("ottplay:embed:{instance}:")).unwrap_or_else(|_| "\"\"".into()),
+    );
+    let body = match html.find("<head>") {
+        Some(index) => {
+            let split = index + "<head>".len();
+            format!("{}{}{}", &html[..split], bootstrap, &html[split..])
+        }
+        // A document without <head> still boots; prepend so the globals exist
+        // before any script the page itself loads.
+        None => format!("{bootstrap}{html}"),
+    };
+    let sources = ancestors
+        .iter()
+        .map(|origin| format!(" {origin}"))
+        .collect::<String>();
+    let policy = format!("frame-ancestors 'self'{sources}");
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8")),
+            (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
+            (
+                header::CONTENT_SECURITY_POLICY,
+                HeaderValue::from_str(&policy)
+                    .unwrap_or_else(|_| HeaderValue::from_static("frame-ancestors 'none'")),
+            ),
+            (header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff")),
+        ],
+        body,
+    )
+        .into_response()
 }
 
 fn player_asset_routes(directory: &std::path::Path) -> Router {
@@ -2707,6 +2861,258 @@ mod device_entry_tests {
                 "{old}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod embed_route_tests {
+    use super::*;
+    use axum::body::{to_bytes, Body};
+    use axum::http::Request;
+    use std::path::PathBuf;
+
+    struct RootFixture {
+        directory: PathBuf,
+    }
+
+    impl Drop for RootFixture {
+        fn drop(&mut self) {
+            std::fs::remove_dir_all(&self.directory).unwrap();
+        }
+    }
+
+    fn fixture() -> RootFixture {
+        // Tests in one binary run on parallel threads: a clock stamp can repeat
+        // and would let one Drop remove another test's fixture root.
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let stamp = NEXT.fetch_add(1, Ordering::Relaxed);
+        let directory = std::env::temp_dir().join(format!(
+            "ottplay-embed-route-{}-{stamp}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(directory.join("dist/home")).unwrap();
+        std::fs::create_dir_all(directory.join("devices/lg/webos")).unwrap();
+        std::fs::write(
+            directory.join("dist/index.html"),
+            "<!doctype html><html><head><title>Player</title></head><body></body></html>",
+        )
+        .unwrap();
+        std::fs::write(
+            directory.join("dist/home/index.html"),
+            "<!doctype html><title>Home</title>",
+        )
+        .unwrap();
+        std::fs::write(
+            directory.join("devices/lg/webos/device.js"),
+            "/* adapter */",
+        )
+        .unwrap();
+        RootFixture { directory }
+    }
+
+    fn app(directory: &std::path::Path, ancestors: &[&str]) -> Router {
+        let ancestors: Vec<String> = ancestors.iter().map(|value| value.to_string()).collect();
+        player_asset_routes(directory)
+            .merge(device_entry_routes(directory))
+            .merge(embed_entry_routes(directory, &ancestors))
+    }
+
+    async fn get(app: &mut Router, path: &str) -> Response {
+        app.call(Request::builder().uri(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap()
+    }
+
+    fn policies(response: &Response) -> Vec<String> {
+        response
+            .headers()
+            .get_all("content-security-policy")
+            .iter()
+            .map(|value| value.to_str().unwrap().to_string())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn embed_entry_frames_only_configured_ancestors_and_bootstraps_the_instance() {
+        let fixture = fixture();
+        let mut app = app(
+            &fixture.directory,
+            &["https://ha.example:8123", "https://ha.example"],
+        );
+        for path in ["/embed/kitchen", "/embed/kitchen/"] {
+            let response = get(&mut app, path).await;
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            assert_eq!(
+                policies(&response),
+                vec!["frame-ancestors 'self' https://ha.example:8123 https://ha.example".to_string()],
+                "{path}"
+            );
+            // XFO cannot express an allowlist; emitting it would block the panel.
+            assert!(
+                !response.headers().contains_key("x-frame-options"),
+                "{path}"
+            );
+            assert_eq!(
+                response.headers()["cache-control"],
+                "no-store",
+                "{path}"
+            );
+            let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+            let body = String::from_utf8(body.to_vec()).unwrap();
+            assert!(
+                body.starts_with(
+                    "<!doctype html><html><head><script>window.OTTEmbedInstance = Object.freeze({v: 1, instance: \"kitchen\", ancestors: [\"https://ha.example:8123\",\"https://ha.example\"], ns: \"ottplay:embed:kitchen:\", protocol: 1, delegatedFullscreen: true, mutedStart: true});</script>"
+                ),
+                "{path}: {body}"
+            );
+            assert!(body.contains("<title>Player</title>"), "{path}");
+        }
+    }
+
+    #[tokio::test]
+    async fn embed_entry_lets_the_framed_page_discover_the_command_server() {
+        let fixture = fixture();
+        let mut app = app(&fixture.directory, &["https://ha.example:8123"]);
+        let response = get(&mut app, "/embed/kitchen/").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+        let body = String::from_utf8(body.to_vec()).unwrap();
+        // Without this the page reports "no discovery profile" and the
+        // first-run screen can never reach the control server.
+        assert!(
+            body.contains(
+                "if(typeof window.__OTT_CONTROL_DISCOVERY_URL__===\"undefined\")window.__OTT_CONTROL_DISCOVERY_URL__=\"/api/control-discovery\";"
+            ),
+            "{body}"
+        );
+        // The profile is same-origin and relative: no host, no credentials.
+        assert!(
+            !body.contains("__OTT_CONTROL_DISCOVERY_URL__=\"http"),
+            "{body}"
+        );
+    }
+
+    #[tokio::test]
+    async fn embed_route_is_absent_when_no_ancestor_is_configured() {
+        let fixture = fixture();
+        let mut app = app(&fixture.directory, &[]);
+        assert_eq!(
+            get(&mut app, "/embed/kitchen/").await.status(),
+            StatusCode::NOT_FOUND
+        );
+        // The ordinary player document still works and carries no framing policy.
+        let response = get(&mut app, "/dist/index.html").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(policies(&response).is_empty());
+    }
+
+    #[tokio::test]
+    async fn embed_route_rejects_instance_slugs_the_storage_namespace_cannot_hold() {
+        let fixture = fixture();
+        let mut app = app(&fixture.directory, &["https://ha.example"]);
+        for path in [
+            "/embed/Kitchen/",
+            "/embed/-kitchen/",
+            "/embed/_kitchen/",
+            "/embed/",
+            "/embed/kitchen%2Fextra/",
+            &format!("/embed/{}/", "a".repeat(EMBED_INSTANCE_MAX + 1)),
+        ] {
+            assert_eq!(
+                get(&mut app, path).await.status(),
+                StatusCode::NOT_FOUND,
+                "{path}"
+            );
+        }
+        // Colons and dots are excluded so a slug can never read as a device path.
+        assert!(!valid_instance("kitchen.tv"));
+        assert!(!valid_instance("kitchen:1"));
+        assert!(valid_instance("kitchen-2_x"));
+        assert!(valid_instance(&"a".repeat(EMBED_INSTANCE_MAX)));
+    }
+
+    #[tokio::test]
+    async fn existing_player_and_home_routes_keep_their_framing_policy_beside_embed() {
+        let fixture = fixture();
+        let mut app = app(&fixture.directory, &["https://ha.example:8123"]);
+        for path in ["/dist/index.html", "/f/lg/webos/", "/devices/lg/webos/device.js"] {
+            let response = get(&mut app, path).await;
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            assert!(policies(&response).is_empty(), "{path}");
+            assert!(
+                !response.headers().contains_key("x-frame-options"),
+                "{path}"
+            );
+        }
+        let home = get(&mut app, "/dist/home/index.html").await;
+        assert_eq!(home.status(), StatusCode::OK);
+        assert_eq!(policies(&home), vec!["frame-ancestors 'self'".to_string()]);
+        assert_eq!(home.headers()["x-frame-options"], "SAMEORIGIN");
+    }
+
+    #[test]
+    fn embed_ancestors_accepts_only_exact_ascii_origins() -> anyhow::Result<()> {
+        assert_eq!(
+            embed_ancestors(&[
+                "https://ha.example:8123".into(),
+                "HTTPS://ha.example".into(),
+                "https://ha.example:8123".into(),
+            ])?,
+            vec!["https://ha.example:8123", "https://ha.example"]
+        );
+        assert_eq!(embed_ancestors(&[])?, Vec::<String>::new());
+        assert_eq!(
+            embed_ancestors(&["http://[::1]:8123".into()])?,
+            vec!["http://[::1]:8123"]
+        );
+        // A default port and a mixed-case host serialize to the origin the
+        // browser sends, so the two spellings must collapse to one entry.
+        assert_eq!(
+            embed_ancestors(&[
+                "https://HA.Example:443".into(),
+                "https://ha.example".into(),
+            ])?,
+            vec!["https://ha.example"]
+        );
+        assert_eq!(
+            embed_ancestors(&["http://Example.COM:80".into()])?,
+            vec!["http://example.com"]
+        );
+        // RFC 5952 compression: the page reports `[::1]`, never `[0:0:0:0:0:0:0:1]`.
+        assert_eq!(
+            embed_ancestors(&["http://[0:0:0:0:0:0:0:1]".into()])?,
+            vec!["http://[::1]"]
+        );
+        for rejected in [
+            "",
+            "*",
+            "null",
+            "ha.example:8123",
+            "ftp://ha.example",
+            "https://ha.example/panel",
+            "https://ha.example?x=1",
+            "https://ha.example#top",
+            "https://user:pw@ha.example",
+            "https://ha.example:0",
+            "https://ha.example:70000",
+            "https://ha.example:",
+            "https://",
+            "https://ha example",
+            "https://h\u{00e4}.example",
+            "https://ha.example.",
+            "http://[:]:8123",
+        ] {
+            assert!(
+                embed_ancestors(&[rejected.to_string()]).is_err(),
+                "accepted {rejected:?}"
+            );
+        }
+        let too_many: Vec<String> = (0..=EMBED_ANCESTORS_MAX)
+            .map(|index| format!("https://ha{index}.example"))
+            .collect();
+        assert!(embed_ancestors(&too_many).is_err());
+        Ok(())
     }
 }
 

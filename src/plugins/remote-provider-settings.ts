@@ -360,14 +360,15 @@ function createRemoteProviderSettings(
                 context: binding,
                 number: number,
                 provider: "edem",
-                revision: remember({
-                    number: number,
-                    provider: "edem",
-                    snapshot:
-                        writing && !matched
-                            ? JSON.stringify(api.capture(ids[fields[0]]).state)
-                            : snapshot,
-                }),
+                // A save confirms the revision it consumed; issuing a new one
+                // would contradict the write authority the caller holds.
+                revision: writing
+                    ? params.revision
+                    : remember({
+                          number: number,
+                          provider: "edem",
+                          snapshot: snapshot,
+                      }),
                 runtime: params.runtime,
                 version: 1,
             };

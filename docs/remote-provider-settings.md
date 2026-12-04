@@ -78,7 +78,8 @@ The terminal reads the current slot with `settings_compare`:
 
 The reply carries `version`, `runtime`, `provider`, `number`, `context`,
 `revision` and `matched`. A save uses those two tokens with `provider_settings`
-and the same `settings`; the reply adds `saved`, `fields`, `reloaded` and
+and the same `settings`; the reply echoes the same `context` and `revision`,
+confirming the authority it consumed, and adds `saved`, `fields`, `reloaded` and
 `reload_required`. Rejections carry `reason` from the shared provider vocabulary
 (`invalid_request`, `invalid_value`, `policy_restricted`, `runtime_changed`,
 `source_changed`, `revision_conflict`, `storage_failed`, `unsupported`).

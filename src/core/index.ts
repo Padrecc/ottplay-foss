@@ -232,6 +232,36 @@ var _coreDemoMute: {
     muted: boolean;
 } | null = null;
 
+/**
+ * The embed start policy muted this player, and no gesture has lifted it yet.
+ *
+ * A framed page cannot autoplay with sound, so an embedded instance starts
+ * muted and the panel's first volume request is the gesture that unmutes it.
+ * Remember the debt so a later `playCoreMedia` does not mute the panel again.
+ */
+var _coreEmbedMute = false;
+
+/**
+ * The panel has supplied its autoplay gesture, so future plays leave audio on.
+ *
+ * The browser only needs `play()` muted until the first user gesture inside the
+ * frame. After that the panel may keep playing channels without one, so the
+ * start policy must not mute it again.
+ */
+var _coreEmbedAudible = false;
+
+/**
+ * The panel made its own audio decision; stop treating playback as muted-start.
+ *
+ * A volume change or a mute toggle is exactly the gesture the browser wanted, so
+ * the debt is paid either way: the element's own `muted` state belongs to the
+ * viewer from here on, not to the start policy.
+ */
+function settleCoreEmbedAudio(): void {
+    _coreEmbedMute = false;
+    if ((window as any).OTTEmbedInstance) _coreEmbedAudible = true;
+}
+
 function cancelCoreAutoPlayback(modeChange?: boolean): void {
     if (_coreAutoCancel) _coreAutoCancel(modeChange);
     _coreAutoCancel = null;
@@ -299,6 +329,20 @@ function isCoreThenable(value: unknown): value is PromiseLike<unknown> {
 function playCoreMedia(media: HTMLVideoElement): void {
     if (media === video)
         setCoreDemoMute((window as any).ottplayDemoActive === true);
+    // An embedded panel is cross-origin: an unmuted play() without a fresh user
+    // gesture is refused. Start muted there until the panel's own volume control
+    // supplies the gesture; `_coreEmbedAudible` then keeps later channels
+    // audible, and `_coreEmbedMute` records the debt the gesture has to pay.
+    var embedded = (window as any).OTTEmbedInstance;
+    if (
+        embedded &&
+        embedded.mutedStart === true &&
+        media === video &&
+        !_coreEmbedAudible
+    ) {
+        (media as any).muted = true;
+        _coreEmbedMute = true;
+    }
     try {
         var result = media.play();
         if (isCoreThenable(result)) {
@@ -756,6 +800,21 @@ export function isNormalScreen(): boolean {
  * Side effects: Requests fullscreen from the browser; user gesture may be required.
  */
 export function openFullscreen(): void {
+    // Inside a framed panel, fullscreen must be requested by the parent: a child
+    // frame's request is rejected and would leave the panel half-sized.
+    var embedded = (window as any).OTTEmbedInstance;
+    if (embedded && embedded.delegatedFullscreen === true) {
+        var parent = (window as any).parent;
+        if (parent && parent !== window && parent.postMessage) {
+            parent.postMessage(
+                { channel: "ottplay-embed", event: "fullscreen", v: 1 },
+                embedded.ancestors && embedded.ancestors[0]
+                    ? embedded.ancestors[0]
+                    : "*"
+            );
+            return;
+        }
+    }
     var elem = document.documentElement as any;
     if (elem.requestFullscreen) elem.requestFullscreen();
     else if (elem.mozRequestFullScreen) elem.mozRequestFullScreen();
@@ -2762,6 +2821,9 @@ export function stbToggleMute(): void {
         return;
     }
     setCoreDemoMute(false);
+    // An explicit unmute is the gesture the embed start policy was waiting for;
+    // a deliberate mute must survive the next channel instead of being replayed.
+    if (video!.muted) settleCoreEmbedAudio();
     video!.muted = !video!.muted;
 }
 /**
@@ -2778,6 +2840,10 @@ export function stbGetVolume(): number {
  */
 export function stbSetVolume(v: number): void {
     video!.volume = v / 100;
+    // The panel's volume request is also its autoplay gesture: lift the embed
+    // start mute instead of reporting success while the frame stays silent.
+    if (_coreEmbedMute) video!.muted = false;
+    settleCoreEmbedAudio();
     if (coreDeviceEffects.volume) coreDeviceEffects.volume(v);
     (window as any).__ottPlayerState?.changed();
 }
@@ -2880,7 +2946,9 @@ export function stbInfo(): void {
     $("#listAbout").append("<br/>userAgent: " + navigator.userAgent);
     var devId =
         typeof localStorage !== "undefined"
-            ? localStorage.getItem("deviceId")
+            ? localStorage.getItem(
+                  ((window as any).OTTInstanceNamespace || "") + "deviceId"
+              )
             : null;
     if (devId) $("#listAbout").append("<br/>Device ID: " + devId);
     var localUrl =
@@ -4110,7 +4178,12 @@ export function toggleSubtitle(): void {
 export function saveAllOptions(): void {
     try {
         var items = portableSettingsSnapshot(window.stbGetAllItems());
-        localStorage.setItem("stb_settings_backup", JSON.stringify(items));
+        // An embedded panel owns its own backup slot on the shared origin.
+        localStorage.setItem(
+            ((window as any).OTTInstanceNamespace || "") +
+                "stb_settings_backup",
+            JSON.stringify(items)
+        );
         window.showShift(_("Settings saved to storage"));
     } catch (e) {}
 }
@@ -4123,7 +4196,9 @@ export function saveAllOptions(): void {
  */
 export function loadAllOptions(): void {
     try {
-        var d = localStorage.getItem("stb_settings_backup");
+        var d = localStorage.getItem(
+            ((window as any).OTTInstanceNamespace || "") + "stb_settings_backup"
+        );
         if (!d) {
             window.showShift(_("No saved settings found"));
             return;

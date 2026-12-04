@@ -107,7 +107,7 @@ def source_plan(raw):
     if len(player) != 1:
         raise SmokeError("Expected player derived from server-runtime")
     run_lines = [line for line in player[0].splitlines()[1:] if line.startswith("RUN ")]
-    if run_lines != ["RUN apk add --no-cache ffmpeg"]:
+    if run_lines != ["RUN apk add --no-cache ffmpeg8"]:
         raise SmokeError("Player media package operation changed; review smoke recipe")
     return {"base": bases[0], "dockerfileSha256": hashlib.sha256(raw).hexdigest()}
 
@@ -201,14 +201,14 @@ def parse_output(raw):
         raise SmokeError("Missing or duplicate tool assertion")
     if not 1 <= len(packages) <= 256 or len(set(packages)) != len(packages):
         raise SmokeError("Invalid installed package inventory")
-    if not any(re.fullmatch(r"ffmpeg-[0-9].+", item) for item in packages) or len(tools) != 3:
+    if not any(re.fullmatch(r"ffmpeg[0-9]*-[0-9].+", item) for item in packages) or len(tools) != 3:
         raise SmokeError("Missing FFmpeg package/tool identity")
     return {"assertions": sorted(assertions), "packages": packages, "tools": tools}
 
 
 def recipe(plan, owner):
     return (f"FROM {plan['base']}\n"
-            "RUN apk add --no-cache ca-certificates ffmpeg "
+            "RUN apk add --no-cache ca-certificates ffmpeg8 "
             "&& adduser -D -H -u 65532 -g nonroot nonroot\n"
             f"LABEL {LABEL}=\"{owner}\"\n"
             "COPY smoke.sh /smoke.sh\nUSER 65532:65532\n"

@@ -1862,15 +1862,20 @@ test("native Auto transition owns its error before outer recovery and preserves 
             "Auto fallback retains its request retry budget"
         );
         assert.equal(
-            f.w.video.src,
+            f.players.length,
+            2,
+            "the retry installs a fresh HLS loader"
+        );
+        assert.equal(
+            f.players[1].url,
             url,
             "the retry reopens the original source"
         );
+        assert.equal(f.players[1].media, f.w.video);
         f.w.video.error = { code };
         f.w.video.emit("error");
         f.advance(0);
-        assert.equal(f.players.length, 2);
-        assert.equal(f.players[1].url, url);
+        assert.equal(f.players.length, 2, "no loader beyond the one retry");
         assert.equal(f.messages.includes("Stream could not be played"), false);
         f.w.stbStop();
         assert.equal(f.timers.size, 0);
@@ -1939,7 +1944,7 @@ test("direct MP4 stays native while an HLS-only webview uses hls.js immediately"
     assert.equal(f.players[0].config.startFragPrefetch, undefined);
 });
 
-test("native decode/unsupported errors fall back once; network errors and absent track APIs do not", () => {
+test("native media errors fall back once; absent track APIs alone do not", () => {
     for (const code of [2, 3, 4]) {
         const f = fixture();
         f.w.stbPlay("error.m3u8");
@@ -1947,7 +1952,9 @@ test("native decode/unsupported errors fall back once; network errors and absent
         f.w.video.emit("error");
         f.w.video.emit("error");
         f.advance(0);
-        assert.equal(f.players.length, code === 2 ? 0 : 1);
+        assert.equal(f.players.length, 1, "media error " + code);
+        assert.equal(f.players[0].url, "error.m3u8");
+        assert.equal(f.players[0].media, f.w.video);
     }
     const f = fixture();
     f.w.stbPlay("unknown.m3u8");

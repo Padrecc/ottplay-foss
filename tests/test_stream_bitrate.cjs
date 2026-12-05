@@ -1036,7 +1036,24 @@ test("native transport startup failures preserve direct playback and relay error
             plays,
             "No repeated relay/direct retry loop"
         );
-        assert.equal(f.players.length, 0);
+        // A native media error proves the platform decoder is unusable, so Auto
+        // must hand the stream to hls.js exactly once and never loop back.
+        assert.equal(
+            f.players.length,
+            1,
+            failure + " hands off to hls.js once"
+        );
+        assert.equal(f.players[0].url, url);
+        assert.equal(f.players[0].media, f.w.video);
+        const loaders = f.players.length;
+        f.w.video.error = { code: 2 };
+        f.w.video.emit("error");
+        f.flushActions();
+        assert.equal(
+            f.players.length,
+            loaders,
+            failure + " cannot start a second loader"
+        );
         assert.equal(
             bridge.calls.filter((call) => call.command === "native_hls_start")
                 .length,

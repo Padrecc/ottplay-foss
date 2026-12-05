@@ -524,6 +524,10 @@ function companionCoreFixture() {
         cancelCoreNativeHls() {},
         cancelCoreSeek() {},
         clearPlayTimeInterval() {},
+        // startCoreEngine reads the module-level engine mode; this fixture only
+        // exercises explicit HTML5 mode, never Auto.
+        getDefaultPlayerMode: () => 0,
+        playerMode: 0,
         coreCompanionPreparing: false,
         coreCompanionRelease: null,
         coreCompat: () => false,

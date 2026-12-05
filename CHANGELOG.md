@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.1.74] - 2026-12-05
+
+### Changes
+
+- Serve independent Home Assistant player instances from one embed host, with
+  credentials kept out of the browser and stream URLs absent from the panel.
+- Pin the player container to the FFmpeg 8 line. The Alpine 3.25 `ffmpeg`
+  package is 9.1, whose muxer interleaving deadlocks the clocked multiview
+  decoder, so the image installs `ffmpeg8` and keeps the documented
+  `/usr/bin/ffmpeg` paths.
+- Pin the macOS multiview qualification to `ffmpeg@8` instead of trusting the
+  runner's preinstalled binary, so a Homebrew formula bump cannot silently
+  change the tested tool version.
+- Build the encoder helpers on Windows by gating the capture-selection helper
+  and the encoder argument helper with the callers that actually reach them.
+
+### Upgrade
+
+- No settings or storage migration is required. The container keeps the same
+  `/usr/bin/ffmpeg` and `/usr/bin/ffprobe` paths that operator configurations
+  already reference.
+
+### Security
+
+- No new transport, permission or credential surface. The container change
+  only selects a different FFmpeg package from the same signed Alpine
+  repository.
+
 ## Unreleased
 
 - Browse Modern media catalogues in separate category rows with keyboard,

@@ -1215,7 +1215,7 @@ class BoundaryContracts(unittest.TestCase):
                 row = next(row for row in attempt.driver.commands if row['name'] == 'fixture-pending-clock')
                 self.assertEqual(row['argv'], [str(attempt.executable), ci.PENDING_TEST, '--ignored', '--exact',
                                                '--test-threads=1', '--color=never'])
-                self.assertEqual(row['limit'], 120)
+                self.assertEqual(row['limit'], 240)
                 self.assertLess(names.index('fixture-pending-clock'), names.index('fixture-4'))
                 self.assertEqual(len([name for name in names if name == 'fixture-pending-clock']), 1)
                 self.assertTrue(all(name in names for name in ('fixture-1', 'fixture-2', 'fixture-3', 'fixture-4')))

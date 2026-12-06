@@ -39,7 +39,13 @@ use std::{
 const GENERATION: u64 = 1;
 const STEP: Duration = Duration::from_millis(20);
 const POLL: Duration = Duration::from_millis(2);
-const CASE_LIMIT: Duration = Duration::from_secs(12);
+/// Logical presentation horizon the positive scenarios drive, in contiguous steps.
+const LOGICAL_HORIZON: Duration = Duration::from_secs(12);
+/// Wall-clock budget for one fixture case. The scenarios pace their logical
+/// horizon against the real clock, so this deadline must exceed that work with
+/// room for a slow runner. When both were 12 s the case failed whenever decoding
+/// landed a few hundred milliseconds behind schedule.
+const CASE_LIMIT: Duration = Duration::from_secs(24);
 const INPUT_LIMIT: u64 = 1024 * 1024;
 
 fn require(ok: bool, message: &str) -> Result<(), String> {
@@ -458,10 +464,13 @@ fn exercise(running: &mut Running, input: &Input, scenario: Scenario) -> Result<
     let mut first_pending_sequence = None;
     let mut inverse_checkpoint = None;
     let mut tick_count = 0u32;
-    // 12 seconds of logical presentation, in contiguous20ms steps, fits within
-    // the separately bounded real-time case. No seeking/retiming masks holes.
+    // Drive one full logical horizon in contiguous 20 ms steps. Each tick waits
+    // on the real presentation clock, so the wall-clock cost tracks the horizon
+    // and stays inside the separately bounded, larger case deadline. No
+    // seeking/retiming masks holes.
+    let steps = (LOGICAL_HORIZON.as_millis() / STEP.as_millis()) as u32;
     let positive = matches!(scenario, Scenario::AudioTail | Scenario::VideoTail);
-    for step in 0..=600u32 {
+    for step in 0..=steps {
         let (observed, samples) = running.tick(step)?;
         tick_count += 1;
         let target = observed
@@ -649,7 +658,7 @@ fn exercise(running: &mut Running, input: &Input, scenario: Scenario) -> Result<
     )?;
     Ok(
         json!({"scenario":format!("{scenario:?}"),"tick_count":tick_count,
-        "logical_horizon_ms":12_000,"real_audio_frames":real_frames,"nonzero_samples":nonzero_samples,
+        "logical_horizon_ms":LOGICAL_HORIZON.as_millis(),"real_audio_frames":real_frames,"nonzero_samples":nonzero_samples,
         "partial_tail":partial_tail,"zero_tail_frames":zero_tail_frames,
         "pending_video_sequence":first_pending_sequence,"final_video_sequence":running.video.sequence(),
         "video_ended_at_long_horizon":true,"audio_underflow":stats.underflow_missing_samples,

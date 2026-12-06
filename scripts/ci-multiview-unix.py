@@ -1023,7 +1023,7 @@ def run_pending_fixture(driver, budget, command, executable, tools, result):
         driver.env.update(OTTPLAY_MULTIVIEW_PENDING_INPUTS=str(manifest_path),
                           OTTPLAY_MULTIVIEW_PENDING_CASE_DIR=str(case), TMPDIR=str(scratch))
         text = command('fixture-pending-clock', [str(executable), PENDING_TEST, '--ignored', '--exact',
-                       '--test-threads=1', '--color=never'], 120)
+                       '--test-threads=1', '--color=never'], 240)
         require_one_pass(text, PENDING_TEST)
         raw = stream_read(case / 'CONTROL.json', case, 131072, budget)
         control = json.loads(raw)

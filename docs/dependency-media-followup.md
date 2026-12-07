@@ -6,9 +6,17 @@ Renovate runner. Existing review, media audit and product CI remain mandatory;
 the automation neither approves nor merges a pull request.
 
 An independent, tokenless generation job in the existing Auto Approve PRs
-maintenance workflow admits only the designated bot's same-repository
-`renovate/npm-lockfile` branch when it includes current main and changes only
-`package.json` and `package-lock.json`. Package scripts and other non-dependency
+maintenance workflow admits only the designated bot's same-repository npm
+dependency branches when the branch includes current main and changes only
+`package.json` and `package-lock.json`. Two profiles qualify: the grouped
+`renovate/npm-lockfile` branch and Renovate's own security branches named
+`renovate/npm-<package>-vulnerability`. Security fixes keep their separate branch
+because `vulnerabilityAlerts` overrides the grouped `branchTopic`; a lockfile
+change from a security fix therefore had no follow-up before this profile existed.
+The profile is a selector, not the security boundary: the dependency-only file
+allowlist, bot identity, same-repository check, current-main ancestry and
+registry-only integrity rules below apply identically to both. Package scripts
+and other non-dependency
 metadata must be unchanged. The installed package tarballs must be registry.npmjs.org
 HTTPS URLs with locked SHA-512 integrity. A modified workflow, generator, other
 source file, renamed input or unreviewed repository is not eligible.

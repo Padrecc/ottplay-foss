@@ -149,7 +149,7 @@ class FakeApi:
             "state": "open",
             "draft": False,
             "user": {"id": m.BOT_ID, "login": m.BOT_LOGIN},
-            "head": {"repo": {"full_name": m.REPOSITORY}, "ref": m.BRANCH, "sha": HEAD},
+            "head": {"repo": {"full_name": m.REPOSITORY}, "ref": "renovate/npm-lockfile", "sha": HEAD},
             "base": {"repo": {"full_name": m.REPOSITORY}, "ref": "main", "sha": BASE},
         }
         self.compare = {
@@ -165,7 +165,7 @@ class FakeApi:
             "status": "completed",
             "conclusion": "success",
             "path": m.WORKFLOW,
-            "head_branch": m.BRANCH,
+            "head_branch": "renovate/npm-lockfile",
             "head_sha": HEAD,
             "workflow_id": 456,
             "repository": {"full_name": m.REPOSITORY},
@@ -703,6 +703,57 @@ class DependencyMediaFollowupTests(unittest.TestCase):
         self.assertNotIn("Authorization", requests[1].headers)
         self.assertEqual(requests[1].full_url, location)
 
+    def test_dependency_branch_profile_covers_security_fixes_only(self):
+        for name in (
+            "renovate/npm-lockfile",
+            "renovate/npm-minimatch-vulnerability",
+            "renovate/npm-rollup-vulnerability",
+            "renovate/npm-videojs-http-streaming-vulnerability",
+        ):
+            with self.subTest(name=name):
+                self.assertTrue(m.dependency_branch(name))
+        for name in (
+            "renovate/ci-workflows",
+            "renovate/application-dependencies",
+            "renovate/npm-",
+            "renovate/npm-minimatch",
+            "renovate/npm-minimatch-vulnerability-extra",
+            "renovate/npm-a/b-vulnerability",
+            "main",
+            None,
+        ):
+            with self.subTest(name=name):
+                self.assertFalse(m.dependency_branch(name))
+
+    def test_security_branch_quality_gate_failure_is_eligible_and_publishes_to_its_own_branch(self):
+        api = FakeApi()
+        branch = "renovate/npm-minimatch-vulnerability"
+        api.pr["head"]["ref"] = branch
+        api.run["head_branch"] = branch
+        plan, archive = api.qualify()
+        self.assertEqual(plan["context"]["branch"], branch)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "admitted.zip"
+            path.write_bytes(archive)
+            result = m.publish(api, lambda api=api: api, api.event, plan, path, Path(directory) / "intent.json")
+        self.assertEqual(result["status"], "published")
+        self.assertEqual(len(api.posts), 1)
+        request = api.posts[0][1]["variables"]["input"]
+        self.assertEqual(request["branch"], {"repositoryNameWithOwner": m.REPOSITORY, "branchName": branch})
+        self.assertEqual(request["expectedHeadOid"], HEAD)
+
+    def test_branch_outside_the_profile_never_generates_or_publishes(self):
+        api = FakeApi()
+        api.pr["head"]["ref"] = "renovate/application-dependencies"
+        with self.assertRaises(ValueError):
+            m.admission(api, 10, HEAD)
+        api = FakeApi()
+        plan, _ = api.qualify()
+        plan["context"]["branch"] = "refactor/manual-media"
+        with self.assertRaises(ValueError):
+            m.publish(api, lambda api=api: api, api.event, plan, Path("/nonexistent.zip"), Path("/tmp/intent.json"))
+        self.assertEqual(api.posts, [])
+
     def test_success_is_one_cas_commit_and_exact_tree(self):
         api = FakeApi()
         plan, archive = api.qualify()
@@ -715,7 +766,10 @@ class DependencyMediaFollowupTests(unittest.TestCase):
         self.assertEqual(len(api.posts), 1)
         request = api.posts[0][1]["variables"]["input"]
         self.assertEqual(request["expectedHeadOid"], HEAD)
-        self.assertEqual(request["branch"], {"repositoryNameWithOwner": m.REPOSITORY, "branchName": m.BRANCH})
+        self.assertEqual(
+            request["branch"],
+            {"repositoryNameWithOwner": m.REPOSITORY, "branchName": "renovate/npm-lockfile"},
+        )
         self.assertLessEqual(set(result["paths"]), set(m.OUTPUTS) | {"THIRD-PARTY-NOTICES.md"})
 
     def test_stale_attempt_artifact_head_or_archive_never_publishes(self):
@@ -917,6 +971,8 @@ class DependencyMediaFollowupTests(unittest.TestCase):
         self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", producer["if"])
         self.assertIn("github.event.pull_request.user.id == 319626568", producer["if"])
         self.assertIn("github.event.pull_request.head.ref == 'renovate/npm-lockfile'", producer["if"])
+        self.assertIn("startsWith(github.event.pull_request.head.ref, 'renovate/npm-')", producer["if"])
+        self.assertIn("endsWith(github.event.pull_request.head.ref, '-vulnerability')", producer["if"])
         self.assertNotIn("github.event.action", producer["if"])
         self.assertNotIn("secrets.", str(producer))
         self.assertEqual(
@@ -950,6 +1006,9 @@ class DependencyMediaFollowupTests(unittest.TestCase):
         self.assertIn("github.event.workflow_run.event == 'pull_request'", publisher["jobs"]["publish"]["if"])
         self.assertNotIn("conclusion == 'success'", publisher["jobs"]["publish"]["if"])
         publish = (ROOT / ".github/workflows/dependency-media-publish.yml").read_text()
+        self.assertIn("github.event.workflow_run.head_branch == 'renovate/npm-lockfile'", publish)
+        self.assertIn("startsWith(github.event.workflow_run.head_branch, 'renovate/npm-')", publish)
+        self.assertIn("endsWith(github.event.workflow_run.head_branch, '-vulnerability')", publish)
         self.assertEqual(publish.count("BOT_TOKEN: ${{ secrets.BOT_PAT }}"), 1)
         self.assertNotIn("actions/download-artifact", publish)
         self.assertEqual(publish.count("TRUSTED_SOURCE: ${{ github.sha }}"), 3)

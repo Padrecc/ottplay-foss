@@ -61,8 +61,13 @@ export function installHomeIntegrationRuntime(w: any): any {
             return false;
         var previousHandler = w.aboutKeyHandler;
         var previousFocus = d.activeElement;
-        var wrapper = d.createElement("div");
-        var back = d.createElement("button");
+        var list = d.getElementById("listIn");
+        var previousListDisplay =
+            list && typeof list.style.display === "string"
+                ? list.style.display
+                : "";
+        var caption = d.getElementById("listCaption");
+        var footer = d.getElementById("listPodval");
         var frame = d.createElement("iframe");
         var closed = false;
         var timer: any = null;
@@ -143,7 +148,11 @@ export function installHomeIntegrationRuntime(w: any): any {
             try {
                 frame.src = "about:blank";
             } catch (_) {}
-            if (wrapper.parentNode === panel) panel.removeChild(wrapper);
+            var ownedFrame = frame.parentNode === panel;
+            if (ownedFrame) panel.removeChild(frame);
+            // A foreign About owner that already replaced the panel keeps its own
+            // content and list visibility; only our own frame hands the list back.
+            if (list && ownedFrame) list.style.display = previousListDisplay;
             if (restore && wasOwner) {
                 panel.style.display = "none";
                 w.aboutKeyHandler = previousHandler;
@@ -166,7 +175,7 @@ export function installHomeIntegrationRuntime(w: any): any {
         function check(): void {
             if (
                 !owns() ||
-                wrapper.parentNode !== panel ||
+                frame.parentNode !== panel ||
                 panel.style.display === "none"
             )
                 teardown(false);
@@ -184,24 +193,21 @@ export function installHomeIntegrationRuntime(w: any): any {
             )
                 teardown(true);
             else if (key === keys.DOWN || key === keys.RIGHT) frame.focus();
-            else if (key === keys.ENTER && d.activeElement === back)
-                teardown(true);
             return true;
         }
-        wrapper.style.height = "100%";
-        wrapper.style.display = "flex";
-        wrapper.style.flexDirection = "column";
-        back.type = "button";
-        back.textContent = typeof w._ === "function" ? w._("Back") : "Back";
-        back.onclick = function () {
-            teardown(true);
-        };
         frame.title = typeof w._ === "function" ? w._("Home") : "Home";
+        // Fill the panel's padding box so the list padding never clips rows.
+        frame.style.position = "absolute";
+        frame.style.top = "0";
+        frame.style.right = "0";
+        frame.style.bottom = "0";
+        frame.style.left = "0";
         frame.style.width = "100%";
-        frame.style.flex = "1 1 auto";
-        frame.style.minHeight = "0";
+        frame.style.height = "100%";
         frame.style.border = "0";
+        frame.style.background = "transparent";
         frame.setAttribute("referrerpolicy", "no-referrer");
+        frame.setAttribute("allowtransparency", "true");
         // Fixed packaged asset only: no URL, HA token or bridge key in the host adapter.
         frame.src = base + "/dist/home/index.html";
         frame.onload = function (): void {
@@ -222,6 +228,15 @@ export function installHomeIntegrationRuntime(w: any): any {
                     activityChild = child;
                     child.addEventListener("keydown", activity, true);
                 }
+                // Clear the standalone canvas only inside the player's list panel.
+                try {
+                    var childDoc = child.document;
+                    if (childDoc && childDoc.documentElement)
+                        childDoc.documentElement.setAttribute(
+                            "data-ott-embedded",
+                            ""
+                        );
+                } catch (_) {}
                 child.OTTHomeHost = {
                     close: function (done?: (ok: boolean) => void): void {
                         var active = owns();
@@ -244,10 +259,23 @@ export function installHomeIntegrationRuntime(w: any): any {
         };
         w.saveListPanelState();
         panel.textContent = "";
-        panel.appendChild(wrapper);
-        wrapper.appendChild(back);
-        wrapper.appendChild(frame);
+        panel.appendChild(frame);
         panel.style.display = "block";
+        // The Home page owns the whole list surface; the Settings rows behind it
+        // must not show through, exactly like the other list overlays.
+        if (list) list.style.display = "none";
+        if (caption)
+            caption.textContent =
+                typeof w._ === "function" ? w._("Home") : "Home";
+        if (footer)
+            footer.innerHTML =
+                typeof w.renderButtonHint === "function"
+                    ? w.renderButtonHint(
+                          w.keys.RETURN,
+                          w.strRETURN || "",
+                          "Close"
+                      )
+                    : "";
         current = api;
         w.aboutKeyHandler = handler;
         var port = w.__ottClassicScreenPort;
@@ -266,7 +294,7 @@ export function installHomeIntegrationRuntime(w: any): any {
         }
         // Retire even on legacy hosts without MutationObserver or a screen port.
         timer = w.setInterval(check, 250);
-        back.focus();
+        frame.focus();
         return true;
     }
     return (w.__ottHomeRuntime = {

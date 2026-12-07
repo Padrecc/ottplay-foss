@@ -159,7 +159,20 @@ function fixture(options = {}) {
     }
     const panel = new Node("div");
     panel.style.display = "none";
-    d.getElementById = (id) => (id === "listAbout" ? panel : null);
+    const list = new Node("div");
+    list.style.display = "";
+    const caption = new Node("div");
+    const footer = new Node("div");
+    d.getElementById = (id) =>
+        id === "listAbout"
+            ? panel
+            : id === "listIn"
+              ? list
+              : id === "listCaption"
+                ? caption
+                : id === "listPodval"
+                  ? footer
+                  : null;
     d.createElement = (tag) => {
         const node = new Node(tag);
         if (tag === "iframe")
@@ -173,6 +186,12 @@ function fixture(options = {}) {
                             : "") + "/dist/home/index.html",
                 },
                 document: {
+                    documentElement: {
+                        attributes: {},
+                        setAttribute(key, value) {
+                            this.attributes[key] = value;
+                        },
+                    },
                     createEvent: () => ({
                         initEvent(n) {
                             this.type = n;
@@ -262,7 +281,10 @@ function fixture(options = {}) {
             owners.slice().forEach((fn) => fn());
         },
         counts: () => ({ aborted, saved, restored }),
-        frame: () => panel.childNodes[0]?.childNodes[1],
+        frame: () => panel.childNodes[0],
+        list,
+        caption,
+        footer,
     };
 }
 test("lazy ES5 adapter opens one fixed local iframe only and returns via child close", () => {
@@ -272,11 +294,20 @@ test("lazy ES5 adapter opens one fixed local iframe only and returns via child c
     assert.equal(f.panel.childNodes.length, 0);
     assert.equal(f.timers.length, 0);
     assert.equal(home.open(), true);
+    assert.equal(f.list.style.display, "none", "settings rows stay hidden");
+    assert.match(f.caption.text, /Home/);
     const frame = f.frame();
     assert.equal(frame.src, "/dist/home/index.html");
     assert.equal(home.open(), true);
     assert.equal(f.counts().saved, 1);
     frame.onload();
+    assert.equal(
+        frame.contentWindow.document.documentElement.attributes[
+            "data-ott-embedded"
+        ],
+        "",
+        "the embedded sheet clears its standalone canvas"
+    );
     let accepted;
     frame.contentWindow.OTTHomeHost.close((ok) => (accepted = ok));
     assert.equal(accepted, true);
@@ -285,6 +316,7 @@ test("lazy ES5 adapter opens one fixed local iframe only and returns via child c
     assert.equal(f.w.aboutKeyHandler, f.previous);
     assert.ok(f.timers.every((t) => t === null));
     assert.equal(f.panel.childNodes.length, 0);
+    assert.equal(f.list.style.display, "", "settings rows return on close");
 });
 test("host Back and remote navigation preserve an accessible exit", () => {
     const api = load(),
@@ -296,7 +328,7 @@ test("host Back and remote navigation preserve an accessible exit", () => {
     f.w.aboutKeyHandler(f.w.keys.RETURN);
     assert.equal(f.counts().restored, 1);
     api.showHomeIntegration(f.w);
-    f.panel.childNodes[0].childNodes[0].onclick();
+    f.w.aboutKeyHandler(f.w.keys.RETURN);
     assert.equal(f.counts().restored, 2);
 });
 test("retiring owner or replacing handler aborts child work without restoring foreign UI", () => {
@@ -321,6 +353,15 @@ test("retiring owner or replacing handler aborts child work without restoring fo
         f.owners.at(-1)();
         assert.equal(f.counts().aborted, 1);
     }
+});
+test("Home owns the list surface while open and never revives a foreign hidden list", () => {
+    const f = fixture();
+    load().showHomeIntegration(f.w);
+    assert.equal(f.list.style.display, "none");
+    assert.equal(f.panel.childNodes.length, 1, "only the frame is mounted");
+    f.panel.textContent = "foreign owner";
+    f.timers.filter(Boolean).at(-1)();
+    assert.equal(f.list.style.display, "none");
 });
 test("kiosk and standby block entry and active owner is closed on hidden or kiosk transition", () => {
     for (const guard of [
@@ -482,6 +523,54 @@ test("canonical index and all export stages are wired without private bridge imp
     assert.match(vite, /stageHomeIntegration\(__dirname, outDir\)/);
     assert.match(vite, /stageHomeIntegration\(srcRoot, stageDir\)/);
     assert.match(vite, /copyRuntimeAssets\(outDir, mobileDir\)/);
+});
+test("embedded page is a chrome-free list sheet without marketing copy or dark palette", () => {
+    const html = fs.readFileSync(
+            path.join(root, "integrations/home/index.html"),
+            "utf8"
+        ),
+        css = fs.readFileSync(
+            path.join(root, "integrations/home/style.css"),
+            "utf8"
+        );
+    assert.doesNotMatch(html, /Your home, at a glance/);
+    assert.doesNotMatch(html, /<header\b|<nav\b|<footer\b|<h1\b/);
+    assert.doesNotMatch(html, /class="brand"|<h2\b|class="cards?"/);
+    assert.match(html, /class="row/);
+    assert.match(html, /data-nav="settings"/);
+    assert.match(html, /data-back="home"/);
+    assert.match(html, /Never enter a\s+Home Assistant token/);
+    for (const color of [
+        "071421",
+        "102a42",
+        "0c2032",
+        "24496c",
+        "355b7d",
+        "081b2b",
+        "204b70",
+        "80b3de",
+        "91b9de",
+        "aabed1",
+        "edf4fc",
+    ])
+        assert.doesNotMatch(css, new RegExp("#" + color, "i"));
+    assert.match(css, /color:\s*#e6e6ee/);
+    // Standalone copies stay readable on the browser's white canvas.
+    assert.match(
+        css,
+        /html\s*\{[^}]*background:\s*#14171c/,
+        "standalone Home keeps an opaque canvas"
+    );
+    assert.match(
+        css,
+        /html\[data-ott-embedded\][^{]*\{[^}]*background:\s*transparent/,
+        "only the embedded sheet is transparent"
+    );
+    const host = fs.readFileSync(
+        path.join(root, "src/plugins/home-integration-runtime.ts"),
+        "utf8"
+    );
+    assert.match(host, /setAttribute\(\s*"data-ott-embedded"/);
 });
 function assetFixture(run) {
     const root = fs.mkdtempSync(

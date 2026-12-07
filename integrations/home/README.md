@@ -2,6 +2,8 @@
 
 Original standalone frontend: `index.html`, `style.css`, `core.js`, `webos-host.js`, `app.js`. No package installation, CDN, framework, device connection or build step. Copy these five files into a static document root or approved host package. Shared player settings adapter and optional LG companion package use these same runtime assets. Device-specific acceptance is separate.
 
+Standalone copies keep an opaque dark canvas so the near-white text stays readable. The player host sets `data-ott-embedded` on the frame's `html` element after its same-origin check, and only that embedded sheet renders transparent over the Settings panel.
+
 Run pure tests with:
 
 ```sh

@@ -48,6 +48,9 @@ function fixture(legacy = false) {
                 pathname: "/dist/home/index.html",
             },
             document: {
+                documentElement: {
+                    setAttribute() {},
+                },
                 createEvent() {
                     return { initEvent() {} };
                 },
@@ -81,10 +84,20 @@ function fixture(legacy = false) {
         return e;
     }
     const panel = element("div"),
+        list = element("div"),
+        caption = element("div"),
+        footer = element("div"),
         d = events({
             hidden: false,
             activeElement: null,
-            getElementById: () => panel,
+            getElementById: (id) =>
+                id === "listIn"
+                    ? list
+                    : id === "listCaption"
+                      ? caption
+                      : id === "listPodval"
+                        ? footer
+                        : panel,
             createElement: element,
         });
     const owner = {
@@ -124,6 +137,7 @@ function fixture(legacy = false) {
         owner,
         api,
         frame,
+        list,
         child,
         sleep: () => sleep,
         forwarded: () => forwarded,

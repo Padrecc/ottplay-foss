@@ -26,6 +26,7 @@ function ui(overrides, realClient = false, hidden = false, setup) {
         const e = {
             tagName: tag.toUpperCase(),
             id,
+            className: "",
             children: [],
             attributes: {},
             textContent: "",
@@ -69,8 +70,9 @@ function ui(overrides, realClient = false, hidden = false, setup) {
         e.type = type ? type[1] : m[1].toLowerCase() === "input" ? "text" : "";
     }
     const nav = ["home", "apps", "network", "settings"].map((name) => {
-        const e = element("button");
-        e.setAttribute("data-tab", name);
+        const e = element("button", "nav-" + name);
+        e.setAttribute("data-nav", name);
+        elements["nav-" + name] = e;
         return e;
     });
     function descendants() {
@@ -88,16 +90,18 @@ function ui(overrides, realClient = false, hidden = false, setup) {
     doc.querySelectorAll = (selector) =>
         selector === ".panel"
             ? ["home", "apps", "network", "settings"].map((id) => elements[id])
-            : selector === "[data-tab]"
+            : selector === "[data-nav]"
               ? nav
-              : descendants().filter((e) =>
-                    selector === "[data-item]"
-                        ? e.getAttribute("data-item")
-                        : e.tagName === "BUTTON" ||
-                          e.tagName === "INPUT" ||
-                          e.tagName === "SELECT" ||
-                          e.tagName === "TEXTAREA"
-                );
+              : selector === "[data-back]"
+                ? []
+                : descendants().filter((e) =>
+                      selector === "[data-item]"
+                          ? e.getAttribute("data-item")
+                          : e.tagName === "BUTTON" ||
+                            e.tagName === "INPUT" ||
+                            e.tagName === "SELECT" ||
+                            e.tagName === "TEXTAREA"
+                  );
     const client = {
         visible(value) {
             visibility.push(value);
@@ -254,6 +258,31 @@ test("TCP never substitutes a host measurement; real service handles are cancell
         ms: 5,
     });
     assert.match(u.elements["tcp-state"].textContent, /cancelled/);
+});
+test("entities, actions and apps render as settings rows instead of cards", () => {
+    const u = ui();
+    u.render({
+        status: "ready",
+        model: {
+            entities: [
+                { id: "e1", label: "Temperature", state: "21", kind: "sensor" },
+            ],
+            actions: [{ id: "a1", label: "Lights" }],
+            apps: [{ id: "tv", label: "TV", kind: "app" }],
+        },
+    });
+    function classes(container) {
+        return container.children.map((child) => child.className);
+    }
+    assert.deepEqual(classes(u.elements.entities), ["row"]);
+    assert.deepEqual(classes(u.elements.actions), ["row"]);
+    assert.deepEqual(classes(u.elements.launchers), ["row"]);
+    const parts = u.elements.entities.children[0].children.map(
+        (child) => child.className
+    );
+    assert.deepEqual(parts, ["row-label", "row-value"]);
+    assert.equal(u.elements.entities.children[0].children[1].textContent, "21");
+    assert.equal(u.elements.launchers.children[0].className, "row");
 });
 test("allowlisted native launch only follows ready snapshot, Back at Home closes optional host", () => {
     const u = ui(),

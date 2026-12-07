@@ -26,7 +26,13 @@ from pathlib import Path
 REPOSITORY = "open-ott-play/ottplay-foss"
 BOT_ID = 319626568
 BOT_LOGIN = "californiantiramisu"
-BRANCH = "renovate/npm-lockfile"
+BRANCH_PREFIX = "renovate/npm-"
+# Security fixes keep Renovate's own branchTopic, so they never share the
+# grouped npm-lockfile branch. Both profiles change only dependency inputs.
+BRANCH = re.compile(
+    re.escape(BRANCH_PREFIX)
+    + r"(?:lockfile|[A-Za-z0-9][A-Za-z0-9._-]*-vulnerability)"
+)
 WORKFLOW = ".github/workflows/auto-approve.yml"
 GENERATOR_JOB = "Generate dependency media"
 IMAGE = "node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5"
@@ -94,6 +100,11 @@ FILE_LIMIT = 4 * 1024 * 1024
 TOTAL_LIMIT = 16 * 1024 * 1024
 JSON_LIMIT = 16 * 1024 * 1024
 BOOTSTRAP = re.compile(rb'(<script src="(?:\./|/)js/runtime-polyfills\.js)(?:\?v=[a-f0-9]+)?("[^>]*></script>)')
+
+
+def dependency_branch(name):
+    """Accept the grouped lockfile branch and Renovate's npm security branches."""
+    return isinstance(name, str) and BRANCH.fullmatch(name) is not None
 
 
 def require(condition, message):
@@ -298,7 +309,10 @@ def admission(api, pr_number, expected_head, expected_base=None):
         pr["head"]["repo"]["full_name"] == REPOSITORY and pr["base"]["repo"]["full_name"] == REPOSITORY,
         "Fork or repository mismatch",
     )
-    require(pr["head"]["ref"] == BRANCH and pr["base"]["ref"] == "main", "Unexpected dependency branch")
+    require(
+        dependency_branch(pr["head"]["ref"]) and pr["base"]["ref"] == "main",
+        "Unexpected dependency branch",
+    )
     head = oid(pr["head"]["sha"])
     oid(pr["base"]["sha"])
     if head != expected_head or pr["base"]["sha"] != main:
@@ -332,6 +346,7 @@ def admission(api, pr_number, expected_head, expected_base=None):
     context = {
         "repository": REPOSITORY,
         "pr": pr_number,
+        "branch": pr["head"]["ref"],
         "head": head,
         "base": main,
         "tree": tree_id,
@@ -739,7 +754,10 @@ def run_identity(api, event):
     )
     if run["conclusion"] == "cancelled":
         raise StaleContext("Maintenance run was cancelled; do not publish its artifact")
-    require(run["path"] == WORKFLOW and run["head_branch"] == BRANCH, "Unexpected generator workflow")
+    require(
+        run["path"] == WORKFLOW and dependency_branch(run["head_branch"]),
+        "Unexpected generator workflow",
+    )
     require(
         run["repository"]["full_name"] == REPOSITORY and run["head_repository"]["full_name"] == REPOSITORY,
         "Generator repository mismatch",
@@ -905,7 +923,10 @@ def publish(read_api, bot_factory, event, plan, artifact, intent):
             "query": query,
             "variables": {
                 "input": {
-                    "branch": {"repositoryNameWithOwner": REPOSITORY, "branchName": BRANCH},
+                    "branch": {
+                        "repositoryNameWithOwner": REPOSITORY,
+                        "branchName": context["branch"],
+                    },
                     "expectedHeadOid": context["head"],
                     "message": {"headline": "chore: synchronize committed media for dependency update"},
                     "fileChanges": {
@@ -920,7 +941,11 @@ def publish(read_api, bot_factory, event, plan, artifact, intent):
     )
     require(not result.get("errors"), "Publication API returned errors; reconcile intent before retry")
     commit = result["data"]["createCommitOnBranch"]["commit"]
-    require(commit["parents"]["nodes"] == [{"oid": context["head"]}], "Published parent mismatch")
+    require(
+        commit["parents"]["nodes"] == [{"oid": context["head"]}],
+        "Published parent mismatch",
+    )
+    require(dependency_branch(context["branch"]), "Publish target is not a dependency branch")
     new_head = oid(commit["oid"])
     _, new_tree = tree(read_api, new_head)
     old_files = {

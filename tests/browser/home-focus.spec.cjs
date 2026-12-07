@@ -64,14 +64,14 @@ test("Home poll replaces a focused launcher without stealing navigation or text-
     // Exercise the real createClient timer, without a 15-second wall wait per poll.
     await page.clock.install();
     await page.goto(origin + "/dist/home/index.html");
-    await page.locator('[data-tab="settings"]').click();
+    await page.locator('[data-nav="settings"]').click();
     await page.locator("#base").fill(origin);
     await page.locator("#key").fill("f".repeat(32));
     await page.locator('#connection-form button[type="submit"]').click();
     await expect(page.locator("#connection")).toHaveText("Home connected");
-    const appsTab = page.locator('[data-tab="apps"]');
     const launcher = page.locator('[data-item="app:tv"]');
-    await appsTab.click();
+    await page.locator('[data-nav="apps"]').click();
+    const appsTab = page.locator('[data-nav="apps"]');
     await expect(launcher).toBeVisible();
     await launcher.focus();
     await expect(launcher).toBeFocused();
@@ -87,7 +87,7 @@ test("Home poll replaces a focused launcher without stealing navigation or text-
     async function finishPoll(label) {
         waiting.shift()(snapshot(label));
         await expect(page.locator("#connection")).toHaveText("Home connected");
-        await expect(launcher).toHaveText(label);
+        await expect(launcher.locator(".row-label")).toHaveText(label);
     }
 
     await beginPoll(2);
@@ -115,7 +115,7 @@ test("Home poll replaces a focused launcher without stealing navigation or text-
     // Connection editing pauses Home polling. A late reply to an already-started
     // poll must neither render hidden cards nor move focus out of the real input.
     await beginPoll(4);
-    await page.locator('[data-tab="settings"]').click();
+    await page.locator('[data-nav="settings"]').click();
     const key = page.locator("#key");
     await key.focus();
     await key.press("End");

@@ -28,6 +28,13 @@
         if (content !== undefined) result.textContent = content;
         return result;
     }
+    function rowItem(label, value) {
+        var result = node("div", "row");
+        result.appendChild(node("span", "row-label", label));
+        if (value !== undefined)
+            result.appendChild(node("span", "row-value", value));
+        return result;
+    }
     function allowedApps(id, kind) {
         var i;
         if (!latest) return false;
@@ -68,7 +75,6 @@
             apps = byId("launchers"),
             i,
             row,
-            card,
             button,
             candidates;
         connected = ready;
@@ -97,14 +103,16 @@
             "home-message",
             closeFeedback ||
                 (ready
-                    ? model.entities.length
-                        ? "Status from your configured home devices."
+                    ? model.entities.length ||
+                      model.actions.length ||
+                      model.apps.length
+                        ? ""
                         : "No status devices configured on your gateway."
                     : state.status === "loading"
                       ? "Loading home status…"
                       : state.status === "acting"
                         ? "Waiting for the gateway…"
-                        : "Home status unavailable. Check the Connection tab.")
+                        : "Home status unavailable. Check Connection.")
         );
         clear(elements);
         clear(actions);
@@ -112,12 +120,9 @@
         if (!ready) return;
         for (i = 0; i < model.entities.length; i++) {
             row = model.entities[i];
-            card = node("div", "card");
-            card.appendChild(node("span", "label", row.label));
-            card.appendChild(
-                node(
-                    "span",
-                    "value",
+            elements.appendChild(
+                rowItem(
+                    row.label,
                     (row.state === "unknown" || row.state === "unavailable"
                         ? "Unavailable"
                         : row.state) +
@@ -128,11 +133,12 @@
                             : "")
                 )
             );
-            elements.appendChild(card);
         }
         for (i = 0; i < model.actions.length; i++) {
             row = model.actions[i];
-            button = node("button", "card", row.label);
+            button = node("button", "row");
+            button.appendChild(node("span", "row-label", row.label));
+            button.appendChild(node("span", "row-value", "›"));
             button.setAttribute("data-item", "action:" + row.id);
             (function (id) {
                 button.onclick = function () {
@@ -143,10 +149,10 @@
         }
         for (i = 0; i < model.apps.length; i++) {
             row = model.apps[i];
-            button = node(
-                "button",
-                "card",
-                row.label + (row.kind === "hdmi" ? " · HDMI" : "")
+            button = node("button", "row");
+            button.appendChild(node("span", "row-label", row.label));
+            button.appendChild(
+                node("span", "row-value", row.kind === "hdmi" ? "HDMI ›" : "›")
             );
             button.setAttribute("data-item", "app:" + row.id);
             (function (id, kind) {
@@ -273,17 +279,11 @@
     }
     function tab(name) {
         var panels = document.querySelectorAll(".panel"),
-            buttons = document.querySelectorAll("[data-tab]"),
             i;
         cancelWork();
         activeTab = name;
         for (i = 0; i < panels.length; i++)
             panels[i].hidden = panels[i].id !== name;
-        for (i = 0; i < buttons.length; i++)
-            buttons[i].setAttribute(
-                "aria-selected",
-                buttons[i].getAttribute("data-tab") === name ? "true" : "false"
-            );
         syncVisibility();
     }
     function probe(target) {
@@ -353,12 +353,21 @@
             finish("TCP probe unavailable; status unknown.");
         }
     }
-    var nav = document.querySelectorAll("[data-tab]"),
+    var nav = document.querySelectorAll("[data-nav]"),
+        backs = document.querySelectorAll("[data-back]"),
         i;
     for (i = 0; i < nav.length; i++)
         nav[i].onclick = function () {
-            tab(this.getAttribute("data-tab"));
+            tab(this.getAttribute("data-nav"));
         };
+    for (i = 0; i < backs.length; i++)
+        backs[i].onclick = function () {
+            tab(this.getAttribute("data-back"));
+        };
+    function panelFocus(name) {
+        var button = byId("nav-" + name);
+        if (button && !byId(name).hidden) button.focus();
+    }
     byId("network-start").onclick = function () {
         if (visible()) {
             cancelTCP();
@@ -722,7 +731,7 @@
         }
         if (ok) {
             tab("home");
-            nav[0].focus();
+            panelFocus("home");
         }
     };
     byId("disconnect").onclick = function () {
@@ -791,11 +800,7 @@
             cancelWork();
             if (editing || select) {
                 if (typeof focus.blur === "function") focus.blur();
-                for (j = 0; j < nav.length; j++)
-                    if (nav[j].getAttribute("data-tab") === activeTab) {
-                        nav[j].focus();
-                        break;
-                    }
+                panelFocus(activeTab);
                 return;
             }
             if (
@@ -816,7 +821,7 @@
                 return;
             }
             tab("home");
-            nav[0].focus();
+            panelFocus("home");
             return;
         }
         if (code === 13 && focus && focus.type === "checkbox") {
@@ -873,5 +878,5 @@
     });
     restoreConnection();
     syncVisibility();
-    nav[0].focus();
+    panelFocus("home");
 })();

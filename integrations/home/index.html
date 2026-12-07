@@ -7,55 +7,91 @@
             content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https: http:; object-src 'none'; base-uri 'none'"
             http-equiv="Content-Security-Policy"
         >
-        <title>OTT Home</title>
+        <title>Home</title>
         <link href="style.css" rel="stylesheet">
     </head>
     <body>
-        <header>
-            <span class="brand">OTT <strong>Home</strong></span
-            ><span id="connection" role="status">Not connected</span>
-        </header>
-        <nav aria-label="Main">
-            <button aria-selected="true" data-tab="home">Home</button
-            ><button aria-selected="false" data-tab="apps">
-                Apps &amp; HDMI
-            </button><button aria-selected="false" data-tab="network">
-                Network
-            </button><button aria-selected="false" data-tab="settings">
-                Connection
-            </button>
-        </nav>
         <main>
+            <p class="status" id="connection" role="status">Not connected</p>
+            <div class="rows" id="nav">
+                <button
+                    class="row nav-row"
+                    data-nav="apps"
+                    id="nav-apps"
+                    type="button"
+                >
+                    <span class="row-label">Apps &amp; HDMI</span
+                    ><span class="row-value">›</span>
+                </button>
+                <button
+                    class="row nav-row"
+                    data-nav="network"
+                    id="nav-network"
+                    type="button"
+                >
+                    <span class="row-label">Network</span
+                    ><span class="row-value">›</span>
+                </button>
+                <button
+                    class="row nav-row"
+                    data-nav="settings"
+                    id="nav-settings"
+                    type="button"
+                >
+                    <span class="row-label">Connection</span
+                    ><span class="row-value">›</span>
+                </button>
+            </div>
             <section class="panel" id="home">
-                <h1>Your home, at a glance</h1>
-                <p id="home-message" role="status">
-                    Configure your home connection to see status.
+                <p class="note" id="home-message" role="status">
+                    Configure the home connection to see status.
                 </p>
-                <div class="cards" id="entities"></div>
-                <h2>Home controls</h2>
-                <p>Only actions approved by your home server appear here.</p>
-                <div class="cards" id="actions"></div>
+                <div class="rows" id="entities"></div>
+                <div class="rows" id="actions"></div>
             </section>
             <section class="panel" hidden id="apps">
-                <h1>Apps &amp; HDMI</h1>
-                <p id="host-message">
-                    Configured apps and HDMI sources use your gateway’s paired
-                    TV; an installed host can launch directly.
+                <button
+                    class="row back-row"
+                    data-back="home"
+                    id="back-apps"
+                    type="button"
+                >
+                    <span class="row-label">Apps &amp; HDMI</span
+                    ><span class="row-value">Back</span>
+                </button>
+                <p class="note" id="host-message">
+                    Configured sources use your gateway’s paired TV.
                 </p>
-                <div class="cards" id="launchers"></div>
+                <div class="rows" id="launchers"></div>
             </section>
             <section class="panel" hidden id="network">
-                <h1>Network check</h1>
-                <p>
-                    Check this TV browser’s HTTP connection to Cloudflare. Up to
-                    60 seconds and about 12.2 MB of planned test traffic. Runs
-                    only when you start it.
+                <button
+                    class="row back-row"
+                    data-back="home"
+                    id="back-network"
+                    type="button"
+                >
+                    <span class="row-label">Network check</span
+                    ><span class="row-value">Back</span>
+                </button>
+                <p class="note">
+                    Checks this TV browser’s HTTP connection. Up to 60 seconds
+                    and about 12.2 MB of test traffic. Runs only on request.
                 </p>
-                <div class="toolbar">
-                    <button id="network-start">Start network check</button
-                    ><button disabled id="network-cancel">Cancel</button>
+                <div class="rows">
+                    <button id="network-start" type="button">
+                        <span class="row-label">Start network check</span>
+                    </button>
+                    <button disabled id="network-cancel" type="button">
+                        <span class="row-label">Cancel</span>
+                    </button>
                 </div>
-                <p aria-live="polite" id="network-state" role="status">
+                <p
+                    aria-live="polite"
+                    class="note"
+                    id="network-state"
+                    role="status"
+                >
                     No test run.
                 </p>
                 <dl class="metrics">
@@ -72,109 +108,132 @@
                         <dd id="upload">Unavailable</dd>
                     </div>
                 </dl>
-                <h2>NAS / proxy HTTP reachability</h2>
-                <p>
-                    Send one small HEAD request from this browser. An HTTP
-                    response, even 401 or 404, shows the endpoint was reached;
-                    it does not prove server or media health. Browser CORS/TLS
-                    restrictions cannot be bypassed.
+                <p class="note">
+                    NAS / proxy reachability: one HEAD request. Any HTTP
+                    response shows the endpoint was reached; it does not prove
+                    server or media health.
                 </p>
                 <form id="service-form">
-                    <label for="service-origin">NAS / proxy origin</label>
-                    <input
-                        autocomplete="off"
-                        id="service-origin"
-                        placeholder="https://nas.example.local"
-                        required
-                        type="url"
-                    ><label for="service-path">Fixed path</label
-                    ><select id="service-path">
-                        <option value="/">/</option>
-                        <option value="/health">/health</option>
-                        <option value="/identity">/identity</option>
-                    </select><label class="check"
+                    <label class="field">
+                        <span>NAS / proxy origin</span>
+                        <input
+                            autocomplete="off"
+                            id="service-origin"
+                            placeholder="https://nas.example.local"
+                            required
+                            type="url"
+                        >
+                    </label>
+                    <label class="field">
+                        <span>Fixed path</span>
+                        <select id="service-path">
+                            <option value="/">/</option>
+                            <option value="/health">/health</option>
+                            <option value="/identity">/identity</option>
+                        </select>
+                    </label>
+                    <label class="check"
                         ><input id="service-trusted-lan" type="checkbox">
                         Allow HTTP on my trusted private LAN</label
                     >
-                    <div class="toolbar">
+                    <div class="rows">
                         <button id="service-start" type="submit">
-                            Check HTTP endpoint
-                        </button><button
-                            disabled
-                            id="service-cancel"
-                            type="button"
-                        >
-                            Cancel HTTP check
+                            <span class="row-label">Check HTTP endpoint</span>
+                        </button>
+                        <button disabled id="service-cancel" type="button">
+                            <span class="row-label">Cancel HTTP check</span>
                         </button>
                     </div>
                 </form>
-                <p id="service-state" role="status">
+                <p class="note" id="service-state" role="status">
                     No HTTP endpoint check run.
                 </p>
-                <h2>TV TCP reachability</h2>
-                <p>
-                    Optional installed TV service only. A TCP connect checks one
-                    port, not general internet quality.
+                <p class="note">
+                    TV TCP reachability uses an installed TV service only. A TCP
+                    connect checks one port.
                 </p>
-                <div class="toolbar">
-                    <button id="tcp-router">Probe router :443</button
-                    ><button id="tcp-internet">Probe internet :443</button>
+                <div class="rows">
+                    <button id="tcp-router" type="button">
+                        <span class="row-label">Probe router :443</span>
+                    </button>
+                    <button id="tcp-internet" type="button">
+                        <span class="row-label">Probe internet :443</span>
+                    </button>
                 </div>
-                <p id="tcp-state" role="status">No TCP probe run.</p>
-                <p class="muted">
-                    Download speed includes HTTP request overhead. It is not
-                    media bitrate, a player buffer measurement, or a guarantee
-                    of stream quality. This test sends synthetic data to
+                <p class="note" id="tcp-state" role="status">
+                    No TCP probe run.
+                </p>
+                <p class="note muted">
+                    Speed includes HTTP overhead; it is not media bitrate or a
+                    guarantee of stream quality. Synthetic data goes to
                     speed.cloudflare.com.
                 </p>
             </section>
             <section class="panel" hidden id="settings">
-                <h1>Home connection</h1>
-                <p>
-                    Use your local home gateway’s address and client access key.
-                    Never enter a Home Assistant token.
+                <button
+                    class="row back-row"
+                    data-back="home"
+                    id="back-settings"
+                    type="button"
+                >
+                    <span class="row-label">Home connection</span
+                    ><span class="row-value">Back</span>
+                </button>
+                <p class="note">
+                    Gateway address and client access key only. Never enter a
+                    Home Assistant token.
                 </p>
                 <form id="connection-form">
-                    <label for="base">Gateway HTTPS address</label>
-                    <input
-                        autocomplete="url"
-                        id="base"
-                        placeholder="https://home.example.local"
-                        required
-                        type="url"
-                    ><label class="check"
+                    <label class="field">
+                        <span>Gateway HTTPS address</span>
+                        <input
+                            autocomplete="url"
+                            id="base"
+                            placeholder="https://home.example.local"
+                            required
+                            type="url"
+                        >
+                    </label>
+                    <label class="check"
                         ><input id="trusted-lan" type="checkbox">
                         Allow HTTP on my trusted private LAN</label
                     >
-                    <p class="muted">
-                        HTTP sends the gateway client key without encryption.
-                        Use only on your trusted LAN. Private IPv4 or .local
-                        addresses only.
+                    <p class="note muted">
+                        HTTP sends the key unencrypted. Use only on a trusted
+                        LAN with private IPv4 or .local addresses.
                     </p>
-                    <label for="key">Gateway client access key</label>
-                    <input autocomplete="off" id="key" required type="password">
+                    <label class="field">
+                        <span>Gateway client access key</span>
+                        <input
+                            autocomplete="off"
+                            id="key"
+                            required
+                            type="password"
+                        >
+                    </label>
                     <label class="check"
                         ><input id="remember-connection" type="checkbox">
                         Remember connection on this device</label
                     >
-                    <p class="muted">
+                    <p class="note muted">
                         Off by default: the key stays in memory for this
                         session. If enabled on HTTPS or a packaged app, this
-                        device stores your revocable, scoped gateway client key.
-                        Saving any HTTP gateway also requires the trusted-LAN
-                        checkbox above. Never enter a Home Assistant token.
+                        device stores your revocable gateway client key. Saving
+                        an HTTP gateway also requires trusted-LAN consent.
                         Nothing is exported or sent to Cloudflare.
                     </p>
-                    <button type="submit">Connect</button
-                    ><button id="disconnect" type="button">Disconnect</button>
+                    <div class="rows">
+                        <button type="submit">
+                            <span class="row-label">Connect</span>
+                        </button>
+                        <button id="disconnect" type="button">
+                            <span class="row-label">Disconnect</span>
+                        </button>
+                    </div>
                 </form>
-                <p id="settings-state" role="status"></p>
+                <p class="note" id="settings-state" role="status"></p>
             </section>
         </main>
-        <footer>
-            Arrow keys to navigate · OK to select · Back to cancel or return
-            Home
-        </footer>
         <script src="core.js"></script>
         <script src="webos-host.js"></script>
         <script src="app.js"></script>

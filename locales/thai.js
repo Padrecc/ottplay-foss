@@ -331,8 +331,8 @@ var keyStrings = {
     current: "ปัจจุบัน",
     "Debug enabled. Restart to apply.":
         "เปิดใช้การแก้ไขข้อบกพร่องแล้ว เริ่มต้นใหม่เพื่อสมัคร",
-    "Debug HUD": "ดีบัก HUD",
-    "Debug HUD is not available": "HUD ดีบักไม่พร้อมใช้งาน",
+    "Stats for nerds": "ดีบัก HUD",
+    "Stats for nerds is not available": "HUD ดีบักไม่พร้อมใช้งาน",
     Delete: "ลบ",
     "Delete category": "ลบหมวดหมู่",
     "Delete channel": "ลบช่อง",

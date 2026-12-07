@@ -353,8 +353,8 @@ var keyStrings = {
     current: "cari",
     "Debug enabled. Restart to apply.":
         "Sazlama aktivdir. Tətbiq etmək üçün pleyeri yenidən başladın.",
-    "Debug HUD": "Sazlama paneli",
-    "Debug HUD is not available": "Sazlama paneli əlçatan deyil",
+    "Stats for nerds": "Sazlama paneli",
+    "Stats for nerds is not available": "Sazlama paneli əlçatan deyil",
     Delete: "Sil",
     "Delete category": "Kateqoriyanı sil",
     "Delete channel": "Kanalı sil",

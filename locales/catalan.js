@@ -363,8 +363,8 @@ var keyStrings = {
     current: "actual",
     "Debug enabled. Restart to apply.":
         "Depuració activada. Reinicia per aplicar el canvi.",
-    "Debug HUD": "HUD de depuració",
-    "Debug HUD is not available": "El HUD de depuració no està disponible",
+    "Stats for nerds": "HUD de depuració",
+    "Stats for nerds is not available": "El HUD de depuració no està disponible",
     Delete: "Suprimeix",
     "Delete category": "Suprimeix la categoria",
     "Delete channel": "Suprimeix el canal",

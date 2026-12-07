@@ -5434,7 +5434,7 @@ window.settingsManage = function (): void {
                     }
                 }
             },
-            name: label("Debug HUD"),
+            name: label("Stats for nerds"),
         },
     ];
     if (typeof w.stbClearAllItems !== "function") w.listArray.splice(6, 1);
@@ -6427,7 +6427,7 @@ function toggleDebugHudInfo(): void {
     ) {
         (window as any).__ottDebug.toggleHud();
     } else {
-        (window as any).infoBox(_("Debug HUD is not available"));
+        (window as any).infoBox(_("Stats for nerds is not available"));
     }
 }
 
@@ -6461,8 +6461,8 @@ var infoArr: any[] = [
     },
     {
         action: toggleDebugHudInfo,
-        desc: "Toggle on-screen debug HUD",
-        name: "Debug HUD",
+        desc: "Toggle on-screen playback stats",
+        name: "Stats for nerds",
     },
 ];
 if (

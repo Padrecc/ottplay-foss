@@ -360,8 +360,8 @@ var keyStrings = {
     current: "attuale",
     "Debug enabled. Restart to apply.":
         "Debug attivato. Riavvia il lettore per applicare la modifica.",
-    "Debug HUD": "Pannello di debug",
-    "Debug HUD is not available": "Pannello di debug non disponibile",
+    "Stats for nerds": "Pannello di debug",
+    "Stats for nerds is not available": "Pannello di debug non disponibile",
     Delete: "Elimina",
     "Delete category": "Elimina categoria",
     "Delete channel": "Elimina canale",

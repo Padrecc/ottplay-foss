@@ -351,8 +351,8 @@ var keyStrings = {
     current: "მიმდინარე",
     "Debug enabled. Restart to apply.":
         "გამართვა ჩართულია. ცვლილების გამოსაყენებლად თავიდან გაუშვით პლეერი.",
-    "Debug HUD": "გამართვის HUD",
-    "Debug HUD is not available": "გამართვის HUD მიუწვდომელია",
+    "Stats for nerds": "გამართვის HUD",
+    "Stats for nerds is not available": "გამართვის HUD მიუწვდომელია",
     Delete: "წაშლა",
     "Delete category": "კატეგორიის წაშლა",
     "Delete channel": "არხის წაშლა",

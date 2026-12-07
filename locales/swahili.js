@@ -347,8 +347,8 @@ var keyStrings = {
     current: "ya sasa",
     "Debug enabled. Restart to apply.":
         "Utatuzi umewashwa. Anzisha upya ili mabadiliko yatumike.",
-    "Debug HUD": "Kionyeshi cha utatuzi",
-    "Debug HUD is not available": "HUD ya utatuzi haipatikani",
+    "Stats for nerds": "Kionyeshi cha utatuzi",
+    "Stats for nerds is not available": "HUD ya utatuzi haipatikani",
     Delete: "Futa",
     "Delete category": "Futa kategoria",
     "Delete channel": "Futa kituo",

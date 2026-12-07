@@ -344,8 +344,8 @@ var keyStrings = {
     current: "geçerli",
     "Debug enabled. Restart to apply.":
         "Hata ayıklama etkinleştirildi. Uygulamak için oynatıcıyı yeniden başlatın.",
-    "Debug HUD": "Hata ayıklama paneli",
-    "Debug HUD is not available": "Hata ayıklama paneli kullanılamıyor",
+    "Stats for nerds": "Hata ayıklama paneli",
+    "Stats for nerds is not available": "Hata ayıklama paneli kullanılamıyor",
     Delete: "Sil",
     "Delete category": "Kategoriyi sil",
     "Delete channel": "Kanalı sil",

@@ -357,8 +357,8 @@ var keyStrings = {
     current: "trenutni",
     "Debug enabled. Restart to apply.":
         "Otklanjanje pogrešaka je uključeno. Ponovno pokrenite za primjenu.",
-    "Debug HUD": "Prikaz za otklanjanje pogrešaka",
-    "Debug HUD is not available":
+    "Stats for nerds": "Prikaz za otklanjanje pogrešaka",
+    "Stats for nerds is not available":
         "Prikaz za otklanjanje pogrešaka nije dostupan",
     Delete: "Izbriši",
     "Delete category": "Izbriši kategoriju",

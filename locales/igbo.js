@@ -349,8 +349,8 @@ var keyStrings = {
     current: "ugbu a",
     "Debug enabled. Restart to apply.":
         "Agbanyere nchọpụta njehie. Malitegharịa ka mgbanwe rụọ ọrụ.",
-    "Debug HUD": "Ngosipụta nchọpụta njehie",
-    "Debug HUD is not available": "Ngosipụta nchọpụta njehie adịghị",
+    "Stats for nerds": "Ngosipụta nchọpụta njehie",
+    "Stats for nerds is not available": "Ngosipụta nchọpụta njehie adịghị",
     Delete: "Hichapụ",
     "Delete category": "Hichapụ otu",
     "Delete channel": "Hichapụ ọwa",

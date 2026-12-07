@@ -2113,7 +2113,7 @@ for (const distribution of ["full", "play"]) {
         "",
         "Enter Provider Code",
         "Enter Provider Code on PC or Phone",
-        "Debug HUD",
+        "Stats for nerds",
     ];
     const playRows = [
         "Save settings to storage",
@@ -2123,7 +2123,7 @@ for (const distribution of ["full", "play"]) {
         "",
         "Clear settings",
         "",
-        "Debug HUD",
+        "Stats for nerds",
     ];
     assert.deepEqual(
         Array.from(w.listArray, (item) => item.name),

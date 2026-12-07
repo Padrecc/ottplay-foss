@@ -338,8 +338,8 @@ var keyStrings = {
     current: "વર્તમાન",
     "Debug enabled. Restart to apply.":
         "ડીબગ ચાલુ છે. ફેરફાર લાગુ કરવા પ્લેયર ફરી શરૂ કરો.",
-    "Debug HUD": "ડીબગ HUD",
-    "Debug HUD is not available": "ડીબગ HUD ઉપલબ્ધ નથી",
+    "Stats for nerds": "ડીબગ HUD",
+    "Stats for nerds is not available": "ડીબગ HUD ઉપલબ્ધ નથી",
     Delete: "કાઢી નાખો",
     "Delete category": "શ્રેણી કાઢી નાખો",
     "Delete channel": "ચેનલ કાઢી નાખો",

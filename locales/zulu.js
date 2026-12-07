@@ -349,8 +349,8 @@ var keyStrings = {
     current: "okwamanje",
     "Debug enabled. Restart to apply.":
         "Ukususa amaphutha kunikwe amandla. Qala kabusha ukuze kusetshenziswe.",
-    "Debug HUD": "Iphaneli yokususa amaphutha",
-    "Debug HUD is not available": "Iphaneli yokususa amaphutha ayitholakali",
+    "Stats for nerds": "Iphaneli yokususa amaphutha",
+    "Stats for nerds is not available": "Iphaneli yokususa amaphutha ayitholakali",
     Delete: "Susa",
     "Delete category": "Susa isigaba",
     "Delete channel": "Susa isiteshi",

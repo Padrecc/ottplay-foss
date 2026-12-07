@@ -332,8 +332,8 @@ var keyStrings = {
     current: "वर्तमान",
     "Debug enabled. Restart to apply.":
         "डिबग सक्षम गरियो। लागू गर्न पुन: सुरु गर्नुहोस्।",
-    "Debug HUD": "डिबग HUD",
-    "Debug HUD is not available": "डिबग HUD उपलब्ध छैन",
+    "Stats for nerds": "डिबग HUD",
+    "Stats for nerds is not available": "डिबग HUD उपलब्ध छैन",
     Delete: "मेट्नुहोस्",
     "Delete category": "कोटी मेट्नुहोस्",
     "Delete channel": "च्यानल मेटाउनुहोस्",

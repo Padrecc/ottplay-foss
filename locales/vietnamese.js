@@ -339,8 +339,8 @@ var keyStrings = {
     current: "hiện tại",
     "Debug enabled. Restart to apply.":
         "Đã bật gỡ lỗi. Khởi động lại trình phát để áp dụng.",
-    "Debug HUD": "Bảng gỡ lỗi",
-    "Debug HUD is not available": "Bảng gỡ lỗi không khả dụng",
+    "Stats for nerds": "Bảng gỡ lỗi",
+    "Stats for nerds is not available": "Bảng gỡ lỗi không khả dụng",
     Delete: "Xóa",
     "Delete category": "Xóa danh mục",
     "Delete channel": "Xóa kênh",

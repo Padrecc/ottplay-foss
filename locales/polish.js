@@ -347,8 +347,8 @@ var keyStrings = {
     current: "bieżący",
     "Debug enabled. Restart to apply.":
         "Debugowanie włączone. Uruchom ponownie odtwarzacz, aby zastosować zmianę.",
-    "Debug HUD": "Panel diagnostyczny",
-    "Debug HUD is not available": "Panel diagnostyczny jest niedostępny",
+    "Stats for nerds": "Panel diagnostyczny",
+    "Stats for nerds is not available": "Panel diagnostyczny jest niedostępny",
     Delete: "Usuń",
     "Delete category": "Usuń kategorię",
     "Delete channel": "Usuń kanał",

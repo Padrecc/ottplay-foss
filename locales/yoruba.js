@@ -335,8 +335,8 @@ var keyStrings = {
     current: "lọ́wọ́lọ́wọ́",
     "Debug enabled. Restart to apply.":
         "A ti mú àtúnṣe ìṣòro ṣiṣẹ́. Tún bẹ̀rẹ̀ láti lò ó.",
-    "Debug HUD": "HUD àtúnṣe ìṣòro",
-    "Debug HUD is not available": "HUD àtúnṣe ìṣòro kò sí lárọ̀ọ́wọ́tó",
+    "Stats for nerds": "HUD àtúnṣe ìṣòro",
+    "Stats for nerds is not available": "HUD àtúnṣe ìṣòro kò sí lárọ̀ọ́wọ́tó",
     Delete: "Pa rẹ́",
     "Delete category": "Pa ẹ̀ka rẹ́",
     "Delete channel": "Pa ìkànnì rẹ́",

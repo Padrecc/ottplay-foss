@@ -339,8 +339,8 @@ var keyStrings = {
     current: "தற்போதைய",
     "Debug enabled. Restart to apply.":
         "பிழைத்திருத்தம் இயக்கப்பட்டது. மாற்றத்தைப் பயன்படுத்த பிளேயரை மறுதொடக்கம் செய்யவும்.",
-    "Debug HUD": "பிழைத்திருத்த HUD",
-    "Debug HUD is not available": "பிழைத்திருத்த HUD கிடைக்கவில்லை",
+    "Stats for nerds": "பிழைத்திருத்த HUD",
+    "Stats for nerds is not available": "பிழைத்திருத்த HUD கிடைக்கவில்லை",
     Delete: "நீக்கு",
     "Delete category": "வகையை நீக்கு",
     "Delete channel": "சேனலை நீக்கு",

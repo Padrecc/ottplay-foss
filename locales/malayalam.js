@@ -334,8 +334,8 @@ var keyStrings = {
     current: "നിലവിലെ",
     "Debug enabled. Restart to apply.":
         "ഡീബഗ് പ്രവർത്തനക്ഷമമാണ്. മാറ്റം പ്രയോഗിക്കാൻ പ്ലെയർ പുനരാരംഭിക്കുക.",
-    "Debug HUD": "ഡീബഗ് HUD",
-    "Debug HUD is not available": "ഡീബഗ് HUD ലഭ്യമല്ല",
+    "Stats for nerds": "ഡീബഗ് HUD",
+    "Stats for nerds is not available": "ഡീബഗ് HUD ലഭ്യമല്ല",
     Delete: "ഇല്ലാതാക്കുക",
     "Delete category": "വിഭാഗം ഇല്ലാതാക്കുക",
     "Delete channel": "ചാനൽ ഇല്ലാതാക്കുക",

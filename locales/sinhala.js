@@ -332,8 +332,8 @@ var keyStrings = {
     current: "ධාරාව",
     "Debug enabled. Restart to apply.":
         "නිදොස්කරණය සක්‍රීය කර ඇත. අයදුම් කිරීමට නැවත ආරම්භ කරන්න.",
-    "Debug HUD": "නිදොස්කරණය HUD",
-    "Debug HUD is not available": "දෝෂ සෙවීමේ HUD ලබා ගත නොහැක",
+    "Stats for nerds": "නිදොස්කරණය HUD",
+    "Stats for nerds is not available": "දෝෂ සෙවීමේ HUD ලබා ගත නොහැක",
     Delete: "මකන්න",
     "Delete category": "කාණ්ඩය මකන්න",
     "Delete channel": "නාලිකාව මකන්න",

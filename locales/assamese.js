@@ -341,8 +341,8 @@ var keyStrings = {
     current: "বৰ্তমানৰ",
     "Debug enabled. Restart to apply.":
         "ডিবাগ সক্ৰিয় কৰা হ’ল। প্ৰয়োগ কৰিবলৈ পুনৰ আৰম্ভ কৰক।",
-    "Debug HUD": "পৰ্দাত ডিবাগ তথ্য",
-    "Debug HUD is not available": "পৰ্দাত ডিবাগ তথ্য উপলব্ধ নহয়",
+    "Stats for nerds": "পৰ্দাত ডিবাগ তথ্য",
+    "Stats for nerds is not available": "পৰ্দাত ডিবাগ তথ্য উপলব্ধ নহয়",
     Delete: "মচক",
     "Delete category": "শ্ৰেণী মচক",
     "Delete channel": "চেনেল মচক",

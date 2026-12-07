@@ -361,8 +361,8 @@ var keyStrings = {
     current: "unekoa",
     "Debug enabled. Restart to apply.":
         "Arazketa aktibatuta. Berrabiarazi aldaketa aplikatzeko.",
-    "Debug HUD": "Arazketa-HUDa",
-    "Debug HUD is not available": "Arazketa-HUDa ez dago erabilgarri",
+    "Stats for nerds": "Arazketa-HUDa",
+    "Stats for nerds is not available": "Arazketa-HUDa ez dago erabilgarri",
     Delete: "Ezabatu",
     "Delete category": "Ezabatu kategoria",
     "Delete channel": "Ezabatu kanala",

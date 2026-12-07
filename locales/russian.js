@@ -338,8 +338,8 @@ var keyStrings = {
     current: "текущий",
     "Debug enabled. Restart to apply.":
         "Отладка включена. Перезапустите плеер, чтобы применить изменения.",
-    "Debug HUD": "Отладочная панель",
-    "Debug HUD is not available": "Отладочная панель недоступна",
+    "Stats for nerds": "Отладочная панель",
+    "Stats for nerds is not available": "Отладочная панель недоступна",
     Delete: "Удалить",
     "Delete category": "Удалить категорию",
     "Delete channel": "Удалить канал",

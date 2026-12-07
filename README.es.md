@@ -99,8 +99,8 @@ Con la depuración activada:
 - Pulse **D** para alternar la franja HUD (`ottDebugSetHud` / `__ottDebug.toggleHud()`).
   - Se omite cuando el foco está en INPUT/TEXTAREA/listEdit.
   - Usa `e.key` para evitar el conflicto MAG/Maple PLAY/PREV=68.
-- Menú Información → **Debug HUD** → llama a `__ottDebug.toggleHud()`.
-- Administrar ajustes → **Debug HUD**:
+- Menú Información → **Stats for nerds** → llama a `__ottDebug.toggleHud()`.
+- Administrar ajustes → **Stats for nerds**:
   - Si la depuración ya está cargada: alterna la visibilidad del HUD.
   - Si no: establece `ottplay_debug=1` + `ottplay_debug_hud=1` y solicita reiniciar.
 - Persistencia: `ottDebugSetHud` guarda el estado en `localStorage.ottplay_debug_hud` ("1"/"0").

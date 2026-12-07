@@ -360,8 +360,8 @@ var keyStrings = {
     current: "reatha",
     "Debug enabled. Restart to apply.":
         "Dífhabhtú cumasaithe. Atosaigh chun an t-athrú a chur i bhfeidhm.",
-    "Debug HUD": "HUD dífhabhtaithe",
-    "Debug HUD is not available": "Níl an HUD dífhabhtaithe ar fáil",
+    "Stats for nerds": "HUD dífhabhtaithe",
+    "Stats for nerds is not available": "Níl an HUD dífhabhtaithe ar fáil",
     Delete: "Scrios",
     "Delete category": "Scrios catagóir",
     "Delete channel": "Scrios cainéal",

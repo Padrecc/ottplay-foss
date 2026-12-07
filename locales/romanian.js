@@ -349,8 +349,8 @@ var keyStrings = {
     current: "curent",
     "Debug enabled. Restart to apply.":
         "Depanarea este activată. Reporniți playerul pentru a aplica modificarea.",
-    "Debug HUD": "Panou de depanare",
-    "Debug HUD is not available": "Panoul de depanare nu este disponibil",
+    "Stats for nerds": "Panou de depanare",
+    "Stats for nerds is not available": "Panoul de depanare nu este disponibil",
     Delete: "Șterge",
     "Delete category": "Șterge categoria",
     "Delete channel": "Șterge canalul",

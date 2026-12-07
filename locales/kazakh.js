@@ -352,8 +352,8 @@ var keyStrings = {
     current: "ағымдағы",
     "Debug enabled. Restart to apply.":
         "Жөндеу режимі қосылды. Өзгерісті қолдану үшін ойнатқышты қайта іске қосыңыз.",
-    "Debug HUD": "Жөндеу тақтасы",
-    "Debug HUD is not available": "Жөндеу тақтасы қолжетімсіз",
+    "Stats for nerds": "Жөндеу тақтасы",
+    "Stats for nerds is not available": "Жөндеу тақтасы қолжетімсіз",
     Delete: "Жою",
     "Delete category": "Санатты жою",
     "Delete channel": "Арнаны жою",

@@ -101,8 +101,8 @@ HUD محلی و ماندگاری گزارش سرور رضایت‌های جدا�
 - **D** را برای تغییر نمایش نوار HUD بزنید (`ottDebugSetHud` / `__ottDebug.toggleHud()`)
   - وقتی تمرکز روی INPUT/TEXTAREA/listEdit است نادیده گرفته می‌شود
   - برای پرهیز از تداخل PLAY/PREV=68 در MAG/Maple از `e.key` استفاده می‌کند
-- منوی اطلاعات ← **Debug HUD** ← فراخوانی `__ottDebug.toggleHud()`
-- مدیریت تنظیمات ← **Debug HUD**:
+- منوی اطلاعات ← **Stats for nerds** ← فراخوانی `__ottDebug.toggleHud()`
+- مدیریت تنظیمات ← **Stats for nerds**:
   - اگر اشکال‌زدایی بارگذاری شده: نمایش HUD را تغییر می‌دهد
   - وگرنه: `ottplay_debug=1` + `ottplay_debug_hud=1` را تنظیم و راه‌اندازی مجدد را درخواست می‌کند
 - ماندگاری: `ottDebugSetHud` وضعیت HUD را در `localStorage.ottplay_debug_hud` ("1"/"0") ذخیره می‌کند

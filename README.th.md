@@ -99,8 +99,8 @@ HUD ในเครื่องกับการเก็บบันทึก�
 - กด **D** เพื่อสลับแถบ HUD บนหน้าจอ (`ottDebugSetHud` / `__ottDebug.toggleHud()`)
   - ข้ามเมื่อโฟกัสอยู่ที่ INPUT/TEXTAREA/listEdit
   - ใช้ `e.key` เพื่อเลี่ยงชนกับ MAG/Maple PLAY/PREV=68
-- เมนูข้อมูล → **Debug HUD** → เรียก `__ottDebug.toggleHud()`
-- จัดการการตั้งค่า → **Debug HUD**:
+- เมนูข้อมูล → **Stats for nerds** → เรียก `__ottDebug.toggleHud()`
+- จัดการการตั้งค่า → **Stats for nerds**:
   - ถ้าโหลดดีบักแล้ว: สลับการแสดง HUD
   - ไม่เช่นนั้น: ตั้ง `ottplay_debug=1` + `ottplay_debug_hud=1` และขอให้เริ่มใหม่
 - การคงค่า: `ottDebugSetHud` เก็บสถานะ HUD ที่ `localStorage.ottplay_debug_hud` ("1"/"0")

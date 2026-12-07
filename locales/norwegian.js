@@ -341,8 +341,8 @@ var keyStrings = {
     current: "gjeldende",
     "Debug enabled. Restart to apply.":
         "Feilsøking er aktivert. Start på nytt for å ta endringen i bruk.",
-    "Debug HUD": "Feilsøkingsvisning",
-    "Debug HUD is not available": "Feilsøkingsvisningen er ikke tilgjengelig",
+    "Stats for nerds": "Feilsøkingsvisning",
+    "Stats for nerds is not available": "Feilsøkingsvisningen er ikke tilgjengelig",
     Delete: "Slett",
     "Delete category": "Slett kategori",
     "Delete channel": "Slett kanal",

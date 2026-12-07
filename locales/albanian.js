@@ -358,8 +358,8 @@ var keyStrings = {
     current: "aktuale",
     "Debug enabled. Restart to apply.":
         "Rregullimi i gabimeve është aktivizuar. Rinisni për të aplikuar.",
-    "Debug HUD": "Paneli HUD i diagnostikimit",
-    "Debug HUD is not available":
+    "Stats for nerds": "Paneli HUD i diagnostikimit",
+    "Stats for nerds is not available":
         "Paneli HUD i diagnostikimit nuk është i disponueshëm",
     Delete: "Fshij",
     "Delete category": "Fshi kategorinë",

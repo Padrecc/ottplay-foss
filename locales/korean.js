@@ -346,8 +346,8 @@ var keyStrings = {
     current: "현재",
     "Debug enabled. Restart to apply.":
         "디버그가 활성화되었습니다. 적용하려면 다시 시작하세요.",
-    "Debug HUD": "디버그 HUD",
-    "Debug HUD is not available": "디버그 HUD를 사용할 수 없습니다.",
+    "Stats for nerds": "디버그 HUD",
+    "Stats for nerds is not available": "디버그 HUD를 사용할 수 없습니다.",
     Delete: "삭제",
     "Delete category": "카테고리 삭제",
     "Delete channel": "채널 삭제",

@@ -342,8 +342,8 @@ var keyStrings = {
     current: "струја",
     "Debug enabled. Restart to apply.":
         "Отклањање грешака је укључено. Поново покрените да примените измену.",
-    "Debug HUD": "Приказ за отклањање грешака",
-    "Debug HUD is not available": "Приказ за отклањање грешака није доступан",
+    "Stats for nerds": "Приказ за отклањање грешака",
+    "Stats for nerds is not available": "Приказ за отклањање грешака није доступан",
     Delete: "Избриши",
     "Delete category": "Избриши категорију",
     "Delete channel": "Избриши канал",

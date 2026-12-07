@@ -353,8 +353,8 @@ var keyStrings = {
     current: "現在",
     "Debug enabled. Restart to apply.":
         "デバッグが有効になりました。適用するには再起動してください。",
-    "Debug HUD": "デバッグHUD",
-    "Debug HUD is not available": "デバッグHUDは使用できません",
+    "Stats for nerds": "デバッグHUD",
+    "Stats for nerds is not available": "デバッグHUDは使用できません",
     Delete: "削除",
     "Delete category": "カテゴリ削除",
     "Delete channel": "チャンネル削除",

@@ -355,8 +355,8 @@ var keyStrings = {
     current: "ankehitriny",
     "Debug enabled. Restart to apply.":
         "Mandeha ny fitadiavana lesoka. Avereno atomboka mba hampiharana ny fanovana.",
-    "Debug HUD": "Tontonana fitadiavana lesoka",
-    "Debug HUD is not available": "Tsy misy ny tontonana fitadiavana lesoka",
+    "Stats for nerds": "Tontonana fitadiavana lesoka",
+    "Stats for nerds is not available": "Tsy misy ny tontonana fitadiavana lesoka",
     Delete: "Fafao",
     "Delete category": "Fafao ny sokajy",
     "Delete channel": "Fafao ny fantsona",

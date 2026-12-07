@@ -341,8 +341,8 @@ var keyStrings = {
     current: "dabartinis",
     "Debug enabled. Restart to apply.":
         "Derinimas įjungtas. Paleiskite grotuvą iš naujo, kad pritaikytumėte pakeitimą.",
-    "Debug HUD": "Derinimo skydelis",
-    "Debug HUD is not available": "Derinimo skydelis nepasiekiamas",
+    "Stats for nerds": "Derinimo skydelis",
+    "Stats for nerds is not available": "Derinimo skydelis nepasiekiamas",
     Delete: "Pašalinti",
     "Delete category": "Pašalinti kategoriją",
     "Delete channel": "Ištrinti kanalą",

@@ -101,8 +101,8 @@
 - اضغط **D** لتبديل شريط HUD على الشاشة (`ottDebugSetHud` / `__ottDebug.toggleHud()`)
   - يُتجاهَل عندما يكون التركيز على INPUT/TEXTAREA/listEdit
   - يستخدم `e.key` لتجنب تعارض MAG/Maple مع PLAY/PREV=68
-- قائمة المعلومات ← **Debug HUD** ← يستدعي `__ottDebug.toggleHud()`
-- إدارة الإعدادات ← **Debug HUD**:
+- قائمة المعلومات ← **Stats for nerds** ← يستدعي `__ottDebug.toggleHud()`
+- إدارة الإعدادات ← **Stats for nerds**:
   - إذا كان التشخيص محملًا: يبدّل ظهور HUD
   - وإلا: يضبط `ottplay_debug=1` + `ottplay_debug_hud=1` ويطلب إعادة التشغيل
 - الحفظ: تُخزّن حالة HUD في `localStorage.ottplay_debug_hud` ("1"/"0") بواسطة `ottDebugSetHud`

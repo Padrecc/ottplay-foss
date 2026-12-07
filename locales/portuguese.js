@@ -346,8 +346,8 @@ var keyStrings = {
     current: "atual",
     "Debug enabled. Restart to apply.":
         "Depuração ativada. Reinicie o leitor para aplicar a alteração.",
-    "Debug HUD": "Painel de depuração",
-    "Debug HUD is not available": "Painel de depuração indisponível",
+    "Stats for nerds": "Painel de depuração",
+    "Stats for nerds is not available": "Painel de depuração indisponível",
     Delete: "Eliminar",
     "Delete category": "Eliminar categoria",
     "Delete channel": "Eliminar canal",

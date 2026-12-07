@@ -356,8 +356,8 @@ var keyStrings = {
     current: "текущ",
     "Debug enabled. Restart to apply.":
         "Отстраняването на грешки е включено. Рестартирайте плеъра, за да приложите промените.",
-    "Debug HUD": "Панел за диагностика",
-    "Debug HUD is not available": "Панелът за диагностика не е достъпен",
+    "Stats for nerds": "Панел за диагностика",
+    "Stats for nerds is not available": "Панелът за диагностика не е достъпен",
     Delete: "Изтриване",
     "Delete category": "Изтриване на категорията",
     "Delete channel": "Изтрий канал",

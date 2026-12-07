@@ -337,8 +337,8 @@ var keyStrings = {
     current: "جریان",
     "Debug enabled. Restart to apply.":
         "اشکال زدایی فعال شد. برای اعمال مجدد راه اندازی کنید.",
-    "Debug HUD": "اشکال زدایی HUD",
-    "Debug HUD is not available": "اشکال زدایی HUD در دسترس نیست",
+    "Stats for nerds": "اشکال زدایی HUD",
+    "Stats for nerds is not available": "اشکال زدایی HUD در دسترس نیست",
     Delete: "حذف کنید",
     "Delete category": "حذف دسته",
     "Delete channel": "حذف کانال",

@@ -347,8 +347,8 @@ var keyStrings = {
     current: "aktuální",
     "Debug enabled. Restart to apply.":
         "Ladění je zapnuto. Změny použijete restartováním přehrávače.",
-    "Debug HUD": "Diagnostický panel",
-    "Debug HUD is not available": "Diagnostický panel není dostupný",
+    "Stats for nerds": "Diagnostický panel",
+    "Stats for nerds is not available": "Diagnostický panel není dostupný",
     Delete: "Smazat",
     "Delete category": "Smazat kategorii",
     "Delete channel": "Smazat kanál",

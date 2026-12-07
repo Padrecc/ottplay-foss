@@ -341,8 +341,8 @@ var keyStrings = {
     current: "semasa",
     "Debug enabled. Restart to apply.":
         "Penyahpepijatan diaktifkan. Mulakan semula pemain untuk menggunakannya.",
-    "Debug HUD": "Panel nyahpepijat",
-    "Debug HUD is not available": "Panel nyahpepijat tidak tersedia",
+    "Stats for nerds": "Panel nyahpepijat",
+    "Stats for nerds is not available": "Panel nyahpepijat tidak tersedia",
     Delete: "Padam",
     "Delete category": "Padam kategori",
     "Delete channel": "Padam saluran",

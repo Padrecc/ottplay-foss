@@ -331,8 +331,8 @@ var keyStrings = {
     current: "वर्तमान",
     "Debug enabled. Restart to apply.":
         "डीबग चालू आहे. लागू करण्यासाठी प्लेअर पुन्हा सुरू करा.",
-    "Debug HUD": "डीबग HUD",
-    "Debug HUD is not available": "डीबग HUD उपलब्ध नाही",
+    "Stats for nerds": "डीबग HUD",
+    "Stats for nerds is not available": "डीबग HUD उपलब्ध नाही",
     Delete: "हटवा",
     "Delete category": "श्रेणी हटवा",
     "Delete channel": "चॅनेल हटवा",

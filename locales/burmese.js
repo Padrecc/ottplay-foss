@@ -343,8 +343,8 @@ var keyStrings = {
     current: "လက်ရှိ",
     "Debug enabled. Restart to apply.":
         "အမှားရှာပြင်ခြင်းကို ဖွင့်ထားသည်။ လျှောက်ထားရန် ပြန်လည်စတင်ပါ။",
-    "Debug HUD": "ချွတ်ယွင်းချက် စစ်ဆေးရေး HUD",
-    "Debug HUD is not available": "ချွတ်ယွင်းချက် စစ်ဆေးရေး HUD မရရှိနိုင်ပါ",
+    "Stats for nerds": "ချွတ်ယွင်းချက် စစ်ဆေးရေး HUD",
+    "Stats for nerds is not available": "ချွတ်ယွင်းချက် စစ်ဆေးရေး HUD မရရှိနိုင်ပါ",
     Delete: "ဖျက်ပါ။",
     "Delete category": "အမျိုးအစားကို ဖျက်ပါ။",
     "Delete channel": "ချန်နယ်ကို ဖျက်ပါ။",

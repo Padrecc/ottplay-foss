@@ -338,8 +338,8 @@ var keyStrings = {
     current: "поточний",
     "Debug enabled. Restart to apply.":
         "Налагодження ввімкнено. Перезапустіть плеєр, щоб застосувати зміни.",
-    "Debug HUD": "Панель налагодження",
-    "Debug HUD is not available": "Панель налагодження недоступна",
+    "Stats for nerds": "Панель налагодження",
+    "Stats for nerds is not available": "Панель налагодження недоступна",
     Delete: "Видалити",
     "Delete category": "Видалити категорію",
     "Delete channel": "Видалити канал",

@@ -355,8 +355,8 @@ var keyStrings = {
     current: "nuværende",
     "Debug enabled. Restart to apply.":
         "Fejlfinding er aktiveret. Genstart for at anvende ændringen.",
-    "Debug HUD": "Fejlfindingsvisning",
-    "Debug HUD is not available": "Fejlfindingsvisningen er ikke tilgængelig",
+    "Stats for nerds": "Fejlfindingsvisning",
+    "Stats for nerds is not available": "Fejlfindingsvisningen er ikke tilgængelig",
     Delete: "Slet",
     "Delete category": "Slet kategori",
     "Delete channel": "Slet kanal",

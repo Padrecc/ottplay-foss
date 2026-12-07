@@ -852,7 +852,7 @@ native/provider EPG or proof that a particular channel has a current programme.
 
 The `input` section reports whether the LG input snapshot API is `available`
 and whether collection is `enabled`. Collection retains the existing local
-opt-in through **Information → Debug HUD**. A status query does not enable the
+opt-in through **Information → Stats for nerds**. A status query does not enable the
 HUD, install input listeners, change pointer visibility or start debug uploads.
 Once enabled, the snapshot contains cursor/focus states (`on`, `off`, `unknown`),
 page visibility (`visible`, `hidden`, `unknown`), pointer area (`in`, `out`,

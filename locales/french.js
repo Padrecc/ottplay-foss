@@ -365,8 +365,8 @@ var keyStrings = {
     current: "actuel",
     "Debug enabled. Restart to apply.":
         "Le débogage est activé. Redémarrez le lecteur pour appliquer les modifications.",
-    "Debug HUD": "Panneau de débogage",
-    "Debug HUD is not available": "Panneau de débogage indisponible",
+    "Stats for nerds": "Panneau de débogage",
+    "Stats for nerds is not available": "Panneau de débogage indisponible",
     Delete: "Supprimer",
     "Delete category": "Supprimer la catégorie",
     "Delete channel": "Supprimer la chaîne",

@@ -345,8 +345,8 @@ var keyStrings = {
     current: "учурдагы",
     "Debug enabled. Restart to apply.":
         "Мүчүлүштүктөрдү издөө иштетилди. Колдонуу үчүн кайра иштетиңиз.",
-    "Debug HUD": "Мүчүлүштүктөрдү издөө HUD панели",
-    "Debug HUD is not available":
+    "Stats for nerds": "Мүчүлүштүктөрдү издөө HUD панели",
+    "Stats for nerds is not available":
         "Мүчүлүштүктөрдү издөө HUD панели жеткиликсиз",
     Delete: "Өчүрүү",
     "Delete category": "Категорияны өчүрүү",

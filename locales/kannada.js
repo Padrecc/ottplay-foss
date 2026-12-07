@@ -340,8 +340,8 @@ var keyStrings = {
     current: "ಪ್ರಸ್ತುತ",
     "Debug enabled. Restart to apply.":
         "ಡೀಬಗ್ ಸಕ್ರಿಯವಾಗಿದೆ. ಬದಲಾವಣೆಯನ್ನು ಅನ್ವಯಿಸಲು ಪ್ಲೇಯರ್ ಅನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ.",
-    "Debug HUD": "ಡೀಬಗ್ HUD",
-    "Debug HUD is not available": "ಡೀಬಗ್ HUD ಲಭ್ಯವಿಲ್ಲ",
+    "Stats for nerds": "ಡೀಬಗ್ HUD",
+    "Stats for nerds is not available": "ಡೀಬಗ್ HUD ಲಭ್ಯವಿಲ್ಲ",
     Delete: "ಅಳಿಸಿ",
     "Delete category": "ವರ್ಗವನ್ನು ಅಳಿಸಿ",
     "Delete channel": "ಚಾನಲ್ ಅಳಿಸಿ",

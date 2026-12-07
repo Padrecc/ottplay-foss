@@ -354,8 +354,8 @@ var keyStrings = {
     current: "na yanzu",
     "Debug enabled. Restart to apply.":
         "An kunna gano kurakurai. Sake kunnawa don amfani da canjin.",
-    "Debug HUD": "Allon gano kurakurai",
-    "Debug HUD is not available": "Allon gano kurakurai ba ya samuwa",
+    "Stats for nerds": "Allon gano kurakurai",
+    "Stats for nerds is not available": "Allon gano kurakurai ba ya samuwa",
     Delete: "Goge",
     "Delete category": "Goge rukuni",
     "Delete channel": "Goge tasha",

@@ -339,8 +339,8 @@ var keyStrings = {
     current: "aktuell",
     "Debug enabled. Restart to apply.":
         "Felsökning aktiverad. Starta om spelaren för att tillämpa ändringen.",
-    "Debug HUD": "Felsökningspanel",
-    "Debug HUD is not available": "Felsökningspanelen är inte tillgänglig",
+    "Stats for nerds": "Felsökningspanel",
+    "Stats for nerds is not available": "Felsökningspanelen är inte tillgänglig",
     Delete: "Ta bort",
     "Delete category": "Ta bort kategori",
     "Delete channel": "Ta bort kanal",

@@ -341,8 +341,8 @@ var keyStrings = {
     current: "pašreizējais",
     "Debug enabled. Restart to apply.":
         "Atkļūdošana ir ieslēgta. Lai lietotu izmaiņas, restartējiet atskaņotāju.",
-    "Debug HUD": "Atkļūdošanas panelis",
-    "Debug HUD is not available": "Atkļūdošanas panelis nav pieejams",
+    "Stats for nerds": "Atkļūdošanas panelis",
+    "Stats for nerds is not available": "Atkļūdošanas panelis nav pieejams",
     Delete: "Dzēst",
     "Delete category": "Dzēst kategoriju",
     "Delete channel": "Dzēst kanālu",

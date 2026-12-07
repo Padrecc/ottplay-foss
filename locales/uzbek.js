@@ -345,8 +345,8 @@ var keyStrings = {
     current: "joriy",
     "Debug enabled. Restart to apply.":
         "Nosozliklarni tuzatish yoqildi. Qoʻllash uchun pleyerni qayta ishga tushiring.",
-    "Debug HUD": "Nosozliklarni aniqlash paneli",
-    "Debug HUD is not available": "Nosozliklarni aniqlash paneli mavjud emas",
+    "Stats for nerds": "Nosozliklarni aniqlash paneli",
+    "Stats for nerds is not available": "Nosozliklarni aniqlash paneli mavjud emas",
     Delete: "Oʻchirish",
     "Delete category": "Turkumni oʻchirish",
     "Delete channel": "Kanalni o'chirish",

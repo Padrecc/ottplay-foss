@@ -351,8 +351,8 @@ var keyStrings = {
     current: "praegune",
     "Debug enabled. Restart to apply.":
         "Silumine on lubatud. Muudatuse rakendamiseks taaskäivita.",
-    "Debug HUD": "Silumiskuva",
-    "Debug HUD is not available": "Silumiskuva pole saadaval",
+    "Stats for nerds": "Silumiskuva",
+    "Stats for nerds is not available": "Silumiskuva pole saadaval",
     Delete: "Kustuta",
     "Delete category": "Kustuta kategooria",
     "Delete channel": "Kustuta kanal",

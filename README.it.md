@@ -99,8 +99,8 @@ Con debug attivo:
 - **D** alterna la striscia HUD (`ottDebugSetHud` / `__ottDebug.toggleHud()`).
   - Ignorato quando il focus è in INPUT/TEXTAREA/listEdit.
   - Usa `e.key` per evitare il conflitto MAG/Maple PLAY/PREV=68.
-- Menu Informazioni → **Debug HUD** → chiama `__ottDebug.toggleHud()`.
-- Gestisci impostazioni → **Debug HUD**:
+- Menu Informazioni → **Stats for nerds** → chiama `__ottDebug.toggleHud()`.
+- Gestisci impostazioni → **Stats for nerds**:
   - Debug già caricato: alterna la visibilità.
   - Altrimenti: imposta `ottplay_debug=1` + `ottplay_debug_hud=1` e propone il riavvio.
 - Persistenza: `ottDebugSetHud` salva lo stato in `localStorage.ottplay_debug_hud` ("1"/"0").

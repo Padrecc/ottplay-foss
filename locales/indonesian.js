@@ -354,8 +354,8 @@ var keyStrings = {
     current: "saat ini",
     "Debug enabled. Restart to apply.":
         "Debug diaktifkan. Mulai ulang pemutar untuk menerapkannya.",
-    "Debug HUD": "Panel debug",
-    "Debug HUD is not available": "Panel debug tidak tersedia",
+    "Stats for nerds": "Panel debug",
+    "Stats for nerds is not available": "Panel debug tidak tersedia",
     Delete: "Hapus",
     "Delete category": "Hapus kategori",
     "Delete channel": "Hapus saluran",

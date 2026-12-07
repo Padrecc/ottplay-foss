@@ -361,8 +361,8 @@ var keyStrings = {
     current: "huidig",
     "Debug enabled. Restart to apply.":
         "Foutopsporing is ingeschakeld. Start de speler opnieuw om dit toe te passen.",
-    "Debug HUD": "Debugpaneel",
-    "Debug HUD is not available": "Debugpaneel niet beschikbaar",
+    "Stats for nerds": "Debugpaneel",
+    "Stats for nerds is not available": "Debugpaneel niet beschikbaar",
     Delete: "Verwijderen",
     "Delete category": "Categorie verwijderen",
     "Delete channel": "Zender verwijderen",

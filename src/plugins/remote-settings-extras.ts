@@ -46,7 +46,7 @@ function createRemoteExtraSettings(w: any, checkpoint?: (w: any) => void): any {
             apply: "immediate",
             debug: true,
             description:
-                "Persistently show or hide the debug HUD. The collector must be enabled to display it.",
+                "Persistently show or hide the Stats for nerds panel. The collector must be enabled to display it.",
             fallback: 1,
             id: "debugHud",
             key: "ottplay_debug_hud",

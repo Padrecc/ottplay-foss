@@ -342,8 +342,8 @@ var keyStrings = {
     current: "الحالي",
     "Debug enabled. Restart to apply.":
         "تم تفعيل التصحيح. أعد التشغيل لتطبيق التغيير.",
-    "Debug HUD": "تصحيح أخطاء HUD",
-    "Debug HUD is not available": "تصحيح الأخطاء HUD غير متوفر",
+    "Stats for nerds": "تصحيح أخطاء HUD",
+    "Stats for nerds is not available": "تصحيح الأخطاء HUD غير متوفر",
     Delete: "حذف",
     "Delete category": "حذف الفئة",
     "Delete channel": "حذف القناة",

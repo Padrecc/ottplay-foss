@@ -979,9 +979,16 @@ const ENTRY_IDENTITY_HEADROOM = Object.freeze({
     bytes: 512,
     gzipBytes: 0,
 });
+// Stats for nerds panel replaces the old debug HUD banner (graphs + structured
+// columns). Measured entry growth is ~1.1 KB raw; keep gzip cap unchanged.
+const STATS_FOR_NERDS_ENTRY_ALLOWANCE = Object.freeze({
+    bytes: 1536,
+    gzipBytes: 512,
+});
 const BUDGET = Object.freeze({
     bytes:
         ENTRY_IDENTITY_HEADROOM.bytes +
+        STATS_FOR_NERDS_ENTRY_ALLOWANCE.bytes +
         MODERN_CATALOG_ENTRY_ALLOWANCE.bytes +
         SEEK_PREVIEW_ENTRY_ALLOWANCE.bytes +
         TIMEZONE_LOCAL_STARTUP_ALLOWANCE.entry.bytes +
@@ -1029,6 +1036,7 @@ const BUDGET = Object.freeze({
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes,
     gzipBytes:
+        STATS_FOR_NERDS_ENTRY_ALLOWANCE.gzipBytes +
         MODERN_CATALOG_ENTRY_ALLOWANCE.gzipBytes +
         SEEK_PREVIEW_ENTRY_ALLOWANCE.gzipBytes +
         TIMEZONE_LOCAL_STARTUP_ALLOWANCE.entry.gzipBytes +
@@ -1257,6 +1265,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
     // Preserve the independent Plex (+8000/+3000) and Local (+12200/+3400)
     // allocations exactly once, plus independent folder scans (+2560/+768).
     bytes:
+        STATS_FOR_NERDS_ENTRY_ALLOWANCE.bytes +
         MODERN_CATALOG_ENTRY_ALLOWANCE.bytes +
         SEEK_PREVIEW_ENTRY_ALLOWANCE.bytes +
         TIMEZONE_LOCAL_STARTUP_ALLOWANCE.entry.bytes +
@@ -1566,6 +1575,7 @@ const OPTIONAL_BUDGETS = Object.freeze({
 // Count independent folder scans once; preserve legacy plus optional allocation.
 const BASE_TOTAL_BUDGET = Object.freeze({
     bytes:
+        STATS_FOR_NERDS_ENTRY_ALLOWANCE.bytes +
         MODERN_VPORTAL_ARTWORK_OPTIONAL_ALLOWANCE.bytes +
         MODERN_LG_PLAYBACK_OPTIONAL_ALLOWANCE.bytes +
         MODERN_CATALOG_ENTRY_ALLOWANCE.bytes +
@@ -1676,6 +1686,7 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.bytes,
     gzipBytes:
+        STATS_FOR_NERDS_ENTRY_ALLOWANCE.gzipBytes +
         MODERN_VPORTAL_ARTWORK_OPTIONAL_ALLOWANCE.gzipBytes +
         MODERN_LG_PLAYBACK_OPTIONAL_ALLOWANCE.gzipBytes +
         MODERN_CATALOG_ENTRY_ALLOWANCE.gzipBytes +

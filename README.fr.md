@@ -99,8 +99,8 @@ Lorsque le débogage est actif :
 - **D** affiche ou masque la bande HUD (`ottDebugSetHud` / `__ottDebug.toggleHud()`).
   - Ignoré lorsque le focus est dans INPUT/TEXTAREA/listEdit.
   - Utilise `e.key` pour éviter le conflit MAG/Maple PLAY/PREV=68.
-- Menu Informations → **Debug HUD** → appelle `__ottDebug.toggleHud()`.
-- Gérer les paramètres → **Debug HUD** :
+- Menu Informations → **Stats for nerds** → appelle `__ottDebug.toggleHud()`.
+- Gérer les paramètres → **Stats for nerds** :
   - Débogage déjà chargé : change la visibilité du HUD.
   - Sinon : définit `ottplay_debug=1` + `ottplay_debug_hud=1` et demande un redémarrage.
 - Persistance : `ottDebugSetHud` enregistre l’état dans `localStorage.ottplay_debug_hud` ("1"/"0").

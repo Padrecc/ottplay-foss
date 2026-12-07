@@ -99,8 +99,8 @@
 - Клавиша **D** переключает полосу HUD на экране (`ottDebugSetHud` / `__ottDebug.toggleHud()`).
   - Не срабатывает, когда фокус находится в INPUT/TEXTAREA/listEdit.
   - Использует `e.key`, чтобы избежать конфликта MAG/Maple PLAY/PREV=68.
-- Меню информации → **Debug HUD** → вызывает `__ottDebug.toggleHud()`.
-- Управление настройками → **Debug HUD**:
+- Меню информации → **Stats for nerds** → вызывает `__ottDebug.toggleHud()`.
+- Управление настройками → **Stats for nerds**:
   - Если отладка уже загружена: переключает видимость HUD.
   - Иначе: устанавливает `ottplay_debug=1` + `ottplay_debug_hud=1` и предлагает перезапуск.
 - Сохранение: `ottDebugSetHud` записывает состояние HUD в `localStorage.ottplay_debug_hud` ("1"/"0").

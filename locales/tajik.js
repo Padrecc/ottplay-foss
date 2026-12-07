@@ -346,8 +346,8 @@ var keyStrings = {
     current: "ҷорӣ",
     "Debug enabled. Restart to apply.":
         "Ислоҳи хатоҳо фаъол аст. Барои татбиқи тағйир плеерро аз нав оғоз кунед.",
-    "Debug HUD": "HUD-и ислоҳи хатоҳо",
-    "Debug HUD is not available": "HUD-и ислоҳи хатоҳо дастрас нест",
+    "Stats for nerds": "HUD-и ислоҳи хатоҳо",
+    "Stats for nerds is not available": "HUD-и ислоҳи хатоҳо дастрас нест",
     Delete: "Нест кунед",
     "Delete category": "Гурӯҳро нест кунед",
     "Delete channel": "Каналро нест кунед",

@@ -350,8 +350,8 @@ var keyStrings = {
     current: "ընթացիկ",
     "Debug enabled. Restart to apply.":
         "Վրիպազերծումը միացված է։ Կիրառելու համար վերագործարկեք նվագարկիչը։",
-    "Debug HUD": "Վրիպազերծման վահանակ",
-    "Debug HUD is not available": "Վրիպազերծման վահանակը հասանելի չէ",
+    "Stats for nerds": "Վրիպազերծման վահանակ",
+    "Stats for nerds is not available": "Վրիպազերծման վահանակը հասանելի չէ",
     Delete: "Ջնջել",
     "Delete category": "Ջնջել կատեգորիան",
     "Delete channel": "Ջնջել ալիքը",

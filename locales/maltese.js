@@ -347,8 +347,8 @@ var keyStrings = {
     current: "attwali",
     "Debug enabled. Restart to apply.":
         "Id-debugging ġie attivat. Erġa’ ibda biex tapplika l-bidla.",
-    "Debug HUD": "Wirja tad-debugging fuq l-iskrin",
-    "Debug HUD is not available": "Il-wirja tad-debugging mhix disponibbli",
+    "Stats for nerds": "Wirja tad-debugging fuq l-iskrin",
+    "Stats for nerds is not available": "Il-wirja tad-debugging mhix disponibbli",
     Delete: "Ħassar",
     "Delete category": "Ħassar il-kategorija",
     "Delete channel": "Ħassar il-kanal",

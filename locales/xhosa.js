@@ -348,8 +348,8 @@ var keyStrings = {
     current: "yangoku",
     "Debug enabled. Restart to apply.":
         "Ukulungisa iimpazamo kuvuliwe. Qala kwakhona ukuze kusetyenziswe.",
-    "Debug HUD": "I-HUD yokulungisa iimpazamo",
-    "Debug HUD is not available": "I-HUD yokulungisa iimpazamo ayifumaneki",
+    "Stats for nerds": "I-HUD yokulungisa iimpazamo",
+    "Stats for nerds is not available": "I-HUD yokulungisa iimpazamo ayifumaneki",
     Delete: "Cima",
     "Delete category": "Cima udidi",
     "Delete channel": "Cima ijelo",

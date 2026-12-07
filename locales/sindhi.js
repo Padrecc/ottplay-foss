@@ -333,8 +333,8 @@ var keyStrings = {
     current: "هاڻوڪو",
     "Debug enabled. Restart to apply.":
         "ڊيبگ فعال ٿيو. لاڳو ڪرڻ لاءِ ٻيهر شروع ڪريو.",
-    "Debug HUD": "ڊيبگ HUD",
-    "Debug HUD is not available": "ڊيبگ HUD موجود ناهي",
+    "Stats for nerds": "ڊيبگ HUD",
+    "Stats for nerds is not available": "ڊيبگ HUD موجود ناهي",
     Delete: "ڊاهيو",
     "Delete category": "زمرو ڊاهيو",
     "Delete channel": "چينل ڊاهيو",

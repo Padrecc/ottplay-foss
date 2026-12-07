@@ -363,8 +363,8 @@ var keyStrings = {
     current: "τρέχον",
     "Debug enabled. Restart to apply.":
         "Ο εντοπισμός σφαλμάτων ενεργοποιήθηκε. Επανεκκινήστε τη συσκευή αναπαραγωγής για εφαρμογή.",
-    "Debug HUD": "Πίνακας αποσφαλμάτωσης",
-    "Debug HUD is not available":
+    "Stats for nerds": "Πίνακας αποσφαλμάτωσης",
+    "Stats for nerds is not available":
         "Ο πίνακας αποσφαλμάτωσης δεν είναι διαθέσιμος",
     Delete: "Διαγραφή",
     "Delete category": "Διαγραφή κατηγορίας",

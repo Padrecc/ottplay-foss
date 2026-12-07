@@ -359,8 +359,8 @@ var keyStrings = {
     current: "kasalukuyang",
     "Debug enabled. Restart to apply.":
         "Naka-enable ang pag-debug. I-restart upang mailapat.",
-    "Debug HUD": "Display ng pag-debug",
-    "Debug HUD is not available": "Hindi available ang pag-debug ng HUD",
+    "Stats for nerds": "Display ng pag-debug",
+    "Stats for nerds is not available": "Hindi available ang pag-debug ng HUD",
     Delete: "Tanggalin",
     "Delete category": "Tanggalin ang kategorya",
     "Delete channel": "Tanggalin ang channel",

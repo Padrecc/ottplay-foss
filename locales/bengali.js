@@ -341,8 +341,8 @@ var keyStrings = {
     current: "বর্তমান",
     "Debug enabled. Restart to apply.":
         "ডিবাগ চালু হয়েছে। কার্যকর করতে প্লেয়ার পুনরায় চালু করুন।",
-    "Debug HUD": "ডিবাগ HUD",
-    "Debug HUD is not available": "ডিবাগ HUD উপলব্ধ নেই৷",
+    "Stats for nerds": "ডিবাগ HUD",
+    "Stats for nerds is not available": "ডিবাগ HUD উপলব্ধ নেই৷",
     Delete: "মুছুন",
     "Delete category": "বিভাগ মুছুন",
     "Delete channel": "চ্যানেল মুছুন",

@@ -340,8 +340,8 @@ var keyStrings = {
     current: "häzirki",
     "Debug enabled. Restart to apply.":
         "Näsazlyk düzedişi işledildi. Üýtgeşmeleri ulanmak üçin täzeden işlediň.",
-    "Debug HUD": "Näsazlyk düzediş HUD paneli",
-    "Debug HUD is not available": "Näsazlyk düzediş HUD paneli elýeterli däl",
+    "Stats for nerds": "Näsazlyk düzediş HUD paneli",
+    "Stats for nerds is not available": "Näsazlyk düzediş HUD paneli elýeterli däl",
     Delete: "Poz",
     "Delete category": "Kategoriýany poz",
     "Delete channel": "Kanaly poz",

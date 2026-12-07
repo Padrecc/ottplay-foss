@@ -344,8 +344,8 @@ var keyStrings = {
     current: "niha",
     "Debug enabled. Restart to apply.":
         "Çewtiyandîtin çalak e. Ji bo sepandina guherandinê ji nû ve bidin destpêkirin.",
-    "Debug HUD": "Panela HUD ya çewtiyandîtinê",
-    "Debug HUD is not available": "Panela HUD ya çewtiyandîtinê ne berdest e",
+    "Stats for nerds": "Panela HUD ya çewtiyandîtinê",
+    "Stats for nerds is not available": "Panela HUD ya çewtiyandîtinê ne berdest e",
     Delete: "Jê bibe",
     "Delete category": "Kategoriyê jê bibe",
     "Delete channel": "Kanalê jê bibe",

@@ -354,8 +354,8 @@ var keyStrings = {
     current: "huidige",
     "Debug enabled. Restart to apply.":
         "Ontfouting is aan. Herbegin om die verandering toe te pas.",
-    "Debug HUD": "Ontfoutingspaneel",
-    "Debug HUD is not available": "Ontfoutingspaneel is nie beskikbaar nie",
+    "Stats for nerds": "Ontfoutingspaneel",
+    "Stats for nerds is not available": "Ontfoutingspaneel is nie beskikbaar nie",
     Delete: "Verwyder",
     "Delete category": "Verwyder kategorie",
     "Delete channel": "Verwyder kanaal",

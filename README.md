@@ -113,7 +113,7 @@ its implementation and release are separate from this frontend.
 The [STB source review](docs/stb-player-improvements.md) explains the media,
 resource and recovery improvements, their source comparisons and current limits.
 
-## Debug HUD
+## Stats for nerds
 
 The local HUD and server log persistence have separate opt-ins. See
 [diagnostic access, redaction and retention](docs/diagnostic-security.md) before
@@ -129,8 +129,8 @@ When debug is enabled:
 - Press **D** to toggle the on-screen HUD strip (`ottDebugSetHud` / `__ottDebug.toggleHud()`)
   - Skips when focus is on INPUT/TEXTAREA/listEdit
   - Uses `e.key` to avoid MAG/Maple PLAY/PREV=68 conflict
-- Info menu → **Debug HUD** → calls `__ottDebug.toggleHud()`
-- Manage settings → **Debug HUD**:
+- Info menu → **Stats for nerds** → calls `__ottDebug.toggleHud()`
+- Manage settings → **Stats for nerds**:
   - If debug already loaded: toggles HUD visibility
   - Else: sets `ottplay_debug=1` + `ottplay_debug_hud=1` and prompts restart
 - Persistence: HUD state saved to `localStorage.ottplay_debug_hud` ("1"/"0") by `ottDebugSetHud`

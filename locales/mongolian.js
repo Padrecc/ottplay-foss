@@ -343,8 +343,8 @@ var keyStrings = {
     current: "одоогийн",
     "Debug enabled. Restart to apply.":
         "Алдаа засах горим идэвхжлээ. Хэрэгжүүлэхийн тулд дахин эхлүүлнэ үү.",
-    "Debug HUD": "Алдаа засах HUD самбар",
-    "Debug HUD is not available": "Алдаа засах HUD самбар боломжгүй",
+    "Stats for nerds": "Алдаа засах HUD самбар",
+    "Stats for nerds is not available": "Алдаа засах HUD самбар боломжгүй",
     Delete: "Устгах",
     "Delete category": "Ангилал устгах",
     "Delete channel": "Суваг устгах",

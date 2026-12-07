@@ -346,8 +346,8 @@ var keyStrings = {
     current: "núverandi",
     "Debug enabled. Restart to apply.":
         "Villuleit virk. Endurræstu til að nota breytinguna.",
-    "Debug HUD": "Villuleitar-HUD",
-    "Debug HUD is not available": "Villuleitar-HUD er ekki tiltækt",
+    "Stats for nerds": "Villuleitar-HUD",
+    "Stats for nerds is not available": "Villuleitar-HUD er ekki tiltækt",
     Delete: "Eyða",
     "Delete category": "Eyða flokki",
     "Delete channel": "Eyða rás",

@@ -101,8 +101,8 @@
 - לחצו **D** להחלפת נראות רצועת HUD (`ottDebugSetHud` / `__ottDebug.toggleHud()`)
   - מדלג כאשר המיקוד ב־INPUT/TEXTAREA/listEdit
   - משתמש ב־`e.key` למניעת התנגשות עם PLAY/PREV=68 ב־MAG/Maple
-- תפריט מידע ← **Debug HUD** ← מפעיל `__ottDebug.toggleHud()`
-- ניהול הגדרות ← **Debug HUD**:
+- תפריט מידע ← **Stats for nerds** ← מפעיל `__ottDebug.toggleHud()`
+- ניהול הגדרות ← **Stats for nerds**:
   - אם הניפוי כבר נטען: מחליף את נראות HUD
   - אחרת: מגדיר `ottplay_debug=1` + `ottplay_debug_hud=1` ומבקש הפעלה מחדש
 - שמירה: מצב HUD נשמר ב־`localStorage.ottplay_debug_hud` ("1"/"0") באמצעות `ottDebugSetHud`

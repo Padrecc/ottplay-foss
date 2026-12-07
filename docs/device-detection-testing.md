@@ -62,7 +62,7 @@ arrow is pressed; shaking the remote switches back to pointer mode.
 
 If the pointer is missing, first compare the LG Home screen with the player and
 record whether the player was opened by Media Station X or the TV browser.
-Then open **Information → Debug HUD** in the player. This enables diagnostics
+Then open **Information → Stats for nerds** in the player. This enables diagnostics
 for the current page without restarting playback. The LG input line reports
 cursor visibility, document focus and input-event counts. Move the remote and
 click while watching the counts; `unknown` means no cursor-visibility event has

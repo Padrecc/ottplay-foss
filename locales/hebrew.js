@@ -338,8 +338,8 @@ var keyStrings = {
     current: "נוכחי",
     "Debug enabled. Restart to apply.":
         "מצב ניפוי שגיאות הופעל. יש להפעיל מחדש את הנגן כדי להחיל את השינוי.",
-    "Debug HUD": "לוח ניפוי שגיאות",
-    "Debug HUD is not available": "לוח ניפוי השגיאות אינו זמין",
+    "Stats for nerds": "לוח ניפוי שגיאות",
+    "Stats for nerds is not available": "לוח ניפוי השגיאות אינו זמין",
     Delete: "מחק",
     "Delete category": "מחק קטגוריה",
     "Delete channel": "מחק ערוץ",

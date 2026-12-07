@@ -343,8 +343,8 @@ var keyStrings = {
     current: "prúd",
     "Debug enabled. Restart to apply.":
         "Ladenie je zapnuté. Reštartujte na použitie zmeny.",
-    "Debug HUD": "Diagnostický panel",
-    "Debug HUD is not available": "Debug HUD nie je k dispozícii",
+    "Stats for nerds": "Diagnostický panel",
+    "Stats for nerds is not available": "Štatistiky pre expertov nie sú k dispozícii",
     Delete: "Odstrániť",
     "Delete category": "Odstrániť kategóriu",
     "Delete channel": "Odstrániť kanál",

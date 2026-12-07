@@ -347,8 +347,8 @@ var keyStrings = {
     current: "тековен",
     "Debug enabled. Restart to apply.":
         "Дебагирањето е вклучено. Рестартирајте за да се примени промената.",
-    "Debug HUD": "Дијагностички HUD",
-    "Debug HUD is not available": "Дијагностичкиот HUD не е достапен",
+    "Stats for nerds": "Дијагностички HUD",
+    "Stats for nerds is not available": "Дијагностичкиот HUD не е достапен",
     Delete: "Избриши",
     "Delete category": "Избриши категорија",
     "Delete channel": "Избриши канал",

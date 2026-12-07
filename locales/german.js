@@ -361,8 +361,8 @@ var keyStrings = {
     current: "aktuell",
     "Debug enabled. Restart to apply.":
         "Debugging aktiviert. Starten Sie den Player neu, um die Änderung anzuwenden.",
-    "Debug HUD": "Debug-Anzeige",
-    "Debug HUD is not available": "Debug-Anzeige nicht verfügbar",
+    "Stats for nerds": "Debug-Anzeige",
+    "Stats for nerds is not available": "Debug-Anzeige nicht verfügbar",
     Delete: "Löschen",
     "Delete category": "Kategorie löschen",
     "Delete channel": "Sender löschen",

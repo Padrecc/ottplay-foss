@@ -344,8 +344,8 @@ var keyStrings = {
     current: "موجودہ",
     "Debug enabled. Restart to apply.":
         "ڈیبگ فعال ہے۔ تبدیلی لاگو کرنے کے لیے پلیئر دوبارہ شروع کریں۔",
-    "Debug HUD": "ڈیبگ HUD",
-    "Debug HUD is not available": "ڈیبگ HUD دستیاب نہیں ہے۔",
+    "Stats for nerds": "ڈیبگ HUD",
+    "Stats for nerds is not available": "ڈیبگ HUD دستیاب نہیں ہے۔",
     Delete: "حذف کریں۔",
     "Delete category": "زمرہ حذف کریں۔",
     "Delete channel": "چینل حذف کریں۔",

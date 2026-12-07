@@ -353,8 +353,8 @@ var keyStrings = {
     current: "nykyinen",
     "Debug enabled. Restart to apply.":
         "Virheenkorjaus käytössä. Ota muutos käyttöön käynnistämällä uudelleen.",
-    "Debug HUD": "Virheenkorjausnäkymä",
-    "Debug HUD is not available": "Virheenkorjausnäkymä ei ole käytettävissä",
+    "Stats for nerds": "Virheenkorjausnäkymä",
+    "Stats for nerds is not available": "Virheenkorjausnäkymä ei ole käytettävissä",
     Delete: "Poista",
     "Delete category": "Poista kategoria",
     "Delete channel": "Poista kanava",

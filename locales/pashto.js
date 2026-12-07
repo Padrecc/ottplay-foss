@@ -337,8 +337,8 @@ var keyStrings = {
     current: "اوسنی",
     "Debug enabled. Restart to apply.":
         "ډیبګ کول فعال شوي. د بدلون پلي کولو لپاره میډیا پلیر بیا پیل کړئ.",
-    "Debug HUD": "ډیبګ HUD",
-    "Debug HUD is not available": "د ډیبګ HUD شتون نه لري",
+    "Stats for nerds": "ډیبګ HUD",
+    "Stats for nerds is not available": "د ډیبګ HUD شتون نه لري",
     Delete: "ړنګ کړئ",
     "Delete category": "کټګورۍ حذف کړئ",
     "Delete channel": "چینل ړنګ کړئ",

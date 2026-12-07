@@ -331,8 +331,8 @@ var keyStrings = {
     current: "ਮੌਜੂਦਾ",
     "Debug enabled. Restart to apply.":
         "ਡੀਬੱਗ ਚਾਲੂ ਹੈ। ਲਾਗੂ ਕਰਨ ਲਈ ਪਲੇਅਰ ਮੁੜ ਚਾਲੂ ਕਰੋ।",
-    "Debug HUD": "ਡੀਬੱਗ HUD",
-    "Debug HUD is not available": "ਡੀਬੱਗ HUD ਉਪਲਬਧ ਨਹੀਂ ਹੈ",
+    "Stats for nerds": "ਡੀਬੱਗ HUD",
+    "Stats for nerds is not available": "ਡੀਬੱਗ HUD ਉਪਲਬਧ ਨਹੀਂ ਹੈ",
     Delete: "ਮਿਟਾਓ",
     "Delete category": "ਸ਼੍ਰੇਣੀ ਮਿਟਾਓ",
     "Delete channel": "ਚੈਨਲ ਮਿਟਾਓ",

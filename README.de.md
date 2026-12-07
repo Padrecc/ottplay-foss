@@ -99,8 +99,8 @@ Bei aktiviertem Debugmodus:
 - **D** schaltet die HUD-Leiste um (`ottDebugSetHud` / `__ottDebug.toggleHud()`).
   - Wird bei Fokus in INPUT/TEXTAREA/listEdit übersprungen.
   - Verwendet `e.key`, um den Konflikt mit MAG/Maple PLAY/PREV=68 zu vermeiden.
-- Info-Menü → **Debug HUD** → ruft `__ottDebug.toggleHud()` auf.
-- Einstellungen verwalten → **Debug HUD**:
+- Info-Menü → **Stats for nerds** → ruft `__ottDebug.toggleHud()` auf.
+- Einstellungen verwalten → **Stats for nerds**:
   - Debug bereits geladen: schaltet die HUD-Sichtbarkeit um.
   - Sonst: setzt `ottplay_debug=1` + `ottplay_debug_hud=1` und fordert einen Neustart an.
 - Speicherung: `ottDebugSetHud` speichert den HUD-Zustand in `localStorage.ottplay_debug_hud` ("1"/"0").

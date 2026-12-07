@@ -342,8 +342,8 @@ var keyStrings = {
     current: "trenutno",
     "Debug enabled. Restart to apply.":
         "Razhroščevanje je omogočeno. Za uveljavitev znova zaženite.",
-    "Debug HUD": "Prikaz za razhroščevanje",
-    "Debug HUD is not available": "Prikaz za razhroščevanje ni na voljo",
+    "Stats for nerds": "Prikaz za razhroščevanje",
+    "Stats for nerds is not available": "Prikaz za razhroščevanje ni na voljo",
     Delete: "Izbriši",
     "Delete category": "Izbriši kategorijo",
     "Delete channel": "Izbriši kanal",

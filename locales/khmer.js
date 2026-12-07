@@ -342,8 +342,8 @@ var keyStrings = {
     current: "បច្ចុប្បន្ន",
     "Debug enabled. Restart to apply.":
         "បានបើកដំណើរការបំបាត់កំហុស។ ចាប់ផ្តើមឡើងវិញដើម្បីអនុវត្ត។",
-    "Debug HUD": "បំបាត់កំហុស HUD",
-    "Debug HUD is not available": "HUD សម្រាប់ពិនិត្យកំហុសមិនអាចប្រើបានទេ",
+    "Stats for nerds": "បំបាត់កំហុស HUD",
+    "Stats for nerds is not available": "HUD សម្រាប់ពិនិត្យកំហុសមិនអាចប្រើបានទេ",
     Delete: "លុប",
     "Delete category": "លុបប្រភេទ",
     "Delete channel": "លុបឆានែល",

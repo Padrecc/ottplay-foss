@@ -359,8 +359,8 @@ var keyStrings = {
     current: "jelenlegi",
     "Debug enabled. Restart to apply.":
         "A hibakeresés bekapcsolva. Az alkalmazáshoz indítsa újra a lejátszót.",
-    "Debug HUD": "Hibakeresési panel",
-    "Debug HUD is not available": "A hibakeresési panel nem érhető el",
+    "Stats for nerds": "Hibakeresési panel",
+    "Stats for nerds is not available": "A hibakeresési panel nem érhető el",
     Delete: "Törlés",
     "Delete category": "Kategória törlése",
     "Delete channel": "Csatorna törlése",

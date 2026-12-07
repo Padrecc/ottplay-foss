@@ -329,8 +329,8 @@ var keyStrings = {
     current: "కరెంట్",
     "Debug enabled. Restart to apply.":
         "డీబగ్ ప్రారంభించబడింది. మార్పును వర్తింపజేయడానికి ప్లేయర్‌ను పునఃప్రారంభించండి.",
-    "Debug HUD": "డీబగ్ HUD",
-    "Debug HUD is not available": "డీబగ్ HUD అందుబాటులో లేదు",
+    "Stats for nerds": "డీబగ్ HUD",
+    "Stats for nerds is not available": "డీబగ్ HUD అందుబాటులో లేదు",
     Delete: "తొలగించు",
     "Delete category": "వర్గాన్ని తొలగించండి",
     "Delete channel": "ఛానెల్‌ని తొలగించండి",

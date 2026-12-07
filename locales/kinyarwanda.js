@@ -361,8 +361,8 @@ var keyStrings = {
     current: "iki gihe",
     "Debug enabled. Restart to apply.":
         "Gukemura amakosa byafunguwe. Ongera utangize kugira ngo bikore.",
-    "Debug HUD": "Amakuru yo gukemura amakosa kuri ekara",
-    "Debug HUD is not available":
+    "Stats for nerds": "Amakuru yo gukemura amakosa kuri ekara",
+    "Stats for nerds is not available":
         "Amakuru yo gukemura amakosa kuri ekara ntaboneka",
     Delete: "Siba",
     "Delete category": "Siba icyiciro",

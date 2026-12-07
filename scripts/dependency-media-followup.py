@@ -764,6 +764,10 @@ def run_identity(api, event):
     )
     workflow = api.repo("/actions/workflows/" + str(positive(run["workflow_id"])))
     require(workflow["path"] == WORKFLOW and workflow["state"] == "active", "Generator workflow identity mismatch")
+    if not run["pull_requests"]:
+        # A merged or rebased-away branch leaves no open PR on the completed run.
+        # There is nothing to publish, so this is a no-op, not a corruption.
+        raise StaleContext("Generator run no longer has an open pull request")
     require(len(run["pull_requests"]) == 1, "Ambiguous generator PR")
     return run
 

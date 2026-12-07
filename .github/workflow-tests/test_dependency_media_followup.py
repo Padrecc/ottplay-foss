@@ -864,6 +864,22 @@ class DependencyMediaFollowupTests(unittest.TestCase):
             m.publisher_context(api, api.event)
         self.assertEqual(api.posts, [])
 
+    def test_completed_run_without_an_open_pull_request_is_a_noop_not_a_failure(self):
+        api = FakeApi()
+        api.qualify()
+        for state in ([], [{"number": 10}, {"number": 11}]):
+            with self.subTest(pull_requests=state):
+                api.run["pull_requests"] = state
+                if not state:
+                    # A merged PR's completed run reports no pull request at all;
+                    # publication has nothing to target and must stay silent.
+                    with self.assertRaises(m.StaleContext):
+                        m.publisher_context(api, api.event)
+                else:
+                    with self.assertRaises(ValueError):
+                        m.publisher_context(api, api.event)
+        self.assertEqual(api.posts, [])
+
     def test_duplicate_current_media_artifacts_fail_closed(self):
         api = FakeApi()
         api.qualify()

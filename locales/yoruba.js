@@ -336,6 +336,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "A ti mú àtúnṣe ìṣòro ṣiṣẹ́. Tún bẹ̀rẹ̀ láti lò ó.",
     "Stats for nerds": "HUD àtúnṣe ìṣòro",
+    "Toggle on-screen playback stats": "Tan/pa HUD àtúnṣe ìṣòro lórí ibojú",
     "Stats for nerds is not available": "HUD àtúnṣe ìṣòro kò sí lárọ̀ọ́wọ́tó",
     Delete: "Pa rẹ́",
     "Delete category": "Pa ẹ̀ka rẹ́",

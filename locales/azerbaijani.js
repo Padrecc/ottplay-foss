@@ -354,6 +354,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Sazlama aktivdir. Tətbiq etmək üçün pleyeri yenidən başladın.",
     "Stats for nerds": "Sazlama paneli",
+    "Toggle on-screen playback stats":
+        "Ekran sazlama panelini göstər və ya gizlət",
     "Stats for nerds is not available": "Sazlama paneli əlçatan deyil",
     Delete: "Sil",
     "Delete category": "Kateqoriyanı sil",

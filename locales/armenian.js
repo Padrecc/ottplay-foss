@@ -351,6 +351,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Վրիպազերծումը միացված է։ Կիրառելու համար վերագործարկեք նվագարկիչը։",
     "Stats for nerds": "Վրիպազերծման վահանակ",
+    "Toggle on-screen playback stats":
+        "Ցուցադրել / թաքցնել վրիպազերծման վահանակը",
     "Stats for nerds is not available": "Վրիպազերծման վահանակը հասանելի չէ",
     Delete: "Ջնջել",
     "Delete category": "Ջնջել կատեգորիան",

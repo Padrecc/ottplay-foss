@@ -333,6 +333,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "डिबग सक्षम गरियो। लागू गर्न पुन: सुरु गर्नुहोस्।",
     "Stats for nerds": "डिबग HUD",
+    "Toggle on-screen playback stats": "अन-स्क्रिन डिबग HUD टगल गर्नुहोस्",
     "Stats for nerds is not available": "डिबग HUD उपलब्ध छैन",
     Delete: "मेट्नुहोस्",
     "Delete category": "कोटी मेट्नुहोस्",

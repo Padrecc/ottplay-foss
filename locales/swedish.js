@@ -340,7 +340,9 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Felsökning aktiverad. Starta om spelaren för att tillämpa ändringen.",
     "Stats for nerds": "Felsökningspanel",
-    "Stats for nerds is not available": "Felsökningspanelen är inte tillgänglig",
+    "Toggle on-screen playback stats": "Visa eller dölj felsökningspanelen",
+    "Stats for nerds is not available":
+        "Felsökningspanelen är inte tillgänglig",
     Delete: "Ta bort",
     "Delete category": "Ta bort kategori",
     "Delete channel": "Ta bort kanal",

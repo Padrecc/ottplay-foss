@@ -353,6 +353,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Жөндеу режимі қосылды. Өзгерісті қолдану үшін ойнатқышты қайта іске қосыңыз.",
     "Stats for nerds": "Жөндеу тақтасы",
+    "Toggle on-screen playback stats":
+        "Экрандағы жөндеу тақтасын көрсету немесе жасыру",
     "Stats for nerds is not available": "Жөндеу тақтасы қолжетімсіз",
     Delete: "Жою",
     "Delete category": "Санатты жою",

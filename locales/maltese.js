@@ -348,7 +348,10 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Id-debugging ġie attivat. Erġa’ ibda biex tapplika l-bidla.",
     "Stats for nerds": "Wirja tad-debugging fuq l-iskrin",
-    "Stats for nerds is not available": "Il-wirja tad-debugging mhix disponibbli",
+    "Toggle on-screen playback stats":
+        "Ixgħel / itfi l-wirja tad-debugging fuq l-iskrin",
+    "Stats for nerds is not available":
+        "Il-wirja tad-debugging mhix disponibbli",
     Delete: "Ħassar",
     "Delete category": "Ħassar il-kategorija",
     "Delete channel": "Ħassar il-kanal",

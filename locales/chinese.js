@@ -333,6 +333,7 @@ var keyStrings = {
     current: "电流",
     "Debug enabled. Restart to apply.": "调试已启用。重新启动即可应用。",
     "Stats for nerds": "调试HUD",
+    "Toggle on-screen playback stats": "切换屏幕调试HUD",
     "Stats for nerds is not available": "调试HUD 不可用",
     Delete: "删除",
     "Delete category": "删除类别",

@@ -342,7 +342,10 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Feilsøking er aktivert. Start på nytt for å ta endringen i bruk.",
     "Stats for nerds": "Feilsøkingsvisning",
-    "Stats for nerds is not available": "Feilsøkingsvisningen er ikke tilgjengelig",
+    "Toggle on-screen playback stats":
+        "Slå av eller på feilsøkings-HUD på skjermen",
+    "Stats for nerds is not available":
+        "Feilsøkingsvisningen er ikke tilgjengelig",
     Delete: "Slett",
     "Delete category": "Slett kategori",
     "Delete channel": "Slett kanal",

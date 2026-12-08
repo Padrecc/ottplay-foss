@@ -350,6 +350,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Depanarea este activată. Reporniți playerul pentru a aplica modificarea.",
     "Stats for nerds": "Panou de depanare",
+    "Toggle on-screen playback stats": "Afișează / ascunde panoul de depanare",
     "Stats for nerds is not available": "Panoul de depanare nu este disponibil",
     Delete: "Șterge",
     "Delete category": "Șterge categoria",

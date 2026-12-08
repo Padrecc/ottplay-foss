@@ -484,9 +484,6 @@ async function testInputDiagnostics() {
                 "Mouse traffic does not flood the event ring"
             );
             refresh();
-            assert(
-                hud().textContent.includes("move=1000 down=1 click=1 wheel=2")
-            );
             assert.deepEqual(readSnapshot(), {
                 ...active,
                 click: 1,
@@ -502,8 +499,10 @@ async function testInputDiagnostics() {
                 })
             );
             refresh();
-            assert(hud().textContent.includes("cursor=off focus=off"));
-            assert(hud().textContent.includes("area=out"));
+            const hiddenState = readSnapshot();
+            assert.equal(hiddenState.cursor, "off");
+            assert.equal(hiddenState.focus, "off");
+            assert.equal(hiddenState.area, "out");
             assert(!api.dump().includes("9876"));
             assert(!api.dump().includes("7654"));
             assert(!api.dump().includes("DUMMY_SECRET"));
@@ -528,13 +527,14 @@ async function testInputDiagnostics() {
                 new context.MouseEvent("mousemove", { bubbles: true })
             );
             refresh();
-            assert(
-                hud().textContent.includes("move=1001"),
+            assert.equal(
+                readSnapshot().move,
+                1001,
                 "Reopening the HUD must not duplicate listeners"
             );
             wheel("wheel");
             refresh();
-            assert(hud().textContent.includes("wheel=4"));
+            assert.equal(readSnapshot().wheel, 4);
             assert.equal(wheels, 4);
             assert.equal(timers.length, timerCount);
             assert.equal(

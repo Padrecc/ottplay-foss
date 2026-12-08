@@ -357,6 +357,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Отстраняването на грешки е включено. Рестартирайте плеъра, за да приложите промените.",
     "Stats for nerds": "Панел за диагностика",
+    "Toggle on-screen playback stats":
+        "Показване или скриване на диагностичния панел",
     "Stats for nerds is not available": "Панелът за диагностика не е достъпен",
     Delete: "Изтриване",
     "Delete category": "Изтриване на категорията",

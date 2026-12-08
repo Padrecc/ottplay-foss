@@ -352,6 +352,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Silumine on lubatud. Muudatuse rakendamiseks taaskäivita.",
     "Stats for nerds": "Silumiskuva",
+    "Toggle on-screen playback stats":
+        "Ekraanil kuvatava silumise HUD sisse- ja väljalülitamine",
     "Stats for nerds is not available": "Silumiskuva pole saadaval",
     Delete: "Kustuta",
     "Delete category": "Kustuta kategooria",

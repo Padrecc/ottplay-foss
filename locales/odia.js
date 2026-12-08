@@ -326,6 +326,7 @@ var keyStrings = {
     current: "ବର୍ତ୍ତମାନ",
     "Debug enabled. Restart to apply.": "ଡିବଗ୍ ସକ୍ରିୟ ହେଲା। ପ୍ରୟୋଗ ପାଇଁ ପୁନଃଆରମ୍ଭ କରନ୍ତୁ।",
     "Stats for nerds": "ଡିବଗ୍ HUD",
+    "Toggle on-screen playback stats": "ପରଦାର ଡିବଗ୍ HUD ଚାଲୁ / ବନ୍ଦ କରନ୍ତୁ",
     "Stats for nerds is not available": "ଡିବଗ୍ HUD ଉପଲବ୍ଧ ନାହିଁ",
     Delete: "ବିଲୋପ କରନ୍ତୁ",
     "Delete category": "ବର୍ଗ ବିଲୋପ କରନ୍ତୁ",

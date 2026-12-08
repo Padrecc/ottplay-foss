@@ -359,6 +359,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Rregullimi i gabimeve është aktivizuar. Rinisni për të aplikuar.",
     "Stats for nerds": "Paneli HUD i diagnostikimit",
+    "Toggle on-screen playback stats":
+        "Shfaq/fshih panelin HUD të diagnostikimit",
     "Stats for nerds is not available":
         "Paneli HUD i diagnostikimit nuk është i disponueshëm",
     Delete: "Fshij",

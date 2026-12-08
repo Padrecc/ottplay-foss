@@ -351,6 +351,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Адладка ўключана. Перазапусціце плэер, каб прымяніць змены.",
     "Stats for nerds": "Панэль адладкі",
+    "Toggle on-screen playback stats": "Паказаць або схаваць панэль адладкі",
     "Stats for nerds is not available": "Панэль адладкі недаступная",
     Delete: "Выдаліць",
     "Delete category": "Выдаліць катэгорыю",

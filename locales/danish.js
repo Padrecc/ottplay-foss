@@ -356,7 +356,9 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Fejlfinding er aktiveret. Genstart for at anvende ændringen.",
     "Stats for nerds": "Fejlfindingsvisning",
-    "Stats for nerds is not available": "Fejlfindingsvisningen er ikke tilgængelig",
+    "Toggle on-screen playback stats": "Skift fejlretnings-HUD på skærmen",
+    "Stats for nerds is not available":
+        "Fejlfindingsvisningen er ikke tilgængelig",
     Delete: "Slet",
     "Delete category": "Slet kategori",
     "Delete channel": "Slet kanal",

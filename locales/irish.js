@@ -361,6 +361,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Dífhabhtú cumasaithe. Atosaigh chun an t-athrú a chur i bhfeidhm.",
     "Stats for nerds": "HUD dífhabhtaithe",
+    "Toggle on-screen playback stats":
+        "Scoránaigh taispeáint dífhabhtaithe ar an scáileán",
     "Stats for nerds is not available": "Níl an HUD dífhabhtaithe ar fáil",
     Delete: "Scrios",
     "Delete category": "Scrios catagóir",

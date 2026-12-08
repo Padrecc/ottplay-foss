@@ -347,7 +347,10 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Cillad-baarista waa la shiday. Dib u bilow si aad u adeegsato.",
     "Stats for nerds": "Shaashadda cillad-baarista",
-    "Stats for nerds is not available": "Shaashadda cillad-baarista lama heli karo",
+    "Toggle on-screen playback stats":
+        "Daar/dami xogta baaritaanka cilladaha ee shaashadda",
+    "Stats for nerds is not available":
+        "Shaashadda cillad-baarista lama heli karo",
     Delete: "Tirtir",
     "Delete category": "Tirtir qaybta",
     "Delete channel": "Tirtir kanaalka",

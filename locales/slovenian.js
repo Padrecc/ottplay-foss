@@ -343,6 +343,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Razhroščevanje je omogočeno. Za uveljavitev znova zaženite.",
     "Stats for nerds": "Prikaz za razhroščevanje",
+    "Toggle on-screen playback stats":
+        "Preklop HUD za odpravljanje napak na zaslonu",
     "Stats for nerds is not available": "Prikaz za razhroščevanje ni na voljo",
     Delete: "Izbriši",
     "Delete category": "Izbriši kategorijo",

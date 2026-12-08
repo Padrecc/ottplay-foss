@@ -352,6 +352,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "გამართვა ჩართულია. ცვლილების გამოსაყენებლად თავიდან გაუშვით პლეერი.",
     "Stats for nerds": "გამართვის HUD",
+    "Toggle on-screen playback stats": "ეკრანზე გამართვის HUD-ის გადართვა",
     "Stats for nerds is not available": "გამართვის HUD მიუწვდომელია",
     Delete: "წაშლა",
     "Delete category": "კატეგორიის წაშლა",

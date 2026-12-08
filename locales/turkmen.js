@@ -341,7 +341,10 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Näsazlyk düzedişi işledildi. Üýtgeşmeleri ulanmak üçin täzeden işlediň.",
     "Stats for nerds": "Näsazlyk düzediş HUD paneli",
-    "Stats for nerds is not available": "Näsazlyk düzediş HUD paneli elýeterli däl",
+    "Toggle on-screen playback stats":
+        "Ekrandaky näsazlyk düzediş HUD panelini işlet / öçür",
+    "Stats for nerds is not available":
+        "Näsazlyk düzediş HUD paneli elýeterli däl",
     Delete: "Poz",
     "Delete category": "Kategoriýany poz",
     "Delete channel": "Kanaly poz",

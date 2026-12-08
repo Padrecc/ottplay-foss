@@ -348,6 +348,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Ladění je zapnuto. Změny použijete restartováním přehrávače.",
     "Stats for nerds": "Diagnostický panel",
+    "Toggle on-screen playback stats": "Zobrazit nebo skrýt diagnostický panel",
     "Stats for nerds is not available": "Diagnostický panel není dostupný",
     Delete: "Smazat",
     "Delete category": "Smazat kategorii",

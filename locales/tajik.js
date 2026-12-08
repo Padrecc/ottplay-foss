@@ -347,6 +347,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Ислоҳи хатоҳо фаъол аст. Барои татбиқи тағйир плеерро аз нав оғоз кунед.",
     "Stats for nerds": "HUD-и ислоҳи хатоҳо",
+    "Toggle on-screen playback stats":
+        "HUD-и ислоҳи хатоҳои экранро фаъол/хомӯш кунед",
     "Stats for nerds is not available": "HUD-и ислоҳи хатоҳо дастрас нест",
     Delete: "Нест кунед",
     "Delete category": "Гурӯҳро нест кунед",

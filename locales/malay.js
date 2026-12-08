@@ -342,6 +342,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Penyahpepijatan diaktifkan. Mulakan semula pemain untuk menggunakannya.",
     "Stats for nerds": "Panel nyahpepijat",
+    "Toggle on-screen playback stats":
+        "Hidupkan atau matikan panel nyahpepijat pada skrin",
     "Stats for nerds is not available": "Panel nyahpepijat tidak tersedia",
     Delete: "Padam",
     "Delete category": "Padam kategori",

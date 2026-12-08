@@ -348,6 +348,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Debugowanie włączone. Uruchom ponownie odtwarzacz, aby zastosować zmianę.",
     "Stats for nerds": "Panel diagnostyczny",
+    "Toggle on-screen playback stats": "Pokaż lub ukryj panel diagnostyczny",
     "Stats for nerds is not available": "Panel diagnostyczny jest niedostępny",
     Delete: "Usuń",
     "Delete category": "Usuń kategorię",

@@ -355,6 +355,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "An kunna gano kurakurai. Sake kunnawa don amfani da canjin.",
     "Stats for nerds": "Allon gano kurakurai",
+    "Toggle on-screen playback stats": "Kunna ko kashe allon gano kurakurai",
     "Stats for nerds is not available": "Allon gano kurakurai ba ya samuwa",
     Delete: "Goge",
     "Delete category": "Goge rukuni",

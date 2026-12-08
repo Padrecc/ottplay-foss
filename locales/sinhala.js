@@ -333,6 +333,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "නිදොස්කරණය සක්‍රීය කර ඇත. අයදුම් කිරීමට නැවත ආරම්භ කරන්න.",
     "Stats for nerds": "නිදොස්කරණය HUD",
+    "Toggle on-screen playback stats": "තිරයේ නිදොස්කරණය HUD ටොගල් කරන්න",
     "Stats for nerds is not available": "දෝෂ සෙවීමේ HUD ලබා ගත නොහැක",
     Delete: "මකන්න",
     "Delete category": "කාණ්ඩය මකන්න",

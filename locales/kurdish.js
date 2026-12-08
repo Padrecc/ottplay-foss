@@ -345,7 +345,10 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Çewtiyandîtin çalak e. Ji bo sepandina guherandinê ji nû ve bidin destpêkirin.",
     "Stats for nerds": "Panela HUD ya çewtiyandîtinê",
-    "Stats for nerds is not available": "Panela HUD ya çewtiyandîtinê ne berdest e",
+    "Toggle on-screen playback stats":
+        "Panela HUD ya çewtiyandîtinê li ser ekranê veke/bigire",
+    "Stats for nerds is not available":
+        "Panela HUD ya çewtiyandîtinê ne berdest e",
     Delete: "Jê bibe",
     "Delete category": "Kategoriyê jê bibe",
     "Delete channel": "Kanalê jê bibe",

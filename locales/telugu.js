@@ -330,6 +330,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "డీబగ్ ప్రారంభించబడింది. మార్పును వర్తింపజేయడానికి ప్లేయర్‌ను పునఃప్రారంభించండి.",
     "Stats for nerds": "డీబగ్ HUD",
+    "Toggle on-screen playback stats": "ఆన్-స్క్రీన్ డీబగ్ HUDని టోగుల్ చేయండి",
     "Stats for nerds is not available": "డీబగ్ HUD అందుబాటులో లేదు",
     Delete: "తొలగించు",
     "Delete category": "వర్గాన్ని తొలగించండి",

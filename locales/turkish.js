@@ -345,6 +345,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Hata ayıklama etkinleştirildi. Uygulamak için oynatıcıyı yeniden başlatın.",
     "Stats for nerds": "Hata ayıklama paneli",
+    "Toggle on-screen playback stats": "Hata ayıklama panelini göster / gizle",
     "Stats for nerds is not available": "Hata ayıklama paneli kullanılamıyor",
     Delete: "Sil",
     "Delete category": "Kategoriyi sil",

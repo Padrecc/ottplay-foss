@@ -347,6 +347,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Depuração ativada. Reinicie o leitor para aplicar a alteração.",
     "Stats for nerds": "Painel de depuração",
+    "Toggle on-screen playback stats":
+        "Ativar ou desativar o painel de depuração",
     "Stats for nerds is not available": "Painel de depuração indisponível",
     Delete: "Eliminar",
     "Delete category": "Eliminar categoria",

@@ -355,6 +355,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Debug diaktifkan. Mulai ulang pemutar untuk menerapkannya.",
     "Stats for nerds": "Panel debug",
+    "Toggle on-screen playback stats":
+        "Aktifkan atau nonaktifkan panel debug di layar",
     "Stats for nerds is not available": "Panel debug tidak tersedia",
     Delete: "Hapus",
     "Delete category": "Hapus kategori",

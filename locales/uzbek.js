@@ -346,7 +346,10 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Nosozliklarni tuzatish yoqildi. Qoʻllash uchun pleyerni qayta ishga tushiring.",
     "Stats for nerds": "Nosozliklarni aniqlash paneli",
-    "Stats for nerds is not available": "Nosozliklarni aniqlash paneli mavjud emas",
+    "Toggle on-screen playback stats":
+        "Nosozliklarni aniqlash panelini koʻrsatish / yashirish",
+    "Stats for nerds is not available":
+        "Nosozliklarni aniqlash paneli mavjud emas",
     Delete: "Oʻchirish",
     "Delete category": "Turkumni oʻchirish",
     "Delete channel": "Kanalni o'chirish",

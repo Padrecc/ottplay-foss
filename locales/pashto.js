@@ -338,6 +338,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "ډیبګ کول فعال شوي. د بدلون پلي کولو لپاره میډیا پلیر بیا پیل کړئ.",
     "Stats for nerds": "ډیبګ HUD",
+    "Toggle on-screen playback stats": "د پردې د ډیبګ HUD چالان یا بند کړئ",
     "Stats for nerds is not available": "د ډیبګ HUD شتون نه لري",
     Delete: "ړنګ کړئ",
     "Delete category": "کټګورۍ حذف کړئ",

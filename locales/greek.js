@@ -364,6 +364,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Ο εντοπισμός σφαλμάτων ενεργοποιήθηκε. Επανεκκινήστε τη συσκευή αναπαραγωγής για εφαρμογή.",
     "Stats for nerds": "Πίνακας αποσφαλμάτωσης",
+    "Toggle on-screen playback stats":
+        "Εμφάνιση / απόκρυψη πίνακα αποσφαλμάτωσης",
     "Stats for nerds is not available":
         "Ο πίνακας αποσφαλμάτωσης δεν είναι διαθέσιμος",
     Delete: "Διαγραφή",

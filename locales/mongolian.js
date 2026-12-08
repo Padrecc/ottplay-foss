@@ -344,6 +344,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Алдаа засах горим идэвхжлээ. Хэрэгжүүлэхийн тулд дахин эхлүүлнэ үү.",
     "Stats for nerds": "Алдаа засах HUD самбар",
+    "Toggle on-screen playback stats":
+        "Дэлгэцийн алдаа засах HUD самбарыг асаах / унтраах",
     "Stats for nerds is not available": "Алдаа засах HUD самбар боломжгүй",
     Delete: "Устгах",
     "Delete category": "Ангилал устгах",

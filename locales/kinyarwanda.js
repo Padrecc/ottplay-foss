@@ -362,6 +362,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Gukemura amakosa byafunguwe. Ongera utangize kugira ngo bikore.",
     "Stats for nerds": "Amakuru yo gukemura amakosa kuri ekara",
+    "Toggle on-screen playback stats":
+        "Fungura/zima amakuru yo gukemura amakosa kuri ekara",
     "Stats for nerds is not available":
         "Amakuru yo gukemura amakosa kuri ekara ntaboneka",
     Delete: "Siba",

@@ -350,6 +350,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Agbanyere nchọpụta njehie. Malitegharịa ka mgbanwe rụọ ọrụ.",
     "Stats for nerds": "Ngosipụta nchọpụta njehie",
+    "Toggle on-screen playback stats":
+        "Gbanye ma ọ bụ gbanyụọ ngosi nchọpụta njehie n'ihuenyo",
     "Stats for nerds is not available": "Ngosipụta nchọpụta njehie adịghị",
     Delete: "Hichapụ",
     "Delete category": "Hichapụ otu",

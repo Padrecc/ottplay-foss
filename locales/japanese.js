@@ -354,6 +354,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "デバッグが有効になりました。適用するには再起動してください。",
     "Stats for nerds": "デバッグHUD",
+    "Toggle on-screen playback stats": "オンスクリーンデバッグHUDの切り替え",
     "Stats for nerds is not available": "デバッグHUDは使用できません",
     Delete: "削除",
     "Delete category": "カテゴリ削除",

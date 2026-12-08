@@ -361,6 +361,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Debug attivato. Riavvia il lettore per applicare la modifica.",
     "Stats for nerds": "Pannello di debug",
+    "Toggle on-screen playback stats":
+        "Attiva o disattiva il pannello di debug",
     "Stats for nerds is not available": "Pannello di debug non disponibile",
     Delete: "Elimina",
     "Delete category": "Elimina categoria",

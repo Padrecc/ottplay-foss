@@ -348,6 +348,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Дебагирањето е вклучено. Рестартирајте за да се примени промената.",
     "Stats for nerds": "Дијагностички HUD",
+    "Toggle on-screen playback stats":
+        "Прикажи/скриј дијагностички HUD на екранот",
     "Stats for nerds is not available": "Дијагностичкиот HUD не е достапен",
     Delete: "Избриши",
     "Delete category": "Избриши категорија",

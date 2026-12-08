@@ -364,7 +364,10 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Depuració activada. Reinicia per aplicar el canvi.",
     "Stats for nerds": "HUD de depuració",
-    "Stats for nerds is not available": "El HUD de depuració no està disponible",
+    "Toggle on-screen playback stats":
+        "Mostra/amaga el HUD de depuració en pantalla",
+    "Stats for nerds is not available":
+        "El HUD de depuració no està disponible",
     Delete: "Suprimeix",
     "Delete category": "Suprimeix la categoria",
     "Delete channel": "Suprimeix el canal",

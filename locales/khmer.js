@@ -343,6 +343,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "បានបើកដំណើរការបំបាត់កំហុស។ ចាប់ផ្តើមឡើងវិញដើម្បីអនុវត្ត។",
     "Stats for nerds": "បំបាត់កំហុស HUD",
+    "Toggle on-screen playback stats": "បិទបើក HUD បំបាត់កំហុសនៅលើអេក្រង់",
     "Stats for nerds is not available": "HUD សម្រាប់ពិនិត្យកំហុសមិនអាចប្រើបានទេ",
     Delete: "លុប",
     "Delete category": "លុបប្រភេទ",

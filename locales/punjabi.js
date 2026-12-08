@@ -332,6 +332,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "ਡੀਬੱਗ ਚਾਲੂ ਹੈ। ਲਾਗੂ ਕਰਨ ਲਈ ਪਲੇਅਰ ਮੁੜ ਚਾਲੂ ਕਰੋ।",
     "Stats for nerds": "ਡੀਬੱਗ HUD",
+    "Toggle on-screen playback stats": "ਆਨ-ਸਕ੍ਰੀਨ ਡੀਬੱਗ HUD ਨੂੰ ਟੌਗਲ ਕਰੋ",
     "Stats for nerds is not available": "ਡੀਬੱਗ HUD ਉਪਲਬਧ ਨਹੀਂ ਹੈ",
     Delete: "ਮਿਟਾਓ",
     "Delete category": "ਸ਼੍ਰੇਣੀ ਮਿਟਾਓ",

@@ -336,6 +336,7 @@ var keyStrings = {
     current: "አሁን ያለው",
     "Debug enabled. Restart to apply.": "ማረም ነቅቷል። ለመተግበር እንደገና ያስጀምሩ።",
     "Stats for nerds": "የማረሚያ ማሳያ",
+    "Toggle on-screen playback stats": "በማያ ገጹ ላይ የማረሚያ ማሳያን አብራ / አጥፋ",
     "Stats for nerds is not available": "የማረሚያ ማሳያ አይገኝም",
     Delete: "ሰርዝ",
     "Delete category": "ምድብ ሰርዝ",

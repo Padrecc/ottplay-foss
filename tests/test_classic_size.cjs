@@ -5,6 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const ts = require("typescript");
 let {
+    STATS_FOR_NERDS_ENTRY_ALLOWANCE,
     VIDEO_FIT_LIFECYCLE_ENTRY_ALLOWANCE,
     PLAYBACK_NOTIFICATION_APPEARANCE_ALLOWANCE,
     SEEK_PREVIEW_ENTRY_ALLOWANCE,
@@ -122,6 +123,7 @@ function projectCapsWithoutAllowances(names, preserveDropPreferences = false) {
             "DESKTOP_DROP_RECOVERY_ALLOWANCE",
             ...names,
         ];
+    names = [...new Set(names)];
     assert.equal(new Set(names).size, names.length);
     const filename = require.resolve("../scripts/classic-size.cjs");
     let source = fs.readFileSync(filename, "utf8");
@@ -148,6 +150,7 @@ function projectCapsWithoutAllowances(names, preserveDropPreferences = false) {
         const neutral = [
             "INTERFACE_FONT_CSP_ASSET_CORRECTION",
             "PLAYBACK_NOTIFICATION_APPEARANCE_ALLOWANCE",
+            "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
         ].includes(name)
             ? "Object.freeze({bytes:0,gzipBytes:0})"
             : name === "CLIENT_INTERFACE_COLORS_ALLOWANCE"
@@ -201,6 +204,8 @@ function capsWithoutAllowances(names) {
         "ENTRY_IDENTITY_HEADROOM",
         // Recorded receipts predate the embed allowance; it has its own receipt.
         "EMBED_INSTANCE_ENTRY_ALLOWANCE",
+        // Recorded receipts predate the Stats for nerds replacement.
+        "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
         ...names,
     ]);
 }
@@ -318,14 +323,16 @@ function capsWithoutAllowances(names) {
 }
 {
     const evidence = require("../docs/evidence/video-fit-lifecycle-size-20261111.json");
-    const actual = projectCapsWithoutAllowances([
+    const names = [
         "DESKTOP_PLAYLIST_DROP_ALLOWANCE",
         "DESKTOP_PLAYLIST_TRANSPORT_ENTRY_ALLOWANCE",
         "EDEM_PROVIDER_SETTINGS_ALLOWANCE",
         "ENTRY_IDENTITY_HEADROOM",
         "EMBED_INSTANCE_ENTRY_ALLOWANCE",
-    ]);
-    const before = capsWithoutAllowances([]);
+        "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
+    ];
+    const actual = projectCapsWithoutAllowances(names);
+    const before = capsWithoutAllowances(names);
     const allowance = VIDEO_FIT_LIFECYCLE_ENTRY_ALLOWANCE;
     assert(Object.isFrozen(allowance));
     assert.deepEqual(allowance, { bytes: 0, gzipBytes: 192 });
@@ -493,6 +500,15 @@ function capsWithoutAllowances(names) {
     // The receipt pins the exact caps with and without this one allowance, so
     // measure it against the live caps instead of a projected baseline.
     const evidence = require("../docs/evidence/embed-instance-size-20261128.json");
+    // Evidence was recorded before Stats-for-nerds; exclude only that allowance.
+    const capsForEmbedEvidence = projectCapsWithoutAllowances(
+        ["STATS_FOR_NERDS_ENTRY_ALLOWANCE"],
+        true
+    );
+    const capsBeforeEmbedEvidence = projectCapsWithoutAllowances(
+        ["STATS_FOR_NERDS_ENTRY_ALLOWANCE", "EMBED_INSTANCE_ENTRY_ALLOWANCE"],
+        true
+    );
     assert(Object.isFrozen(EMBED_INSTANCE_ENTRY_ALLOWANCE));
     assert.deepEqual(
         EMBED_INSTANCE_ENTRY_ALLOWANCE,
@@ -519,16 +535,18 @@ function capsWithoutAllowances(names) {
         entry: "BUDGET",
         legacyTotal: "LEGACY_TOTAL_BUDGET",
     })) {
-        assert.deepEqual(latestCaps[name], evidence.budget_after[scope]);
+        assert.deepEqual(
+            capsForEmbedEvidence[name],
+            evidence.budget_after[scope]
+        );
         for (const metric of ["bytes", "gzipBytes"]) {
             assert.equal(
-                latestCaps[name][metric] -
-                    EMBED_INSTANCE_ENTRY_ALLOWANCE[metric],
+                capsBeforeEmbedEvidence[name][metric],
                 evidence.budget_before[scope][metric],
                 name + " counts the embed instance once"
             );
             assert(
-                entry.candidate[metric] <= latestCaps[name][metric],
+                entry.candidate[metric] <= capsForEmbedEvidence[name][metric],
                 name + " covers the measured entry"
             );
         }

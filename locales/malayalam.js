@@ -335,6 +335,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "ഡീബഗ് പ്രവർത്തനക്ഷമമാണ്. മാറ്റം പ്രയോഗിക്കാൻ പ്ലെയർ പുനരാരംഭിക്കുക.",
     "Stats for nerds": "ഡീബഗ് HUD",
+    "Toggle on-screen playback stats": "ഓൺ-സ്ക്രീൻ ഡീബഗ് HUD ടോഗിൾ ചെയ്യുക",
     "Stats for nerds is not available": "ഡീബഗ് HUD ലഭ്യമല്ല",
     Delete: "ഇല്ലാതാക്കുക",
     "Delete category": "വിഭാഗം ഇല്ലാതാക്കുക",

@@ -341,6 +341,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "ಡೀಬಗ್ ಸಕ್ರಿಯವಾಗಿದೆ. ಬದಲಾವಣೆಯನ್ನು ಅನ್ವಯಿಸಲು ಪ್ಲೇಯರ್ ಅನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ.",
     "Stats for nerds": "ಡೀಬಗ್ HUD",
+    "Toggle on-screen playback stats": "ಆನ್-ಸ್ಕ್ರೀನ್ ಡೀಬಗ್ HUD ಅನ್ನು ಟಾಗಲ್ ಮಾಡಿ",
     "Stats for nerds is not available": "ಡೀಬಗ್ HUD ಲಭ್ಯವಿಲ್ಲ",
     Delete: "ಅಳಿಸಿ",
     "Delete category": "ವರ್ಗವನ್ನು ಅಳಿಸಿ",

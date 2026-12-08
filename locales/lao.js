@@ -324,6 +324,7 @@ var keyStrings = {
     current: "ປັດຈຸບັນ",
     "Debug enabled. Restart to apply.": "ເປີດໂໝດແກ້ບັນຫາແລ້ວ. ເລີ່ມຄືນເພື່ອໃຊ້.",
     "Stats for nerds": "ແຜງ HUD ແກ້ບັນຫາ",
+    "Toggle on-screen playback stats": "ເປີດ / ປິດແຜງ HUD ແກ້ບັນຫາໃນຈໍ",
     "Stats for nerds is not available": "ແຜງ HUD ແກ້ບັນຫາບໍ່ພ້ອມໃຊ້",
     Delete: "ລຶບ",
     "Delete category": "ລຶບໝວດໝູ່",

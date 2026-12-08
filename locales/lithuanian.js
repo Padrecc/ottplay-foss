@@ -342,6 +342,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Derinimas įjungtas. Paleiskite grotuvą iš naujo, kad pritaikytumėte pakeitimą.",
     "Stats for nerds": "Derinimo skydelis",
+    "Toggle on-screen playback stats": "Rodyti / slėpti derinimo skydelį",
     "Stats for nerds is not available": "Derinimo skydelis nepasiekiamas",
     Delete: "Pašalinti",
     "Delete category": "Pašalinti kategoriją",

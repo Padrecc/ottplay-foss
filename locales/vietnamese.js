@@ -340,6 +340,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Đã bật gỡ lỗi. Khởi động lại trình phát để áp dụng.",
     "Stats for nerds": "Bảng gỡ lỗi",
+    "Toggle on-screen playback stats": "Bật hoặc tắt bảng gỡ lỗi trên màn hình",
     "Stats for nerds is not available": "Bảng gỡ lỗi không khả dụng",
     Delete: "Xóa",
     "Delete category": "Xóa danh mục",

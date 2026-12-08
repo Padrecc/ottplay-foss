@@ -339,6 +339,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Отладка включена. Перезапустите плеер, чтобы применить изменения.",
     "Stats for nerds": "Отладочная панель",
+    "Toggle on-screen playback stats": "Показать или скрыть отладочную панель",
     "Stats for nerds is not available": "Отладочная панель недоступна",
     Delete: "Удалить",
     "Delete category": "Удалить категорию",

@@ -347,6 +347,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "디버그가 활성화되었습니다. 적용하려면 다시 시작하세요.",
     "Stats for nerds": "디버그 HUD",
+    "Toggle on-screen playback stats": "화면 디버그 HUD 전환",
     "Stats for nerds is not available": "디버그 HUD를 사용할 수 없습니다.",
     Delete: "삭제",
     "Delete category": "카테고리 삭제",

@@ -366,6 +366,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Le débogage est activé. Redémarrez le lecteur pour appliquer les modifications.",
     "Stats for nerds": "Panneau de débogage",
+    "Toggle on-screen playback stats":
+        "Afficher ou masquer le panneau de débogage",
     "Stats for nerds is not available": "Panneau de débogage indisponible",
     Delete: "Supprimer",
     "Delete category": "Supprimer la catégorie",

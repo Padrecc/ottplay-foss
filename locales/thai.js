@@ -332,6 +332,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "เปิดใช้การแก้ไขข้อบกพร่องแล้ว เริ่มต้นใหม่เพื่อสมัคร",
     "Stats for nerds": "ดีบัก HUD",
+    "Toggle on-screen playback stats": "สลับการดีบัก HUD บนหน้าจอ",
     "Stats for nerds is not available": "HUD ดีบักไม่พร้อมใช้งาน",
     Delete: "ลบ",
     "Delete category": "ลบหมวดหมู่",

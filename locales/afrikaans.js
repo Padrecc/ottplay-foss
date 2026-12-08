@@ -355,7 +355,9 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Ontfouting is aan. Herbegin om die verandering toe te pas.",
     "Stats for nerds": "Ontfoutingspaneel",
-    "Stats for nerds is not available": "Ontfoutingspaneel is nie beskikbaar nie",
+    "Toggle on-screen playback stats": "Wissel ontfoutingspaneel op die skerm",
+    "Stats for nerds is not available":
+        "Ontfoutingspaneel is nie beskikbaar nie",
     Delete: "Verwyder",
     "Delete category": "Verwyder kategorie",
     "Delete channel": "Verwyder kanaal",

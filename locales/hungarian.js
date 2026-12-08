@@ -360,6 +360,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "A hibakeresés bekapcsolva. Az alkalmazáshoz indítsa újra a lejátszót.",
     "Stats for nerds": "Hibakeresési panel",
+    "Toggle on-screen playback stats":
+        "Hibakeresési panel megjelenítése / elrejtése",
     "Stats for nerds is not available": "A hibakeresési panel nem érhető el",
     Delete: "Törlés",
     "Delete category": "Kategória törlése",

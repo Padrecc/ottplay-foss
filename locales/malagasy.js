@@ -356,7 +356,10 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Mandeha ny fitadiavana lesoka. Avereno atomboka mba hampiharana ny fanovana.",
     "Stats for nerds": "Tontonana fitadiavana lesoka",
-    "Stats for nerds is not available": "Tsy misy ny tontonana fitadiavana lesoka",
+    "Toggle on-screen playback stats":
+        "Alefaso na vonoy ny tontonana fitadiavana lesoka eo amin'ny efijery",
+    "Stats for nerds is not available":
+        "Tsy misy ny tontonana fitadiavana lesoka",
     Delete: "Fafao",
     "Delete category": "Fafao ny sokajy",
     "Delete channel": "Fafao ny fantsona",

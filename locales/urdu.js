@@ -345,6 +345,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "ڈیبگ فعال ہے۔ تبدیلی لاگو کرنے کے لیے پلیئر دوبارہ شروع کریں۔",
     "Stats for nerds": "ڈیبگ HUD",
+    "Toggle on-screen playback stats": "آن اسکرین ڈیبگ HUD کو ٹوگل کریں۔",
     "Stats for nerds is not available": "ڈیبگ HUD دستیاب نہیں ہے۔",
     Delete: "حذف کریں۔",
     "Delete category": "زمرہ حذف کریں۔",

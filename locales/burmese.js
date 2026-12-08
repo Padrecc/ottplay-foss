@@ -344,6 +344,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "အမှားရှာပြင်ခြင်းကို ဖွင့်ထားသည်။ လျှောက်ထားရန် ပြန်လည်စတင်ပါ။",
     "Stats for nerds": "ချွတ်ယွင်းချက် စစ်ဆေးရေး HUD",
+    "Toggle on-screen playback stats": "စခရင်ပေါ်ရှိ အမှားရှာပြင် HUD ကို ပြောင်းပါ။",
     "Stats for nerds is not available": "ချွတ်ယွင်းချက် စစ်ဆေးရေး HUD မရရှိနိုင်ပါ",
     Delete: "ဖျက်ပါ။",
     "Delete category": "အမျိုးအစားကို ဖျက်ပါ။",

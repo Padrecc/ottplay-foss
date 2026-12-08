@@ -334,6 +334,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "ڊيبگ فعال ٿيو. لاڳو ڪرڻ لاءِ ٻيهر شروع ڪريو.",
     "Stats for nerds": "ڊيبگ HUD",
+    "Toggle on-screen playback stats": "اسڪرين وارو ڊيبگ HUD چالو / بند ڪريو",
     "Stats for nerds is not available": "ڊيبگ HUD موجود ناهي",
     Delete: "ڊاهيو",
     "Delete category": "زمرو ڊاهيو",

@@ -362,6 +362,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Arazketa aktibatuta. Berrabiarazi aldaketa aplikatzeko.",
     "Stats for nerds": "Arazketa-HUDa",
+    "Toggle on-screen playback stats":
+        "Erakutsi/ezkutatu pantailako arazketa-HUDa",
     "Stats for nerds is not available": "Arazketa-HUDa ez dago erabilgarri",
     Delete: "Ezabatu",
     "Delete category": "Ezabatu kategoria",

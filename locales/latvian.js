@@ -342,6 +342,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Atkļūdošana ir ieslēgta. Lai lietotu izmaiņas, restartējiet atskaņotāju.",
     "Stats for nerds": "Atkļūdošanas panelis",
+    "Toggle on-screen playback stats": "Rādīt / slēpt atkļūdošanas paneli",
     "Stats for nerds is not available": "Atkļūdošanas panelis nav pieejams",
     Delete: "Dzēst",
     "Delete category": "Dzēst kategoriju",

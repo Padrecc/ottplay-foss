@@ -338,6 +338,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "اشکال زدایی فعال شد. برای اعمال مجدد راه اندازی کنید.",
     "Stats for nerds": "اشکال زدایی HUD",
+    "Toggle on-screen playback stats": "HUD اشکال زدایی روی صفحه را تغییر دهید",
     "Stats for nerds is not available": "اشکال زدایی HUD در دسترس نیست",
     Delete: "حذف کنید",
     "Delete category": "حذف دسته",

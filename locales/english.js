@@ -346,6 +346,7 @@ var keyStrings = {
     current: "current",
     "Debug enabled. Restart to apply.": "Debug enabled. Restart to apply.",
     "Stats for nerds": "Stats for nerds",
+    "Toggle on-screen playback stats": "Toggle on-screen playback stats",
     "Stats for nerds is not available": "Stats for nerds is not available",
     Delete: "Delete",
     "Delete category": "Delete category",

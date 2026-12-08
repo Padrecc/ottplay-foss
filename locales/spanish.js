@@ -350,6 +350,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Depuración activada. Reinicia el reproductor para aplicar el cambio.",
     "Stats for nerds": "Panel de depuración",
+    "Toggle on-screen playback stats":
+        "Activar o desactivar el panel de depuración",
     "Stats for nerds is not available": "Panel de depuración no disponible",
     Delete: "Eliminar",
     "Delete category": "Eliminar categoría",

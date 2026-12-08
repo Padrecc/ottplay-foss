@@ -339,6 +339,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "מצב ניפוי שגיאות הופעל. יש להפעיל מחדש את הנגן כדי להחיל את השינוי.",
     "Stats for nerds": "לוח ניפוי שגיאות",
+    "Toggle on-screen playback stats": "הצג / הסתר לוח ניפוי שגיאות",
     "Stats for nerds is not available": "לוח ניפוי השגיאות אינו זמין",
     Delete: "מחק",
     "Delete category": "מחק קטגוריה",

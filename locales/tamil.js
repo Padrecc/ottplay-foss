@@ -340,6 +340,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "பிழைத்திருத்தம் இயக்கப்பட்டது. மாற்றத்தைப் பயன்படுத்த பிளேயரை மறுதொடக்கம் செய்யவும்.",
     "Stats for nerds": "பிழைத்திருத்த HUD",
+    "Toggle on-screen playback stats": "திரையில் பிழைத்திருத்த HUD ஐ நிலைமாற்று",
     "Stats for nerds is not available": "பிழைத்திருத்த HUD கிடைக்கவில்லை",
     Delete: "நீக்கு",
     "Delete category": "வகையை நீக்கு",

@@ -346,6 +346,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Мүчүлүштүктөрдү издөө иштетилди. Колдонуу үчүн кайра иштетиңиз.",
     "Stats for nerds": "Мүчүлүштүктөрдү издөө HUD панели",
+    "Toggle on-screen playback stats":
+        "Экрандагы мүчүлүштүктөрдү издөө HUD панелин күйгүзүү / өчүрүү",
     "Stats for nerds is not available":
         "Мүчүлүштүктөрдү издөө HUD панели жеткиликсиз",
     Delete: "Өчүрүү",

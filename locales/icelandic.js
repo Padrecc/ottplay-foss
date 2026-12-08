@@ -347,6 +347,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Villuleit virk. Endurræstu til að nota breytinguna.",
     "Stats for nerds": "Villuleitar-HUD",
+    "Toggle on-screen playback stats": "Sýna/fela villuleitar-HUD á skjá",
     "Stats for nerds is not available": "Villuleitar-HUD er ekki tiltækt",
     Delete: "Eyða",
     "Delete category": "Eyða flokki",

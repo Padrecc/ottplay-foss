@@ -348,6 +348,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Utatuzi umewashwa. Anzisha upya ili mabadiliko yatumike.",
     "Stats for nerds": "Kionyeshi cha utatuzi",
+    "Toggle on-screen playback stats": "Geuza utatuzi wa HUD kwenye skrini",
     "Stats for nerds is not available": "HUD ya utatuzi haipatikani",
     Delete: "Futa",
     "Delete category": "Futa kategoria",

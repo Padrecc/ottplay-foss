@@ -339,6 +339,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Налагодження ввімкнено. Перезапустіть плеєр, щоб застосувати зміни.",
     "Stats for nerds": "Панель налагодження",
+    "Toggle on-screen playback stats":
+        "Показати або приховати панель налагодження",
     "Stats for nerds is not available": "Панель налагодження недоступна",
     Delete: "Видалити",
     "Delete category": "Видалити категорію",

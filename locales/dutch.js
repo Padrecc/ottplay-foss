@@ -362,6 +362,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Foutopsporing is ingeschakeld. Start de speler opnieuw om dit toe te passen.",
     "Stats for nerds": "Debugpaneel",
+    "Toggle on-screen playback stats": "Debugpaneel in- of uitschakelen",
     "Stats for nerds is not available": "Debugpaneel niet beschikbaar",
     Delete: "Verwijderen",
     "Delete category": "Categorie verwijderen",

@@ -343,6 +343,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "تم تفعيل التصحيح. أعد التشغيل لتطبيق التغيير.",
     "Stats for nerds": "تصحيح أخطاء HUD",
+    "Toggle on-screen playback stats": "تبديل HUD لتصحيح الأخطاء على الشاشة",
     "Stats for nerds is not available": "تصحيح الأخطاء HUD غير متوفر",
     Delete: "حذف",
     "Delete category": "حذف الفئة",

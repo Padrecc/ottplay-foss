@@ -350,7 +350,10 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Ukususa amaphutha kunikwe amandla. Qala kabusha ukuze kusetshenziswe.",
     "Stats for nerds": "Iphaneli yokususa amaphutha",
-    "Stats for nerds is not available": "Iphaneli yokususa amaphutha ayitholakali",
+    "Toggle on-screen playback stats":
+        "Bonisa noma ufihle iphaneli yokususa amaphutha esesikrinini",
+    "Stats for nerds is not available":
+        "Iphaneli yokususa amaphutha ayitholakali",
     Delete: "Susa",
     "Delete category": "Susa isigaba",
     "Delete channel": "Susa isiteshi",

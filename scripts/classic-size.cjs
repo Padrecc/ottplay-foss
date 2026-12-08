@@ -980,10 +980,14 @@ const ENTRY_IDENTITY_HEADROOM = Object.freeze({
     gzipBytes: 0,
 });
 // Stats for nerds panel replaces the old debug HUD banner (graphs + structured
-// columns). Measured entry growth is ~1.1 KB raw; keep gzip cap unchanged.
+// columns). Measured entry growth is ~1.5 KB raw / ~0.7-1 KB gzip across Node/zlib.
+// The panel is entry-bundled, so the same reviewed cost is counted once in the
+// entry, legacy-total and complete caps. On Node 22.23.5 the complete legacy
+// total measures 461573 gzip for web and 461629 for native/mobile; CI Node 22
+// measured 461614. Count the gzip cost below once in each of those caps.
 const STATS_FOR_NERDS_ENTRY_ALLOWANCE = Object.freeze({
     bytes: 1536,
-    gzipBytes: 512,
+    gzipBytes: 1024,
 });
 const BUDGET = Object.freeze({
     bytes:
@@ -1389,6 +1393,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         RELATIVE_SEEK_ENTRY_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.gzipBytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
+        STATS_FOR_NERDS_ENTRY_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes,
 });
 const OPTIONAL_BUDGET = Object.freeze({ bytes: 7800, gzipBytes: 3300 });
@@ -2557,6 +2562,7 @@ module.exports = {
     SEEK_PREVIEW_ENTRY_ALLOWANCE,
     SHAKA_RETIREMENT_ENTRY_ALLOWANCE,
     SHAKA_TRACKS_ENTRY_ALLOWANCE,
+    STATS_FOR_NERDS_ENTRY_ALLOWANCE,
     STB_PLAYER_ENTRY_ALLOWANCE,
     STB_PLAYER_FAVORITES_ALLOWANCE,
     STB_PLAYER_STALKER_ALLOWANCE,

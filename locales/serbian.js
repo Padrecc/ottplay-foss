@@ -343,7 +343,10 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Отклањање грешака је укључено. Поново покрените да примените измену.",
     "Stats for nerds": "Приказ за отклањање грешака",
-    "Stats for nerds is not available": "Приказ за отклањање грешака није доступан",
+    "Toggle on-screen playback stats":
+        "Укључите ХУД за отклањање грешака на екрану",
+    "Stats for nerds is not available":
+        "Приказ за отклањање грешака није доступан",
     Delete: "Избриши",
     "Delete category": "Избриши категорију",
     "Delete channel": "Избриши канал",

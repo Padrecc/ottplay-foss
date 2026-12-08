@@ -355,6 +355,8 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Otklanjanje pogrešaka je uključeno. Ponovno pokrenite za primjenu.",
     "Stats for nerds": "Prikaz za otklanjanje pogrešaka",
+    "Toggle on-screen playback stats":
+        "Uključi/isključi HUD za otklanjanje pogrešaka na zaslonu",
     "Stats for nerds is not available":
         "Prikaz za otklanjanje pogrešaka nije dostupan",
     Delete: "Izbriši",

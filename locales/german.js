@@ -362,6 +362,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "Debugging aktiviert. Starten Sie den Player neu, um die Änderung anzuwenden.",
     "Stats for nerds": "Debug-Anzeige",
+    "Toggle on-screen playback stats": "Debug-Anzeige ein-/ausblenden",
     "Stats for nerds is not available": "Debug-Anzeige nicht verfügbar",
     Delete: "Löschen",
     "Delete category": "Kategorie löschen",

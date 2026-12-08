@@ -339,6 +339,7 @@ var keyStrings = {
     "Debug enabled. Restart to apply.":
         "ડીબગ ચાલુ છે. ફેરફાર લાગુ કરવા પ્લેયર ફરી શરૂ કરો.",
     "Stats for nerds": "ડીબગ HUD",
+    "Toggle on-screen playback stats": "ઓન-સ્ક્રીન ડીબગ HUD ને ટૉગલ કરો",
     "Stats for nerds is not available": "ડીબગ HUD ઉપલબ્ધ નથી",
     Delete: "કાઢી નાખો",
     "Delete category": "શ્રેણી કાઢી નાખો",

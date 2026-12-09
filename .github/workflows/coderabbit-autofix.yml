@@ -1,7 +1,10 @@
 name: CodeRabbit Autofix Requests
 
+# Disabled: CodeRabbit Autofix commits are authored by coderabbitai[bot] and are
+# not cryptographically signed. This repository requires a verified signature on
+# every reviewed commit (Quality gate / commit-signatures + main ruleset), so an
+# autofix commit would block the PR. Re-enable only with a signing-capable flow.
 on:
-  status:
   workflow_dispatch:
     inputs:
       pull-request-number:
@@ -21,15 +24,7 @@ permissions: {}
 
 jobs:
   request-autofix:
-    if: >-
-      github.event.repository.private == false &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event.context == 'CodeRabbit' && github.event.state == 'success' &&
-        github.event.sender.login == 'coderabbitai[bot]' && github.event.sender.type == 'Bot'))
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/coderabbit-autofix-reusable.yml@6b2d99519d513d2b871d2a845ddd6134dea4af2c
-    with:
-      pull-request-number: ${{ inputs.pull-request-number || '' }}
-      expected-head: ${{ inputs.expected-head || '' }}
-      dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run || false }}
-    secrets:
-      BOT_PAT: ${{ secrets.BOT_PAT }}
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "CodeRabbit autofix is disabled because bot commits cannot satisfy required commit signatures."

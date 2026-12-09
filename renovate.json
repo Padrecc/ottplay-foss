@@ -124,8 +124,8 @@
       "automerge": false
     },
     {
-      "description": "Toolkit references remain pinned until the vendored release engine and its local adaptations migrate together.",
-      "matchManagers": ["custom.regex", "custom.jsonata"],
+      "description": "Toolkit references remain pinned until the vendored release engine and its local adaptations migrate together. The github-actions manager must be included: it owns the reusable-workflow `uses:` pins, and moving only those leaves the coupled `toolkit-ref` input and `fuzzing.toolkit_ref` behind, which fails the CI configuration contract.",
+      "matchManagers": ["github-actions", "custom.regex", "custom.jsonata"],
       "matchDepNames": ["victron-venus/venus-os-ci-toolkit"],
       "enabled": false
     },

@@ -104,6 +104,24 @@ assert.equal(
 );
 assert.equal(group.automerge, false);
 
+// The toolkit owns three coupled values in this repository: the reusable
+// workflow `uses:` pins, the `toolkit-ref` input and `fuzzing.toolkit_ref`.
+// Updating only the `uses:` pins advanced the workflow reference while the
+// other two stayed behind, and the CI configuration contract rejected the
+// mismatch. Keep every manager that can move a toolkit pin disabled so a
+// reviewed bump moves all three together.
+const toolkitRule = policy.packageRules.find(
+    (rule) =>
+        rule.enabled === false &&
+        rule.matchDepNames?.includes("victron-venus/venus-os-ci-toolkit")
+);
+assert(toolkitRule, "Toolkit references require an explicit reviewed bump");
+assert.deepEqual(
+    [...toolkitRule.matchManagers].sort(),
+    ["custom.jsonata", "custom.regex", "github-actions"],
+    "Every manager that can move a toolkit pin must stay disabled"
+);
+
 const npmRules = policy.packageRules.filter((rule) =>
     rule.matchManagers?.includes("npm")
 );

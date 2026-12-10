@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.1.75] - 2026-12-09
+
+### Changes
+
+- Replace the debug HUD with an on-screen Stats for nerds panel across the
+  shared web, desktop and mobile players. Keep the existing debug toggle,
+  redaction and diagnostics behavior while showing structured playback stats
+  and small bandwidth/buffer graphs.
+- Render the Home screen as a settings list sheet.
+
+### Upgrade
+
+- No settings or storage migration is required.
+
+### Security
+
+- No new transport, permission or credential surface. The on-screen stats
+  panel uses the existing local debug diagnostics and redaction rules.
+
 ## [1.1.74] - 2026-12-05
 
 ### Changes

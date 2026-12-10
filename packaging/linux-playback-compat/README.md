@@ -1,7 +1,7 @@
 # App-private Noble playback compatibility build
 
 This recipe builds only `libgstplayback.so` from Ubuntu's
-`gst-plugins-base1.0` source version `1.24.2-1ubuntu0.7`, preserving all 20
+`gst-plugins-base1.0` source version `1.24.2-1ubuntu0.8`, preserving all 20
 distribution patches. It then applies GStreamer's
 [stream-synchronizer flush fix](https://github.com/GStreamer/gstreamer/commit/03febb5048d0612157fad0ddadeaaeed924aadf0).
 `upstream.patch` preserves the original change; `backport.patch` adjusts only

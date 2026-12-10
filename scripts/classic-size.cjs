@@ -985,9 +985,15 @@ const ENTRY_IDENTITY_HEADROOM = Object.freeze({
 // entry, legacy-total and complete caps. On Node 22.23.5 the complete legacy
 // total measures 461573 gzip for web and 461629 for native/mobile; CI Node 22
 // measured 461614. Count the gzip cost below once in each of those caps.
+// The fullscreen-only HUD expansion (4 chart series, dropped-rate and
+// connection rows) measures 5792 raw / 777 gzip entry bytes locally, 4256 raw
+// over the previous cap. Allocate 6144/3072 for the measured cost plus
+// release-identity and Node 22/26 gzip variation room. CI Node 22 measures
+// entry gzip ~1.1 KB above local Node 22 (378450 Linux / 378489 Windows),
+// so the gzip allowance carries ~1 KB of cross-runner headroom.
 const STATS_FOR_NERDS_ENTRY_ALLOWANCE = Object.freeze({
-    bytes: 1536,
-    gzipBytes: 1024,
+    bytes: 6144,
+    gzipBytes: 3072,
 });
 const BUDGET = Object.freeze({
     bytes:

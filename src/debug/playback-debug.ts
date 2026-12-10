@@ -51,9 +51,9 @@ var _ottDbgPlayerId = "";
 var _ottDbgHudOn = true;
 var _ottDbgHudEl: HTMLElement | null = null;
 var _ottDbgHudTimer: ReturnType<typeof setInterval> | null = null;
-var _ottDbgHudChart: number[][] = [[], [], []];
-var _ottDbgHudChartMax: number[] = [1, 1, 1];
-var OTT_DEBUG_CHART_N = 24;
+var _ottDbgHudChart: number[][] = [[], [], [], []];
+var _ottDbgHudChartMax: number[] = [1, 1, 1, 1];
+var OTT_DEBUG_CHART_N = 48;
 var _ottDbgIngestTimer: ReturnType<typeof setInterval> | null = null;
 var _ottDbgStatsTimer: ReturnType<typeof setInterval> | null = null;
 var _ottDbgPending: OttDebugEvent[] = [];
@@ -64,6 +64,11 @@ var _ottDbgStallSince = 0;
 var _ottDbgLastError = "";
 var _ottDbgLastDecodedBytes = 0;
 var _ottDbgLastMbps = 0;
+
+var _ottDbgLastTotalFrames = 0;
+var _ottDbgLastDroppedFrames = 0;
+var _ottDbgLastDroppedDelta = 0;
+var _ottDbgLastFps = 0;
 
 // Extended counters (flushed as periodic stats events)
 var _ottDbgStallCount = 0;
@@ -330,6 +335,12 @@ function ottDebugClear(): void {
     _ottDbgWaitingCount = 0;
     _ottDbgErrorCount = 0;
     _ottDbgRecoverCount = 0;
+    _ottDbgHudChart = [[], [], [], []];
+    _ottDbgHudChartMax = [1, 1, 1, 1];
+    _ottDbgLastTotalFrames = 0;
+    _ottDbgLastDroppedFrames = 0;
+    _ottDbgLastDroppedDelta = 0;
+    _ottDbgLastFps = 0;
 }
 
 function ottDebugSetHud(on: boolean): void {
@@ -351,61 +362,197 @@ function ottDebugSetHud(on: boolean): void {
     }
 }
 
+function ottDebugFullscreenActive(): boolean {
+    try {
+        var w = window as any;
+        var d = document as any;
+        if (w.__ottTauriNativeFs === true) return true;
+        if (
+            d.fullscreenElement ||
+            d.webkitFullscreenElement ||
+            d.mozFullScreenElement ||
+            d.msFullscreenElement
+        )
+            return true;
+        // In-app full video window mode (web/OTT targets).
+        if (w.isFullscreen === true) return true;
+        if (w.isFullscreen === false) return false;
+        var box = d.getElementById("vdiv");
+        if (box && box.style) {
+            var st = box.style;
+            if (st.display === "none") return false;
+            // stbSetWindow() marks windowed layout.
+            if (
+                st.right === "auto" &&
+                st.bottom === "auto" &&
+                st.left &&
+                st.left !== "0px" &&
+                st.top &&
+                st.top !== "0px"
+            ) {
+                return false;
+            }
+            // stbToFullScreen() pins to viewport edges.
+            if (
+                (st.top === "0px" || st.top === "0") &&
+                (st.left === "0px" || st.left === "0") &&
+                (st.right === "0px" || st.right === "0") &&
+                (st.bottom === "0px" || st.bottom === "0")
+            ) {
+                return true;
+            }
+            // Fallback by geometry: treat near-full-viewport video box as fullscreen.
+            var r = box.getBoundingClientRect
+                ? box.getBoundingClientRect()
+                : null;
+            if (r && r.width > 0 && r.height > 0) {
+                var vw =
+                    w.innerWidth ||
+                    (d.documentElement && d.documentElement.clientWidth) ||
+                    0;
+                var vh =
+                    w.innerHeight ||
+                    (d.documentElement && d.documentElement.clientHeight) ||
+                    0;
+                if (vw > 0 && vh > 0) {
+                    var covers =
+                        r.width >= vw * 0.9 &&
+                        r.height >= vh * 0.9 &&
+                        r.left <= vw * 0.05 &&
+                        r.top <= vh * 0.05;
+                    return covers;
+                }
+            }
+        }
+        // When no explicit signal exists, default to showing only when list is not visible.
+        // (caller also checks list visibility).
+        if (typeof w.isFullscreen === "undefined") return true;
+    } catch (_e) {}
+    return false;
+}
+
+function ottDebugListVisible(): boolean {
+    try {
+        var w = window as any;
+        if (w.isListVisible === true) return true;
+        var doc = document as any;
+        var $ = w.$ || w.jQuery;
+        if ($) {
+            // Common list/menu overlays in foss UI.
+            if (
+                $("#list_osd").is(":visible") ||
+                $("#list_window").is(":visible")
+            )
+                return true;
+            if ($("#settings").length && $("#settings").is(":visible"))
+                return true;
+        } else {
+            var ids = ["list_osd", "list_window", "settings"];
+            for (var i = 0; i < ids.length; i++) {
+                var el = doc.getElementById(ids[i]);
+                if (
+                    el &&
+                    el.style &&
+                    el.style.display !== "none" &&
+                    el.offsetParent
+                )
+                    return true;
+            }
+        }
+    } catch (_e) {}
+    return false;
+}
+
+function ottDebugShouldShowHud(): boolean {
+    if (!_ottDbgEnabled || !_ottDbgHudOn) return false;
+    if (ottDebugListVisible()) return false;
+    if (!ottDebugFullscreenActive()) return false;
+    var v =
+        _ottDbgVideo ||
+        (document.getElementById("video") as HTMLVideoElement | null);
+    // Stats are for the video window only. Allow temporary "no video" state before first attach.
+    if (!v) {
+        try {
+            v = document.getElementById("video") as HTMLVideoElement | null;
+        } catch (_e) {
+            v = null;
+        }
+    }
+    try {
+        var box =
+            document.getElementById("vdiv") || (v ? v.parentElement : null);
+        if (box && (box as any).style && (box as any).style.display === "none")
+            return false;
+    } catch (_e) {}
+    return true;
+}
+
+function ottDebugHideHud(): void {
+    if (_ottDbgHudEl) _ottDbgHudEl.style.display = "none";
+}
+
 function ottDebugEnsureHud(): void {
     if (_ottDbgHudEl || !_ottDbgHudOn) return;
     var el = document.createElement("div");
     el.id = "ott_debug_hud";
+    // HS5-safe (no flex/gap/grid/canvas). Absolute panel over fullscreen video only.
     el.style.cssText =
-        "position:absolute;top:10px;right:10px;width:520px;max-width:96%;z-index:99999;background:rgba(10,14,20,.9);color:#d7e3f3;font:11px/1.35 monospace;padding:8px 10px;pointer-events:none;white-space:normal;text-align:left;display:block;box-sizing:border-box;border:1px solid rgba(120,170,255,.35);";
+        "position:absolute;top:10px;right:10px;left:auto;width:780px;max-width:96%;" +
+        "z-index:99999;background:rgba(8,12,16,0.88);color:#d7e2ea;" +
+        "font:12px/1.3 monospace;padding:10px 12px;pointer-events:none;" +
+        "white-space:normal;text-align:left;display:none;box-sizing:border-box;" +
+        "border:1px solid rgba(140,170,190,0.35);";
     el.innerHTML =
-        "<div style='color:#8fd3ff;font:bold 12px monospace;margin-bottom:4px'>Stats for nerds</div><div id='ott_debug_hud_body'>…</div>";
+        "<div style='color:#8fd3ff;font:bold 14px monospace;margin-bottom:6px'>Stats for nerds</div>" +
+        "<div id='ott_debug_hud_body'>…</div>";
     var parent = document.body || document.documentElement;
     if (parent) parent.appendChild(el);
     _ottDbgHudEl = el;
 }
 
-function ottDebugBufferAhead(v: HTMLVideoElement): number {
+function ottDebugHudFmtTime(v: HTMLVideoElement): string {
     try {
-        var buf = v.buffered;
-        var t = v.currentTime || 0;
-        var ahead = 0;
-        for (var i = 0; i < buf.length; i++) {
-            if (buf.start(i) <= t && buf.end(i) >= t) {
-                ahead = buf.end(i) - t;
-                break;
-            }
+        var cur = v.currentTime || 0;
+        var dur = v.duration;
+        function fmt(sec: number): string {
+            if (!isFinite(sec) || sec < 0) return "--:--";
+            var s = Math.floor(sec);
+            var h = Math.floor(s / 3600);
+            var m = Math.floor((s % 3600) / 60);
+            var ss = s % 60;
+            var mm = (m < 10 ? "0" : "") + m;
+            var sss = (ss < 10 ? "0" : "") + ss;
+            return h > 0 ? h + ":" + mm + ":" + sss : m + ":" + sss;
         }
-        return Math.round(ahead * 100) / 100;
+        return (
+            fmt(cur) + " / " + (isFinite(dur) && dur > 0 ? fmt(dur) : "live")
+        );
     } catch (_e) {
-        return -1;
+        return "-";
     }
 }
 
-function ottDebugDecodedMbps(v: HTMLVideoElement): number {
-    var anyV = v as any;
-    if (anyV.webkitVideoDecodedByteCount !== undefined) {
-        var cur = anyV.webkitVideoDecodedByteCount || 0;
-        if (_ottDbgLastDecodedBytes > 0 && cur >= _ottDbgLastDecodedBytes) {
-            _ottDbgLastMbps =
-                Math.round(
-                    (((cur - _ottDbgLastDecodedBytes) * 8) / 1024 / 1024) * 100
-                ) / 100;
-        }
-        _ottDbgLastDecodedBytes = cur;
-        return _ottDbgLastMbps;
-    }
-    return -1;
+function ottDebugHudEsc(v: any): string {
+    return String(v === undefined || v === null ? "" : v)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 }
 
-function ottDebugDroppedFrames(v: HTMLVideoElement): number {
-    try {
-        if (typeof (v as any).getVideoPlaybackQuality === "function") {
-            var q = (v as any).getVideoPlaybackQuality();
-            if (q && typeof q.droppedVideoFrames === "number")
-                return q.droppedVideoFrames;
-        }
-    } catch (_e) {}
-    return -1;
+function ottDebugHudPushSample(series: number, value: number): void {
+    if (!isFinite(value) || value < 0) value = 0;
+    var a = _ottDbgHudChart[series];
+    if (!a) {
+        a = [];
+        _ottDbgHudChart[series] = a;
+    }
+    a.push(value);
+    while (a.length > OTT_DEBUG_CHART_N) a.shift();
+    var m = 1;
+    for (var i = 0; i < a.length; i++) if (a[i] > m) m = a[i];
+    _ottDbgHudChartMax[series] = m;
 }
 
 function ottDebugRefreshSamples(): void {
@@ -421,6 +568,9 @@ function ottDebugRefreshSamples(): void {
             hls.bandwidthEstimate != null
                 ? Math.round(hls.bandwidthEstimate / 1000)
                 : -1;
+    } else {
+        _ottDbgSampleLevel = -1;
+        _ottDbgSampleBw = -1;
     }
 }
 
@@ -448,35 +598,161 @@ function ottDebugPushStats(): void {
     ottDebugPush("sys", "stats", ottDebugCounters());
 }
 
-function ottDebugHudEsc(t: string): string {
-    return String(t)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+function ottDebugDroppedFrames(v: HTMLVideoElement): number {
+    try {
+        if (typeof (v as any).getVideoPlaybackQuality === "function") {
+            var q = (v as any).getVideoPlaybackQuality();
+            if (q && typeof q.droppedVideoFrames === "number")
+                return q.droppedVideoFrames;
+        }
+    } catch (_e) {}
+    return -1;
 }
-function ottDebugHudPushSample(series: number, value: number): void {
-    if (!isFinite(value) || value < 0) value = 0;
-    var a = _ottDbgHudChart[series];
-    a.push(value);
-    while (a.length > OTT_DEBUG_CHART_N) a.shift();
-    var m = 1;
-    for (var i = 0; i < a.length; i++) if (a[i] > m) m = a[i];
-    _ottDbgHudChartMax[series] = m;
+function ottDebugHudConnection(): string {
+    try {
+        var c =
+            (navigator as any).connection ||
+            (navigator as any).mozConnection ||
+            (navigator as any).webkitConnection;
+        if (!c) return "";
+        var parts: string[] = [];
+        if (c.effectiveType) parts.push(String(c.effectiveType));
+        if (typeof c.downlink === "number" && isFinite(c.downlink))
+            parts.push(c.downlink + "Mbps");
+        if (typeof c.rtt === "number" && isFinite(c.rtt))
+            parts.push("rtt " + c.rtt + "ms");
+        if (c.saveData) parts.push("save-data");
+        return parts.join(" ");
+    } catch (_e) {
+        return "";
+    }
 }
+
+function ottDebugHudMode(v: HTMLVideoElement): string {
+    try {
+        var hls = _ottDbgHls;
+        if (hls) return "HLS.js";
+        var src = (v.currentSrc || v.src || "").toLowerCase();
+        if (src.indexOf(".m3u8") >= 0) return "native HLS";
+        if (src.indexOf(".mpd") >= 0) return "DASH/native";
+        if (src.indexOf(".mp4") >= 0) return "MP4/progressive";
+        if (src) return "native";
+    } catch (_e) {}
+    return "-";
+}
+
+function ottDebugDroppedRate(v: HTMLVideoElement): string {
+    try {
+        var q: any = null;
+        if (typeof (v as any).getVideoPlaybackQuality === "function")
+            q = (v as any).getVideoPlaybackQuality();
+        var total =
+            q && typeof q.totalVideoFrames === "number"
+                ? q.totalVideoFrames
+                : -1;
+        var dropped =
+            q && typeof q.droppedVideoFrames === "number"
+                ? q.droppedVideoFrames
+                : -1;
+        if (total < 0 || dropped < 0)
+            return dropped >= 0 ? String(dropped) : "-";
+        var dt = total - (_ottDbgLastTotalFrames || 0);
+        var dd = dropped - (_ottDbgLastDroppedFrames || 0);
+        _ottDbgLastTotalFrames = total;
+        _ottDbgLastDroppedFrames = dropped;
+        if (dt > 0) _ottDbgLastFps = dt;
+        if (dd >= 0) _ottDbgLastDroppedDelta = dd;
+        var out = dropped + "/" + total;
+        if (_ottDbgLastFps > 0) out += " (" + _ottDbgLastFps + "fps";
+        else out += " (";
+        if (dd > 0 && dt > 0) out += ", +" + dd + " dropped";
+        out += ")";
+        return out;
+    } catch (_e) {
+        return "-";
+    }
+}
+
+function ottDebugBufferAhead(v: HTMLVideoElement): number {
+    try {
+        var buf = v.buffered;
+        var t = v.currentTime || 0;
+        var ahead = 0;
+        for (var i = 0; i < buf.length; i++) {
+            if (buf.start(i) <= t + 0.2 && buf.end(i) >= t) {
+                var a = buf.end(i) - t;
+                if (a > ahead) ahead = a;
+            }
+        }
+        return Math.round(ahead * 100) / 100;
+    } catch (_e) {
+        return -1;
+    }
+}
+
+function ottDebugDecodedMbps(v: HTMLVideoElement): number {
+    var anyV = v as any;
+    if (anyV.webkitVideoDecodedByteCount !== undefined) {
+        var cur = anyV.webkitVideoDecodedByteCount || 0;
+        if (_ottDbgLastDecodedBytes > 0 && cur >= _ottDbgLastDecodedBytes) {
+            _ottDbgLastMbps =
+                Math.round(
+                    (((cur - _ottDbgLastDecodedBytes) * 8) / 1024 / 1024) * 100
+                ) / 100;
+        }
+        _ottDbgLastDecodedBytes = cur;
+        return _ottDbgLastMbps;
+    }
+    return -1;
+}
+
+function ottDebugCurrentLevelInfo(): string {
+    var hls = _ottDbgHls;
+    if (!hls) return "";
+    try {
+        var lvls = hls.levels || [];
+        var idx = typeof hls.currentLevel === "number" ? hls.currentLevel : -1;
+        var l = idx >= 0 ? lvls[idx] : null;
+        if (!l) return "";
+        var parts: string[] = [];
+        if (l.height) parts.push(l.height + "p");
+        if (l.bitrate) parts.push(Math.round(l.bitrate / 1000) + "kbps");
+        if (l.videoCodec) parts.push(String(l.videoCodec));
+        if (l.audioCodec) parts.push(String(l.audioCodec));
+        return parts.join(" ");
+    } catch (_e) {
+        return "";
+    }
+}
+
+function ottDebugHudRow(k: string, v: string, bad?: boolean): string {
+    return (
+        "<tr>" +
+        "<td style='color:#8ea3b8;padding:2px 10px 2px 0;white-space:nowrap;vertical-align:top;width:120px'>" +
+        ottDebugHudEsc(k) +
+        "</td>" +
+        "<td style='color:" +
+        (bad ? "#ff8a8a" : "#e8f0fb") +
+        ";padding:2px 0;vertical-align:top;word-break:break-word'>" +
+        ottDebugHudEsc(v) +
+        "</td></tr>"
+    );
+}
+
 function ottDebugHudSpark(series: number, color: string, h: number): string {
     var a = _ottDbgHudChart[series],
         max = _ottDbgHudChartMax[series] || 1,
-        w = 4,
+        w = 3,
         tw = OTT_DEBUG_CHART_N * w,
         o =
             "<div style='width:" +
             tw +
-            "px;height:" +
+            "px;max-width:100%;height:" +
             h +
-            "px;background:rgba(255,255,255,.04);overflow:hidden;white-space:nowrap'>";
+            "px;background:rgba(255,255,255,.04);overflow:hidden;white-space:nowrap;border:1px solid rgba(255,255,255,.06);box-sizing:border-box'>";
     for (var i = 0; i < OTT_DEBUG_CHART_N; i++) {
         var v = i < a.length ? a[i] : 0,
-            bh = Math.round((v / max) * (h - 2));
+            bh = Math.round((v / max) * (h - 4));
         if (bh < 1 && v > 0) bh = 1;
         o +=
             "<span style='display:inline-block;vertical-align:bottom;width:" +
@@ -490,21 +766,15 @@ function ottDebugHudSpark(series: number, color: string, h: number): string {
     return o + "</div>";
 }
 
-function ottDebugHudRow(k: string, v: string, bad?: boolean): string {
-    return (
-        "<tr><td style='color:#8ea3b8;padding:1px 8px 1px 0;white-space:nowrap'>" +
-        ottDebugHudEsc(k) +
-        "</td><td style='color:" +
-        (bad ? "#ff8a8a" : "#e8f0fb") +
-        ";padding:1px 0'>" +
-        ottDebugHudEsc(v) +
-        "</td></tr>"
-    );
-}
 function ottDebugUpdateHud(): void {
     if (!_ottDbgEnabled || !_ottDbgHudOn) return;
     ottDebugEnsureHud();
     if (!_ottDbgHudEl) return;
+    if (!ottDebugShouldShowHud()) {
+        ottDebugHideHud();
+        return;
+    }
+    _ottDbgHudEl.style.display = "block";
     var v =
         _ottDbgVideo ||
         (document.getElementById("video") as HTMLVideoElement | null);
@@ -515,6 +785,8 @@ function ottDebugUpdateHud(): void {
     ottDebugHudPushSample(0, bw);
     ottDebugHudPushSample(1, buf);
     ottDebugHudPushSample(2, mbps > 0 ? mbps : 0);
+    var droppedCount = v ? ottDebugDroppedFrames(v) : -1;
+    ottDebugHudPushSample(3, droppedCount > 0 ? droppedCount : 0);
     var body =
         _ottDbgHudEl.children.length > 1
             ? (_ottDbgHudEl.children[1] as HTMLElement)
@@ -526,24 +798,37 @@ function ottDebugUpdateHud(): void {
         ottDebugHudRow(
             "Session",
             (_ottDbgSession || "-") +
-                " " +
+                "  port " +
                 (ottDebugPort() || "-") +
-                " " +
+                "  id " +
                 (ottDebugEnsurePlayerId() || "-")
         )
     );
     if (!v) {
         L.push(ottDebugHudRow("State", "no video"));
     } else {
+        var conn = ottDebugHudConnection();
+        var mode = ottDebugHudMode(v);
+        var lvlInfo = ottDebugCurrentLevelInfo();
         L.push(
             ottDebugHudRow(
                 "State",
                 (v.paused ? "paused" : "playing") +
-                    " rs=" +
+                    "  rs=" +
                     v.readyState +
-                    " ns=" +
-                    v.networkState,
+                    "  ns=" +
+                    v.networkState +
+                    "  " +
+                    mode,
                 v.readyState < 2 && !v.paused
+            )
+        );
+        L.push(
+            ottDebugHudRow(
+                "Time",
+                ottDebugHudFmtTime(v) +
+                    "  rate " +
+                    (typeof v.playbackRate === "number" ? v.playbackRate : 1)
             )
         );
         L.push(
@@ -552,50 +837,51 @@ function ottDebugUpdateHud(): void {
                 (v.videoWidth || 0) +
                     "x" +
                     (v.videoHeight || 0) +
-                    " " +
-                    (mbps >= 0 ? mbps + " Mbps" : "n/a")
+                    "  " +
+                    (mbps >= 0 ? mbps + " Mbps" : "Mbps n/a") +
+                    (lvlInfo ? "  " + lvlInfo : "")
             )
         );
         L.push(
             ottDebugHudRow(
                 "Buffer",
-                (buf.toFixed ? buf.toFixed(2) : buf) + " s",
+                (buf.toFixed ? buf.toFixed(2) : String(buf)) + " s",
                 buf > 0 && buf < 2
             )
         );
-        var d = ottDebugDroppedFrames(v);
-        if (d >= 0) L.push(ottDebugHudRow("Dropped", String(d), d > 0));
-    }
-    var hls = _ottDbgHls;
-    if (hls) {
-        var lvls = hls.levels || [];
         L.push(
-            ottDebugHudRow(
-                "HLS",
-                "lvl " +
-                    hls.currentLevel +
-                    "/" +
-                    lvls.length +
-                    " bw " +
-                    (hls.bandwidthEstimate != null
-                        ? Math.round(hls.bandwidthEstimate / 1000) + "k"
-                        : "n/a")
-            )
+            ottDebugHudRow("Frames", ottDebugDroppedRate(v), droppedCount > 0)
         );
-    } else {
-        L.push(ottDebugHudRow("HLS", "not active"));
+        if (conn) L.push(ottDebugHudRow("Network", conn));
+        var hls = _ottDbgHls;
+        if (hls) {
+            var lvls = hls.levels || [];
+            L.push(
+                ottDebugHudRow(
+                    "HLS",
+                    "level " +
+                        hls.currentLevel +
+                        "/" +
+                        lvls.length +
+                        "  bw " +
+                        (hls.bandwidthEstimate != null
+                            ? Math.round(hls.bandwidthEstimate / 1000) + " kbps"
+                            : "n/a") +
+                        "  cap " +
+                        hls.autoLevelCapping
+                )
+            );
+        } else {
+            L.push(ottDebugHudRow("HLS", "not active"));
+        }
     }
-    var stallAge =
-        _ottDbgStallSince > 0
-            ? Math.round((Date.now() - _ottDbgStallSince) / 1000) + "s"
-            : "-";
     R.push(
         ottDebugHudRow(
             "Stalls",
             _ottDbgStallCount +
-                " tot " +
+                "  total " +
                 Math.round(_ottDbgStallTotalMs / 1000) +
-                "s max " +
+                "s  max " +
                 Math.round(_ottDbgStallMaxMs / 1000) +
                 "s",
             _ottDbgStallCount > 0
@@ -604,11 +890,14 @@ function ottDebugUpdateHud(): void {
     R.push(
         ottDebugHudRow(
             "Wait/Err",
-            _ottDbgWaitingCount +
-                " / " +
+            "waiting " +
+                _ottDbgWaitingCount +
+                "  errors " +
                 _ottDbgErrorCount +
-                " age " +
-                stallAge,
+                "  stall " +
+                (_ottDbgStallSince > 0
+                    ? Math.round((Date.now() - _ottDbgStallSince) / 1000) + "s"
+                    : "-"),
             _ottDbgErrorCount > 0 || _ottDbgStallSince > 0
         )
     );
@@ -626,36 +915,56 @@ function ottDebugUpdateHud(): void {
             _ottDbgRing.length +
                 "/" +
                 OTT_DEBUG_RING_MAX +
-                " drop " +
+                "  drop " +
                 _ottDbgDropped,
             _ottDbgDropped > 0
         )
     );
+    if ((window as any).__ottDebugInput) {
+        R.push(
+            ottDebugHudRow(
+                "Input",
+                String((window as any).__ottDebugInput() || "-")
+            )
+        );
+    }
     var html =
         "<table style='width:100%;border-collapse:collapse;table-layout:fixed'><tr>" +
-        "<td style='width:50%;vertical-align:top;padding-right:8px'><table style='width:100%;border-collapse:collapse'>" +
-        L.join("") +
-        "</table></td>" +
-        "<td style='width:50%;vertical-align:top;padding-left:8px;border-left:1px solid rgba(255,255,255,.12)'><table style='width:100%;border-collapse:collapse'>" +
-        R.join("") +
-        "</table></td></tr></table>" +
-        "<div style='margin-top:6px;border-top:1px solid rgba(255,255,255,.12);padding-top:4px'><table style='width:100%;border-collapse:collapse'><tr>" +
-        "<td style='width:33%;padding-right:6px'><div style='color:#8ea3b8'>BW kbps</div>" +
-        ottDebugHudSpark(0, "#57c7ff", 30) +
-        "<div style='color:#cfe8ff'>" +
-        (bw > 0 ? bw + "k" : "n/a") +
-        "</div></td>" +
-        "<td style='width:33%;padding-right:6px'><div style='color:#8ea3b8'>Buffer</div>" +
-        ottDebugHudSpark(1, "#7ee081", 30) +
-        "<div style='color:#d9f7da'>" +
-        (buf > 0 ? buf.toFixed(2) + "s" : "n/a") +
-        "</div></td>" +
-        "<td style='width:33%'><div style='color:#8ea3b8'>Video</div>" +
-        ottDebugHudSpark(2, "#ffcc66", 30) +
-        "<div style='color:#ffe8b0'>" +
-        (mbps > 0 ? mbps.toFixed(2) + "M" : "n/a") +
-        "</div></td>" +
-        "</tr></table></div>";
+        "<td style='width:55%;vertical-align:top;padding-right:10px'><table style='width:100%;border-collapse:collapse;table-layout:fixed'>";
+    for (var i = 0; i < L.length; i++) html += L[i];
+    html +=
+        "</table></td><td style='width:45%;vertical-align:top;border-left:1px solid rgba(255,255,255,.12);padding-left:10px'><table style='width:100%;border-collapse:collapse;table-layout:fixed'>";
+    for (var j = 0; j < R.length; j++) html += R[j];
+    html += "</table></td></tr></table>";
+    html +=
+        "<div style='margin-top:8px;border-top:1px solid rgba(255,255,255,.12);padding-top:6px'>";
+    html +=
+        "<table style='width:100%;border-collapse:collapse;table-layout:fixed'><tr>";
+    html +=
+        "<td style='width:25%;vertical-align:top;padding-right:8px'><div style='color:#8ea3b8;margin-bottom:2px'>BW <span style='color:#d7e2ea'>" +
+        (bw > 0 ? bw + " kbps" : "n/a") +
+        "</span></div>" +
+        ottDebugHudSpark(0, "#6dc7ff", 44) +
+        "</td>";
+    html +=
+        "<td style='width:25%;vertical-align:top;padding-right:8px'><div style='color:#8ea3b8;margin-bottom:2px'>Buffer <span style='color:#d7e2ea'>" +
+        (buf > 0 ? (buf.toFixed ? buf.toFixed(2) : buf) + " s" : "n/a") +
+        "</span></div>" +
+        ottDebugHudSpark(1, "#7ee08a", 44) +
+        "</td>";
+    html +=
+        "<td style='width:25%;vertical-align:top;padding-right:8px'><div style='color:#8ea3b8;margin-bottom:2px'>Video <span style='color:#d7e2ea'>" +
+        (mbps > 0 ? mbps + " Mbps" : "n/a") +
+        "</span></div>" +
+        ottDebugHudSpark(2, "#ffd36d", 44) +
+        "</td>";
+    html +=
+        "<td style='width:25%;vertical-align:top'><div style='color:#8ea3b8;margin-bottom:2px'>Dropped <span style='color:#d7e2ea'>" +
+        (droppedCount >= 0 ? String(droppedCount) : "n/a") +
+        "</span></div>" +
+        ottDebugHudSpark(3, "#ff8a8a", 44) +
+        "</td>";
+    html += "</tr></table></div>";
     target.innerHTML = html;
 }
 

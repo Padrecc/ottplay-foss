@@ -5,16 +5,16 @@
       "elf_machine": "AArch64",
       "original_package_provenance": {
         "archive_signing_fingerprint": "F6ECB3762474EDA9D21B7022871920D1991BC93C",
-        "inrelease_sha256": "f557e84c8c3739e75965702e3c7db2fc03511e7c93caf88f5d42862c10d7a374",
-        "package_index_sha256": "fd4b5ce11288751b643255f7c69e7ef8ba57f6a5d5a7b7bd8682da6cc2373642",
-        "package_index_url": "https://ports.ubuntu.com/ubuntu-ports/dists/noble-security/main/binary-arm64/by-hash/SHA256/fd4b5ce11288751b643255f7c69e7ef8ba57f6a5d5a7b7bd8682da6cc2373642",
-        "sha256": "7d6b314255416a9da95717ee099c612eba6dd907378c216cc0bad96bd915f7e0",
-        "size": 690936,
-        "source_index_sha256": "56beae0a11eb9fbb9b65aca5d79308d42139f171adafd92018293855f8a43e91",
-        "source_index_url": "https://ports.ubuntu.com/ubuntu-ports/dists/noble-security/main/source/by-hash/SHA256/56beae0a11eb9fbb9b65aca5d79308d42139f171adafd92018293855f8a43e91",
-        "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gst-plugins-base1.0/gstreamer1.0-plugins-base_1.24.2-1ubuntu0.7_arm64.deb"
+        "inrelease_sha256": "c2ce3e7c1dca2fbadda982756504a98853abeb5c7700e2b7fd5451e8f0d4dfac",
+        "package_index_sha256": "25008fba9e83293db65661776a4309fa7ece392f5ed4d85a6f1331169360da05",
+        "package_index_url": "https://ports.ubuntu.com/ubuntu-ports/dists/noble-security/main/binary-arm64/by-hash/SHA256/25008fba9e83293db65661776a4309fa7ece392f5ed4d85a6f1331169360da05",
+        "sha256": "02a4d6776aaec0c6a2f7adda62359a16f510b013d8c780c308d88bbf90571864",
+        "size": 691964,
+        "source_index_sha256": "ea15e58b33679e486873cda18f08cb7168697a5bc0e50578aa6ffe59ae64f533",
+        "source_index_url": "https://ports.ubuntu.com/ubuntu-ports/dists/noble-security/main/source/by-hash/SHA256/ea15e58b33679e486873cda18f08cb7168697a5bc0e50578aa6ffe59ae64f533",
+        "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gst-plugins-base1.0/gstreamer1.0-plugins-base_1.24.2-1ubuntu0.8_arm64.deb"
       },
-      "original_plugin_sha256": "cf9793404b3ead8ab7ac85730a02faed4b971719cf8901bfbe925081b2ead485",
+      "original_plugin_sha256": "157a34f7b7026bc883fc6a19bd3aade42bb83bdd50b97a629d3788b1394bd7bb",
       "triplet": "aarch64-linux-gnu"
     },
     "x86_64": {
@@ -22,16 +22,16 @@
       "elf_machine": "Advanced Micro Devices X86-64",
       "original_package_provenance": {
         "archive_signing_fingerprint": "F6ECB3762474EDA9D21B7022871920D1991BC93C",
-        "inrelease_sha256": "f557e84c8c3739e75965702e3c7db2fc03511e7c93caf88f5d42862c10d7a374",
-        "package_index_sha256": "c78569dcfeba8310e9aacb7dbf8db8a72136bd8fc2acca7d96e6bacb1ee13615",
-        "package_index_url": "https://archive.ubuntu.com/ubuntu/dists/noble-security/main/binary-amd64/by-hash/SHA256/c78569dcfeba8310e9aacb7dbf8db8a72136bd8fc2acca7d96e6bacb1ee13615",
-        "sha256": "d0246839f55cf4e0e0fe83065507ab86eb3ccea48f03b45a22266e08e426be80",
-        "size": 720992,
-        "source_index_sha256": "56beae0a11eb9fbb9b65aca5d79308d42139f171adafd92018293855f8a43e91",
-        "source_index_url": "https://archive.ubuntu.com/ubuntu/dists/noble-security/main/source/by-hash/SHA256/56beae0a11eb9fbb9b65aca5d79308d42139f171adafd92018293855f8a43e91",
-        "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/gst-plugins-base1.0/gstreamer1.0-plugins-base_1.24.2-1ubuntu0.7_amd64.deb"
+        "inrelease_sha256": "5927729e88325952c17512bb397e262603aadae6d875635d2c0b16fdd7875afd",
+        "package_index_sha256": "7daa0005d27f7c4569917462c577ab4f6fe551ea43d15f7151b45d75a86e86df",
+        "package_index_url": "https://archive.ubuntu.com/ubuntu/dists/noble-security/main/binary-amd64/by-hash/SHA256/7daa0005d27f7c4569917462c577ab4f6fe551ea43d15f7151b45d75a86e86df",
+        "sha256": "80789297f745819e7d6bd286e8cae625925ded6444db9134eda420e1956c304e",
+        "size": 721966,
+        "source_index_sha256": "96b4e8e73de1b48e4b687c692de3a47c08428479c37a9f7da4b096651bc543c7",
+        "source_index_url": "https://archive.ubuntu.com/ubuntu/dists/noble-security/main/source/by-hash/SHA256/96b4e8e73de1b48e4b687c692de3a47c08428479c37a9f7da4b096651bc543c7",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/gst-plugins-base1.0/gstreamer1.0-plugins-base_1.24.2-1ubuntu0.8_amd64.deb"
       },
-      "original_plugin_sha256": "5459418a1ff25e78089377bf2f826fca731f2c254be83d9118fcf68b04c814fa",
+      "original_plugin_sha256": "7f1917ea410f3ed09a0cd85909949babe0f591d12a97709fbeea3b56a2659d0a",
       "triplet": "x86_64-linux-gnu"
     }
   },
@@ -115,6 +115,30 @@
     {
       "name": "CVE-2026-119842.patch",
       "sha256": "9494aff867f3c685d406693ada3ee318ab3a6905ef119aacf75a96cf61fab0e3"
+    },
+    {
+      "name": "CVE-2026-125712-pre1.patch",
+      "sha256": "46ddbe10801c943b9e53f54d1c4cf5d6c5dc0113f76bd1aeba0b27fc2e1181ef"
+    },
+    {
+      "name": "CVE-2026-125712.patch",
+      "sha256": "929ce99d948d6959a8b1d5167c0fd643ae80245017b05af5c3f4af1959707885"
+    },
+    {
+      "name": "CVE-2026-125712-post1.patch",
+      "sha256": "e3378df5273a6c86a96a17b0b20371cf18269cbdc82e72ec96292c63adf03632"
+    },
+    {
+      "name": "CVE-2026-125712-post2.patch",
+      "sha256": "1e8255c00764962850bc55d383cacd76e91b13e45e8df5d04717f4dd8e3e7422"
+    },
+    {
+      "name": "CVE-2026-125040.patch",
+      "sha256": "7b6bdf239506c80eb051fd4f2625fbfffb99cc2246e03b3fe9eee0832d8a2765"
+    },
+    {
+      "name": "CVE-2026-125040-post1.patch",
+      "sha256": "d69fd048fcffa8fe6747c91566388d20c978998de0115300bc8f07a320b30c2a"
     }
   ],
   "patches": {
@@ -133,18 +157,18 @@
       "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gst-plugins-base1.0/gst-plugins-base1.0_1.24.2.orig.tar.xz"
     },
     {
-      "name": "gst-plugins-base1.0_1.24.2-1ubuntu0.7.debian.tar.xz",
-      "sha256": "149d7c97badd7dfeccb0186fe4b593c00dfc2885c8b33048728abdce8642c5b2",
-      "size": 64136,
-      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gst-plugins-base1.0/gst-plugins-base1.0_1.24.2-1ubuntu0.7.debian.tar.xz"
+      "name": "gst-plugins-base1.0_1.24.2-1ubuntu0.8.debian.tar.xz",
+      "sha256": "a817d024826c3778441d3f6371b9fb58af76a1b012655e5dd28cb838e9bdcb0a",
+      "size": 72836,
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gst-plugins-base1.0/gst-plugins-base1.0_1.24.2-1ubuntu0.8.debian.tar.xz"
     },
     {
-      "name": "gst-plugins-base1.0_1.24.2-1ubuntu0.7.dsc",
-      "sha256": "fd76f4f773826868490fda76c5ba8374a25b41092896355bb254d41051d0e8c7",
+      "name": "gst-plugins-base1.0_1.24.2-1ubuntu0.8.dsc",
+      "sha256": "9bb1879a3d59552c9ef53127a8aed316acd09a288e41c3d2beff7a0b2d1e1493",
       "size": 4150,
-      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gst-plugins-base1.0/gst-plugins-base1.0_1.24.2-1ubuntu0.7.dsc"
+      "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gst-plugins-base1.0/gst-plugins-base1.0_1.24.2-1ubuntu0.8.dsc"
     }
   ],
-  "source_package_version": "1.24.2-1ubuntu0.7",
+  "source_package_version": "1.24.2-1ubuntu0.8",
   "upstream_commit": "03febb5048d0612157fad0ddadeaaeed924aadf0"
 }

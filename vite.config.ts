@@ -670,6 +670,43 @@ export default defineConfig(({ mode }) => ({
                 stagePlayerAssets(__dirname, outDir, androidFlavor || "full");
                 stageHomeIntegration(__dirname, outDir);
                 stageHostedEpg(outDir);
+                // Static MSX bootstrap for the hosted site: the local Rust
+                // server generates these per-host, but here.now only serves
+                // files, and its SPA fallback returns index.html for missing
+                // paths, which MSX fails to parse as JSON.
+                if (!androidFlavor) {
+                    const msxAction = "link:https://player.ottplay.here.now/";
+                    mkdirSync(join(outDir, "msx"), { recursive: true });
+                    writeFileSync(
+                        join(outDir, "msx/start.json"),
+                        JSON.stringify({
+                            name: "OTT-play FOSS",
+                            version: "1.0.0",
+                            parameter:
+                                "content:{PREFIX}{SERVER}/msx/content.json",
+                        })
+                    );
+                    writeFileSync(
+                        join(outDir, "msx/content.json"),
+                        JSON.stringify({
+                            headline: "OTT-play FOSS",
+                            action: msxAction,
+                            pages: [
+                                {
+                                    items: [
+                                        {
+                                            type: "default",
+                                            layout: "0,0,12,2",
+                                            icon: "play-circle-outline",
+                                            label: "Open OTT-play FOSS",
+                                            action: msxAction,
+                                        },
+                                    ],
+                                },
+                            ],
+                        })
+                    );
+                }
                 await stageHostedSwop(
                     outDir,
                     resolve(androidCompileRoot || __dirname, "build")
@@ -735,6 +772,28 @@ export default defineConfig(({ mode }) => ({
                 copyRuntimeAssets(outDir, mobileDir);
                 removeDuplicatePlayerAssets(mobileDir);
                 stageNativeRuntime(mobileDir, "capacitor");
+                // Hosted-only extras, staged after the Tauri/Capacitor copies
+                // so demo media never leaks into native packages. Demo files
+                // are generated locally (scripts/generate-demo-media.sh) and
+                // are absent by design in CI package builds.
+                writeFileSync(
+                    join(outDir, "robots.txt"),
+                    "User-agent: *\nAllow: /\n"
+                );
+                const demoSrc = resolve(
+                    __dirname,
+                    ".local-artifacts/demo-media"
+                );
+                if (existsSync(join(demoSrc, "pattern.mp4"))) {
+                    cpSync(demoSrc, join(outDir, "demo"), {
+                        recursive: true,
+                    });
+                } else {
+                    console.log(
+                        "No local demo media; hosted demo skipped " +
+                            "(run scripts/generate-demo-media.sh)"
+                    );
+                }
                 writeBuildBundleReport(
                     __dirname,
                     result.report,

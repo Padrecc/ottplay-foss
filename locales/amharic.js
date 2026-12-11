@@ -1149,6 +1149,7 @@ var keyStrings = {
         "መቆጣጠሪያ ለመምረጥ ግራ/ቀኝ፣ ለማንቃት እሺ፣ ለማሸብለል ላይ/ታች ይጠቀሙ።",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "ሙሉውን ሊንክ ይጠቀሙ ከ# በኋላ ያለውን ክፍል ጨምሮ። ለሌላ ሰው አታካፍለው።",
+    "Use TV volume control": "የቴሌቪዥን ድምጽ መቆጣጠሪያ ተጠቀም",
     "Use Up / Down to scroll. Back to close.":
         "ለማሸብለል ላይ / ታች ይጠቀሙ። ለመዝጋት ተመለስ ይጫኑ።",
     Username: "የተጠቃሚ ስም",

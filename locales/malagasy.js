@@ -1259,6 +1259,7 @@ var keyStrings = {
         "Ampiasao HAVIA/HAVANANA hisafidianana fanaraha-maso, ENY ARY hampandehanana azy, ary AMBONY/AMBANY hikisahana.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Ampiasao ny rohy feno, ao anatin'izany ny ampahany aorian'ny #. Aza zaraina amin'olona izany.",
+    "Use TV volume control": "Ampiasao ny fanaraha-maso ny feon'ny TV",
     "Use Up / Down to scroll. Back to close.":
         "Ampiasao Ambony / Ambany hikisahana. Miverina mba hanakatona.",
     Username: "Anaran'ny mpampiasa",

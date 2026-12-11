@@ -1194,6 +1194,7 @@ var keyStrings = {
         "VLEVO/VPRAVO — výběr prvku, OK — aktivace, NAHORU/DOLŮ — posouvání.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Použijte úplný odkaz, včetně části za #. Nesdílejte to s nikým jiným.",
+    "Use TV volume control": "Použít ovládání hlasitosti televizoru",
     "Use Up / Down to scroll. Back to close.":
         "Posouvejte pomocí Nahoru / Dolů. Zpět zavře obrazovku.",
     Username: "Uživatelské jméno",

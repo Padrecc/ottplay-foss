@@ -1169,6 +1169,7 @@ var keyStrings = {
         "নিয়ন্ত্ৰণ বাছিবলৈ বাওঁ/সোঁ, সক্ৰিয় কৰিবলৈ OK আৰু স্ক্ৰ’ল কৰিবলৈ ওপৰ/তল ব্যৱহাৰ কৰক।",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "# ৰ পিছৰ অংশটোকে ধৰি সম্পূৰ্ণ লিংকটো ব্যৱহাৰ কৰক। আন কাৰোবাৰ লগত শ্বেয়াৰ নকৰিব।",
+    "Use TV volume control": "টিভিৰ ভলিউম নিয়ন্ত্ৰণ ব্যৱহাৰ কৰক",
     "Use Up / Down to scroll. Back to close.":
         "স্ক্ৰ’ল কৰিবলৈ ওপৰ / তল ব্যৱহাৰ কৰক। বন্ধ কৰিবলৈ পিছলৈ টিপক।",
     Username: "ব্যৱহাৰকাৰীৰ নাম",

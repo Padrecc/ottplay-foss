@@ -1222,6 +1222,7 @@ var keyStrings = {
         "Gebruik LINKS/RECHTS om een bedieningselement te kiezen, OK om het te activeren en OMHOOG/OMLAAG om te scrollen.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Gebruik de volledige link, inclusief het gedeelte na #. Deel het niet met iemand anders.",
+    "Use TV volume control": "Tv-volumeregeling gebruiken",
     "Use Up / Down to scroll. Back to close.":
         "Gebruik Omhoog / Omlaag om te scrollen. Terug om te sluiten.",
     Username: "Gebruikersnaam",

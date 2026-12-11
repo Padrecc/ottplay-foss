@@ -1230,6 +1230,7 @@ var keyStrings = {
         "Isticmaal BIDIX/MIDIG si aad u doorato badhan, HAGAAG si aad u hawlgeliso, iyo KOR/HOOS si aad u rogto.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Isticmaal xiriiriyaha buuxa, oo ay ku jirto qaybta ka dambeysa #. Cid kale ha la wadaagin.",
+    "Use TV volume control": "Isticmaal xakamaynta codka TV-ga",
     "Use Up / Down to scroll. Back to close.":
         "Isticmaal Kor / Hoos si aad u rogto. Dib si aad u xidho.",
     Username: "Magaca isticmaalaha",

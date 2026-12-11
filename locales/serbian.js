@@ -1209,6 +1209,7 @@ var keyStrings = {
         "Користите ЛЕВО/ДЕСНО да изаберете контролу, ОК да је активирате и ГОРЕ/ДОЛЕ да се померате.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Користите целу везу, укључујући део после #. Не делите то ни са ким другим.",
+    "Use TV volume control": "Користи контролу јачине звука телевизора",
     "Use Up / Down to scroll. Back to close.":
         "Користите горе/доле за померање. Назад на затварање.",
     Username: "Корисничко име",

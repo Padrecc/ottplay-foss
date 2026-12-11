@@ -1199,6 +1199,7 @@ var keyStrings = {
         "Dolandyryşy saýlamak üçin ÇEP/SAG, işletmek üçin OK, süýşürmek üçin ÝOKARY/AŞAK düwmelerini ulanyň.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Doly baglanyşygy ulanyň, # -den soň bölegi. Başga biri bilen paýlaşmaň.",
+    "Use TV volume control": "Telewizoryň ses dolandyryşyny ulan",
     "Use Up / Down to scroll. Back to close.":
         "Süýşürmek üçin Ýokary / Aşak düwmelerini ulanyň. Ýapmak üçin Yza basyň.",
     Username: "Ulanyjy ady",

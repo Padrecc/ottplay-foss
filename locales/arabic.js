@@ -1175,6 +1175,7 @@ var keyStrings = {
         "استخدم يسار/يمين لتحديد عنصر تحكم، وموافق لتنشيطه، وأعلى/أسفل للتمرير.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "استخدم الرابط الكامل، بما في ذلك الجزء الذي يلي #. لا تشاركها مع أي شخص آخر.",
+    "Use TV volume control": "استخدام التحكم في مستوى صوت التلفزيون",
     "Use Up / Down to scroll. Back to close.":
         "استخدم لأعلى / لأسفل للتمرير. العودة إلى الإغلاق.",
     Username: "اسم المستخدم",

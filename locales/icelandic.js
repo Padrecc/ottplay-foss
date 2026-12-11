@@ -1193,6 +1193,7 @@ var keyStrings = {
         "Notaðu VINSTRI/HÆGRI til að velja stjórnhnapp, OK til að virkja hann og UPP/NIÐUR til að skruna.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Notaðu allan hlekkinn, þar á meðal hlutann á eftir #. Ekki deila því með öðrum.",
+    "Use TV volume control": "Nota hljóðstyrksstýringu sjónvarpsins",
     "Use Up / Down to scroll. Back to close.":
         "Notaðu Upp/Niður til að skruna. Til baka til að loka.",
     Username: "Notandanafn",

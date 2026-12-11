@@ -1216,6 +1216,7 @@ var keyStrings = {
         "LEWO/PRAWO — wybór elementu, OK — aktywacja, GÓRA/DÓŁ — przewijanie.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Użyj pełnego linku, łącznie z częścią po #. Nie udostępniaj go nikomu innemu.",
+    "Use TV volume control": "Użyj sterowania głośnością telewizora",
     "Use Up / Down to scroll. Back to close.":
         "Przewijaj przyciskami Góra / Dół. Wstecz zamyka ekran.",
     Username: "Nazwa użytkownika",

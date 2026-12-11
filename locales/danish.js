@@ -1204,6 +1204,7 @@ var keyStrings = {
         "Brug VENSTRE/HØJRE for at vælge en kontrol, OK for at aktivere den, og OP/NED for at rulle.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Brug hele linket, inklusive delen efter #. Del det ikke med andre.",
+    "Use TV volume control": "Brug tv'ets lydstyrkekontrol",
     "Use Up / Down to scroll. Back to close.":
         "Brug op/ned til at rulle. Tilbage for at lukke.",
     Username: "Brugernavn",

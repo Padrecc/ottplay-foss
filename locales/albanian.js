@@ -1228,6 +1228,7 @@ var keyStrings = {
         "Përdorni MAJTAS/DJATHTAS për të zgjedhur një kontroll, OK për ta aktivizuar dhe LART/POSHTË për të lëvizur.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Përdorni lidhjen e plotë, duke përfshirë pjesën pas #. Mos e ndani me askënd tjetër.",
+    "Use TV volume control": "Përdor kontrollin e volumit të TV-së",
     "Use Up / Down to scroll. Back to close.":
         "Përdorni Lart/Poshtë për të lëvizur. Mbrapa për ta mbyllur.",
     Username: "Emri i përdoruesit",

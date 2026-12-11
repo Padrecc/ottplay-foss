@@ -1204,6 +1204,7 @@ var keyStrings = {
         "Använd VÄNSTER/HÖGER för att välja, OK för att aktivera och UPP/NED för att rulla.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Använd hela länken, inklusive delen efter #. Dela det inte med någon annan.",
+    "Use TV volume control": "Använd tv:ns volymkontroll",
     "Use Up / Down to scroll. Back to close.":
         "Använd Upp / Ned för att rulla. Tillbaka för att stänga.",
     Username: "Användarnamn",

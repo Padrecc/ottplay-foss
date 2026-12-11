@@ -1205,6 +1205,7 @@ var keyStrings = {
         "LEFT/RIGHT を使用してコントロールを選択し、OK を使用してアクティブにし、UP/DOWN を使用してスクロールします。",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "#以降の部分も含めた完全なリンクを使用してください。他の人と共有しないでください。",
+    "Use TV volume control": "テレビの音量コントロールを使用",
     "Use Up / Down to scroll. Back to close.":
         "上/下でスクロールします。戻って閉じます。",
     Username: "ユーザー名",

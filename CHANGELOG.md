@@ -49,6 +49,14 @@
 
 ## Unreleased
 
+- Add the Samsung Tizen setting "Use TV volume control", enabled by default on
+  Tizen and off elsewhere. When enabled and the TV's volume control is
+  available, the player reads and sets the TV's own volume and mute state,
+  keeps the video element at 100%, leaves the volume keys and on-screen display
+  to Samsung, and no longer changes the TV volume on channel switches. The
+  previous player volume and overlay return when the setting is off or the TV
+  volume control is unavailable or fails.
+
 - Browse Modern media catalogues in separate category rows with keyboard,
   mouse-wheel and touch navigation. Preserve the selected occurrence and
   existing playback actions while rendering only a bounded window of cards.

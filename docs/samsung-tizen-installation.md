@@ -120,6 +120,33 @@ Check the actual TV after installation:
 - Check audio/subtitle selection only where the source and active engine expose it.
 - Verify network recovery without losing the profile.
 
+### TV volume control
+
+**Settings → Use TV volume control** is shown only on Samsung Tizen and is
+enabled by default. When enabled and Samsung's TV audio API
+(`tizen.tvaudiocontrol`) is
+available, the player reads the actual TV volume at startup, and every volume
+and mute change goes to the TV (levels are limited to 0-100). The player keeps
+its `<video>` element at 100%, does not register the `VolumeUp`, `VolumeDown`
+and `VolumeMute` keys so Samsung handles them and shows its own display, and
+does not draw its left-side volume bar or mute overlay. Changing channels or
+streams leaves the TV volume unchanged.
+
+The Tizen package loads Samsung's `$WEBAPIS/webapis/webapis.js` before the
+player scripts and declares the `http://tizen.org/privilege/tv.audio`
+privilege, which the installer accepts together with `internet` and
+`tv.inputdevice`.
+
+When the setting is disabled, or the TV audio API is missing or throws,
+the player uses the HTML5 volume and its overlay as on other devices. The
+choice is saved with the other player settings and is not reset by channel or
+provider changes. Other platforms keep the HTML5 volume and do not show the
+setting.
+
+On the TV, check that the volume keys change the TV volume with Samsung's
+display, that the level is unchanged after switching channels, and that turning
+the setting off restores the player's volume bar.
+
 The player retains its existing HTML video, Hls.js and Shaka engines. This
 delivery does **not** add the AVPlay decoder integration used by SamSUCKS and
 does not inherit that project's direct-play rates or codec claims. A bundled

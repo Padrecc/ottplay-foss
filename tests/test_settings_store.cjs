@@ -612,7 +612,7 @@ if (process.argv.includes("--domain-only")) {
 const { settingsSource } = require("./helpers/settings-source-fixture.cjs");
 const { compatibilitySource } = require("./helpers/english-source-fixture.cjs");
 
-function actual() {
+function actual(device) {
     const data = new Map(),
         events = [];
     const storage = {
@@ -628,6 +628,7 @@ function actual() {
         showShift: (s) => events.push(s),
         storage,
     };
+    if (device) w.ott_device = device;
     w.window = w;
     vm.createContext(w);
     vm.runInContext(compatibilitySource + settingsSource(), w);
@@ -853,6 +854,46 @@ check(
         w.sHideMenus = ["menu"];
         w.sHideMenus.push("mutated");
         assert.deepEqual(Array.from(typed.hideMenus), ["menu"]);
+    }
+);
+check(
+    "TV volume control is on by default only on Tizen and persists through saves, reloads and provider changes",
+    () => {
+        for (const [device, expected] of [
+            ["samsung/tizen", 1],
+            ["pc", 0],
+            ["lg/webos", 0],
+            ["android", 0],
+            [undefined, 0],
+        ])
+            assert.equal(
+                actual(device).typed.tvVolumeControl,
+                expected,
+                String(device)
+            );
+        const { w, typed, data, store } = actual("samsung/tizen");
+        const effects = [];
+        w.applyTvVolumeControl = () => effects.push(typed.tvVolumeControl);
+        w.loadSettings();
+        effects.length = 0;
+        assert.equal(w.saveSettings({ tvVolumeControl: 0 }), true);
+        assert.equal(data.get("sTvVolumeControl"), "0");
+        assert.deepEqual(effects, [0], "The volume keys are handed back");
+        w.loadSettings();
+        assert.equal(typed.tvVolumeControl, 0);
+        assert.equal(w.sTvVolumeControl, 0, "Legacy facade");
+        store.reload("provider");
+        assert.equal(typed.tvVolumeControl, 0, "Provider changes keep it");
+        assert.equal(w.saveSettings({ tvVolumeControl: 2 }), false);
+        data.set("sTvVolumeControl", "7");
+        w.loadSettings();
+        assert.equal(
+            typed.tvVolumeControl,
+            1,
+            "Out-of-range falls back to the Tizen default"
+        );
+        assert.equal(w.saveSettings({ tvVolumeControl: 1 }), true);
+        assert.equal(data.get("sTvVolumeControl"), "1");
     }
 );
 check(

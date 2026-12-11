@@ -34,7 +34,7 @@ function source(file, names) {
                 target: ts.ScriptTarget.ES5,
             },
         })
-        .outputText.replace(/^import .*\n/gm, "")
+        .outputText.replace(/^import[^;]*;\n/gm, "")
         .replace(/^export /gm, "");
 }
 const adapters = {
@@ -157,13 +157,19 @@ const officialCodes = {
     YELLOW: 405,
 };
 
-function fixture(code, nativeMode = "working") {
+function fixture(code, nativeMode = "working", options = {}) {
     const calls = [];
     const registered = [];
+    const unregistered = [];
     const dom = new JSDOM("<!doctype html><html><body></body></html>");
     const document = dom.window.document;
     const elements = { body: document.body, html: document.documentElement };
-    const storage = { ottplaylang: "_eng" };
+    const storage = { ottplaylang: "_eng", ...options.storage };
+    const video = document.createElement("video");
+    video.id = "video";
+    video.volume = options.videoVolume ?? 1;
+    document.body.appendChild(video);
+    elements.video = video;
     function element(id) {
         if (!elements[id]) {
             const node = document.createElement("div");
@@ -178,10 +184,20 @@ function fixture(code, nativeMode = "working") {
         calls.push("baseInit");
         return false;
     };
+    // The player's HTML5 volume functions, which the adapter wraps.
+    const baseGetVolume = () => {
+        calls.push("baseGetVolume");
+        return 42;
+    };
+    const baseSetVolume = (value) => calls.push(["baseSetVolume", value]);
+    const baseToggleMute = () => calls.push("baseToggleMute");
     const w = {
         _: (text) => text,
         $: () => chain,
+        baseStbGetVolume: baseGetVolume,
         baseStbInit: baseInit,
+        baseStbSetVolume: baseSetVolume,
+        baseStbToggleMute: baseToggleMute,
         btnDiv: () => "",
         console: { log() {} },
         document,
@@ -213,10 +229,13 @@ function fixture(code, nativeMode = "working") {
             w.isListVisible = true;
         },
         stbGetItem: (key) => storage[key],
+        stbGetVolume: baseGetVolume,
         stbInit: baseInit,
         stbSetItem: (key, value) => {
             storage[key] = value;
         },
+        stbSetVolume: baseSetVolume,
+        stbToggleMute: baseToggleMute,
         translate: (text) => text,
         version: "test",
     };
@@ -231,8 +250,16 @@ function fixture(code, nativeMode = "working") {
                 )
                     throw new Error("TV input key unavailable");
             },
+            unregisterKey(name) {
+                unregistered.push(name);
+            },
         };
         w.tizen = { tvinputdevice: input };
+        if (options.audio) {
+            if (options.audioApi === "webapis")
+                w.webapis = { audiocontrol: options.audio };
+            else w.tizen.tvaudiocontrol = options.audio;
+        }
         if (nativeMode === "throwing-getter")
             Object.defineProperty(w.tizen, "tvinputdevice", {
                 get() {
@@ -272,8 +299,32 @@ function fixture(code, nativeMode = "working") {
         key,
         registered,
         storage,
+        unregistered,
+        video,
         w,
     };
+}
+
+// Samsung's tizen.tvaudiocontrol, with controllable failures.
+function audioMock(state) {
+    const audio = {
+        calls: [],
+        getVolume() {
+            if (state.failGet) throw new Error("getVolume failed");
+            return state.volume;
+        },
+        setVolume(value) {
+            audio.calls.push(["setVolume", value]);
+            if (state.failSet) throw new Error("setVolume failed");
+            state.volume = value;
+        },
+        setMute(value) {
+            audio.calls.push(["setMute", value]);
+            state.muted = value;
+        },
+    };
+    audio[state.muteGetter || "getMute"] = () => state.muted;
+    return audio;
 }
 
 for (const [name, code] of Object.entries(adapters)) {
@@ -387,7 +438,221 @@ for (const [name, code] of Object.entries(adapters)) {
         assert.equal(broken.elements.listCaption.innerHTML, "First-run setup");
         broken.close();
     }
+    // Without audiocontrol the adapter keeps the player's HTML5 behavior.
+    assert.equal(f.w.stbNativeVolumeActive(), false, name + " no native API");
+    assert.equal(f.w.stbTvVolumeAvailable(), false, "Setting is hidden");
+    assert.equal(f.w.stbTvMuted(), null);
+    assert.equal(f.w.stbGetVolume(), 42);
+    f.w.stbSetVolume(30);
+    f.w.stbToggleMute();
+    assert.deepEqual(f.calls.slice(-3), [
+        "baseGetVolume",
+        ["baseSetVolume", 30],
+        "baseToggleMute",
+    ]);
     f.close();
+
+    // Default (setting absent): the TV owns the volume.
+    const state = { volume: 37, muted: false };
+    const audio = audioMock(state);
+    const tv = fixture(code, "working", { audio, videoVolume: 0.4 });
+    tv.w.stbInit();
+    assert.equal(tv.video.volume, 1, name + " pins <video> to 100%");
+    for (const key of ["VolumeUp", "VolumeDown", "VolumeMute"])
+        assert(
+            !tv.registered.includes(key),
+            name + " leaves " + key + " to TV"
+        );
+    assert(tv.registered.includes("ChannelUp"), "Other keys stay registered");
+    assert.equal(tv.w.stbNativeVolumeActive(), true);
+    assert.equal(tv.w.stbTvVolumeAvailable(), true);
+    assert.equal(tv.w.stbGetVolume(), 37, "Startup reads the actual TV level");
+    tv.w.stbSetVolume(65);
+    assert.equal(state.volume, 65);
+    tv.w.stbSetVolume(150);
+    assert.equal(state.volume, 100, "Upper limit is 100");
+    tv.w.stbSetVolume(-8);
+    assert.equal(state.volume, 0, "Lower limit is 0");
+    tv.w.stbSetVolume(12.6);
+    assert.equal(state.volume, 13, "Fractions are rounded");
+    const before = audio.calls.length;
+    for (const bad of [NaN, undefined, null, "loud", true])
+        tv.w.stbSetVolume(bad);
+    assert.equal(audio.calls.length, before, "Invalid values are ignored");
+    assert.equal(tv.video.volume, 1, "<video> volume never changes");
+    assert(
+        !tv.calls.some(
+            (call) => String(call).startsWith("base") && call !== "baseInit"
+        ),
+        "HTML5 volume functions are not used"
+    );
+    state.volume = 180;
+    assert.equal(tv.w.stbGetVolume(), 100, "TV level is normalized");
+    state.volume = "55";
+    assert.equal(tv.w.stbGetVolume(), 55);
+    state.volume = 20;
+    assert.equal(tv.w.stbTvMuted(), false);
+    tv.w.stbToggleMute();
+    assert.equal(state.muted, true, "Mute uses the TV");
+    assert.equal(tv.w.stbTvMuted(), true);
+    assert.equal(state.volume, 20, "Mute keeps the TV level");
+    tv.w.stbSetVolume(25);
+    assert.equal(state.muted, false, "Raising the volume unmutes the TV");
+    tv.w.stbToggleMute();
+    tv.w.stbSetVolume(0);
+    assert.equal(state.muted, true, "Zero level does not unmute");
+    tv.w.stbToggleMute();
+    assert.equal(state.muted, false);
+    assert.equal(tv.video.muted, false, "<video> is not muted by the app");
+    tv.close();
+
+    // isMute is accepted as the mute getter name.
+    const alt = { volume: 10, muted: true, muteGetter: "isMute" };
+    const altTv = fixture(code, "working", { audio: audioMock(alt) });
+    assert.equal(altTv.w.stbTvMuted(), true);
+    altTv.w.stbToggleMute();
+    assert.equal(alt.muted, false);
+    altTv.close();
+
+    // Disabled by the user: the player's volume and key registration return.
+    const offState = { volume: 37, muted: false };
+    const offAudio = audioMock(offState);
+    const off = fixture(code, "working", {
+        audio: offAudio,
+        storage: { sTvVolumeControl: "0" },
+    });
+    off.w.stbInit();
+    for (const key of ["VolumeUp", "VolumeDown", "VolumeMute"])
+        assert(off.registered.includes(key), name + " registers " + key);
+    assert.equal(off.w.stbNativeVolumeActive(), false);
+    assert.equal(off.w.stbTvVolumeAvailable(), true, "Setting stays visible");
+    assert.equal(off.w.stbTvMuted(), null);
+    assert.equal(off.w.stbGetVolume(), 42);
+    off.w.stbSetVolume(70);
+    off.w.stbToggleMute();
+    assert.deepEqual(off.calls.slice(-3), [
+        "baseGetVolume",
+        ["baseSetVolume", 70],
+        "baseToggleMute",
+    ]);
+    assert.deepEqual(offAudio.calls, [], "TV is untouched when disabled");
+    assert.equal(offState.volume, 37);
+
+    // Toggling the setting hands the keys to Samsung and takes them back.
+    off.w.stbSetItem("sTvVolumeControl", "1");
+    off.w.applyTvVolumeControl();
+    assert.deepEqual(off.unregistered, [
+        "VolumeUp",
+        "VolumeDown",
+        "VolumeMute",
+    ]);
+    assert.equal(off.w.stbNativeVolumeActive(), true);
+    off.registered.length = 0;
+    off.w.stbSetItem("sTvVolumeControl", "0");
+    off.w.applyTvVolumeControl();
+    assert.deepEqual(off.registered, ["VolumeUp", "VolumeDown", "VolumeMute"]);
+    off.close();
+
+    // API failures fall back to the <video> behavior without throwing.
+    for (const [label, failure] of [
+        ["getVolume throws", { volume: 5, failGet: true }],
+        ["getVolume is invalid", { volume: "n/a" }],
+        ["getVolume is null", { volume: null }],
+    ]) {
+        const broken = fixture(code, "working", {
+            audio: audioMock(failure),
+        });
+        assert.doesNotThrow(() => broken.w.stbInit(), name + " " + label);
+        assert.equal(broken.w.stbNativeVolumeActive(), false, label);
+        assert.equal(broken.w.stbTvVolumeAvailable(), false, label);
+        assert(broken.registered.includes("VolumeUp"), label);
+        assert.equal(broken.w.stbGetVolume(), 42, label);
+        broken.w.stbSetVolume(50);
+        assert.deepEqual(broken.calls.at(-1), ["baseSetVolume", 50], label);
+        broken.close();
+    }
+    const failSet = { volume: 5, failSet: true };
+    const setBroken = fixture(code, "working", { audio: audioMock(failSet) });
+    assert.doesNotThrow(() => setBroken.w.stbSetVolume(50));
+    assert.deepEqual(setBroken.calls.at(-1), ["baseSetVolume", 50]);
+    assert.equal(setBroken.w.stbGetVolume(), 5, "Reads still use the TV");
+    setBroken.close();
+    const noWebapis = fixture(code, "working", { audio: { getVolume() {} } });
+    assert.equal(noWebapis.w.stbNativeVolumeActive(), false, "No setVolume");
+    noWebapis.close();
+    // Firmware exposing webapis.audiocontrol instead of tizen.tvaudiocontrol.
+    const viaWebapis = fixture(code, "working", {
+        audio: audioMock({ volume: 12 }),
+        audioApi: "webapis",
+    });
+    assert.equal(
+        viaWebapis.w.stbNativeVolumeActive(),
+        true,
+        "webapis fallback"
+    );
+    assert.equal(viaWebapis.w.stbGetVolume(), 12);
+    viaWebapis.close();
+}
+
+// The player draws its volume overlay unless the TV owns the volume.
+function volumeUi(native) {
+    const events = [];
+    const chain = {
+        css: (...args) => {
+            events.push(["css", ...args]);
+            return chain;
+        },
+        hide: () => {
+            events.push("hide");
+            return chain;
+        },
+        show: () => {
+            events.push("show");
+            return chain;
+        },
+    };
+    const w = {
+        $: () => chain,
+        clearTimeout() {},
+        setTimeout: () => 1,
+        stbGetVolume: () => 50,
+        stbSetVolume: (value) => events.push(["set", value]),
+        volumeTimeout: null,
+    };
+    if (native !== undefined) w.stbNativeVolumeActive = () => native;
+    w.window = w;
+    vm.createContext(w);
+    vm.runInContext(
+        source("src/ui/index.ts", [
+            "changeVolume",
+            "_showVolume",
+            "nativeVolumeActive",
+        ]),
+        w
+    );
+    return { events, w };
+}
+if (!useBundle) {
+    for (const native of [undefined, false]) {
+        const ui = volumeUi(native);
+        ui.w.changeVolume(5);
+        assert.deepEqual(ui.events[0], ["set", 55]);
+        assert(ui.events.includes("show"), "Overlay is shown for HTML5 volume");
+        assert.deepEqual(ui.events[1], ["css", "height", "55%"]);
+    }
+    const nativeUi = volumeUi(true);
+    nativeUi.w.changeVolume(5);
+    nativeUi.w.changeVolume(80);
+    nativeUi.w.changeVolume(-80);
+    assert.deepEqual(
+        nativeUi.events,
+        [
+            ["set", 55],
+            ["set", 100],
+            ["set", 0],
+        ],
+        "Native mode sets clamped levels without drawing any overlay"
+    );
 }
 console.log(
     "Samsung Tizen remote keys, real UI handlers and registration failures passed (" +

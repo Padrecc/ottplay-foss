@@ -45,13 +45,13 @@ jobs:
 
       - name: Prepare Rust source analysis
         if: matrix.language == 'rust'
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
 
       # Initializes the CodeQL tools for scanning.
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: ${{ matrix.language }}
           build-mode: none
@@ -61,7 +61,7 @@ jobs:
           # Prefix the list here with "+" to use these queries and those in the config file.
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: "/language:${{matrix.language}}"
     timeout-minutes: 30
@@ -90,7 +90,7 @@ jobs:
       - name: Prepare iOS source and dependencies
         run: npm run build:ios
       - name: Initialize Swift CodeQL analysis
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: swift
           build-mode: manual
@@ -101,6 +101,6 @@ jobs:
           -derivedDataPath "$RUNNER_TEMP/ottplay-codeql-ios"
           CODE_SIGNING_ALLOWED=NO build
       - name: Analyze compiled Swift code
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: /language:swift

@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "scope": "Samsung Tizen TV volume control: the adapter drives tizen.tvaudiocontrol instead of the <video> element, hands VolumeUp, VolumeDown and VolumeMute back to Samsung, adds one Interface settings row and keeps the entry at full scale. The entry asset grows by the adapter, the lazy subtitle-appearance editor by the new row and the lazy modern interface by its availability probe.",
+  "version": "1.1.75",
+  "toolchain": {
+    "node": "24.24.0",
+    "zlib": "1.3.1",
+    "gzipLevel": 9,
+    "ciNode": "22",
+    "ciNote": "CI renders dist/player.js 40 raw bytes and dist/modern-interface.js 75 gzip bytes larger than this measurement, which the per-family allowance covers."
+  },
+  "baselineRevision": "2e43163c891116f39874099402e0cd21bf210270",
+  "measuredOn": "2026-12-11",
+  "allowance": {
+    "appearance": {
+      "bytes": 256,
+      "gzipBytes": 128
+    },
+    "entry": {
+      "bytes": 128,
+      "gzipBytes": 64
+    },
+    "modernInterface": {
+      "bytes": 160,
+      "gzipBytes": 96
+    }
+  },
+  "measurements": {
+    "entry": {
+      "path": "dist/player.js",
+      "candidate": {
+        "bytes": 1234794,
+        "gzipBytes": 377297,
+        "budgetName": "BUDGET"
+      },
+      "budgetBefore": {
+        "bytes": 1234813,
+        "gzipBytes": 379501
+      },
+      "budgetAfter": {
+        "bytes": 1234941,
+        "gzipBytes": 379565
+      }
+    },
+    "appearance": {
+      "path": "dist/subtitle-appearance.js",
+      "candidate": {
+        "bytes": 10096,
+        "gzipBytes": 4344,
+        "budgetName": "subtitle-appearance"
+      },
+      "budgetBefore": {
+        "bytes": 9962,
+        "gzipBytes": 4303
+      },
+      "budgetAfter": {
+        "bytes": 10218,
+        "gzipBytes": 4431
+      }
+    },
+    "modernInterface": {
+      "path": "dist/modern-interface.js",
+      "candidate": {
+        "bytes": 69638,
+        "gzipBytes": 22113,
+        "budgetName": "modern-interface"
+      },
+      "budgetBefore": {
+        "bytes": 69957,
+        "gzipBytes": 22182
+      },
+      "budgetAfter": {
+        "bytes": 70117,
+        "gzipBytes": 22278
+      }
+    },
+    "complete": {
+      "path": "dist/player.js",
+      "candidate": {
+        "bytes": 1978097,
+        "gzipBytes": 614481,
+        "budgetName": "TOTAL_BUDGET"
+      },
+      "budgetBefore": {
+        "bytes": 1977926,
+        "gzipBytes": 614225
+      },
+      "budgetAfter": {
+        "bytes": 1978470,
+        "gzipBytes": 614513
+      }
+    }
+  },
+  "checks": [
+    "npm run build (classic size gate: entry, legacy-total, complete and optional caps)",
+    "node tests/test_classic_size.cjs",
+    "node tests/test_tizen_remote.cjs"
+  ]
+}

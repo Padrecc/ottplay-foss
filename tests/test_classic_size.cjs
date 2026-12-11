@@ -92,6 +92,7 @@ let {
     PROVIDER_BUDGET,
     TOTAL_BUDGET,
     TIZEN_PACKAGE_BOOT_ALLOWANCE,
+    TIZEN_TV_VOLUME_ALLOWANCE,
     LEGACY_TOTAL_BUDGET,
     inspectBundleSets,
     inspectBundles,
@@ -116,6 +117,39 @@ const latestCaps = Object.freeze({
     TOTAL_BUDGET,
 });
 const latestOptionalBundles = CLASSIC_OPTIONAL_BUNDLES;
+// The Tizen TV volume receipt pins the exact caps on both sides of its one
+// allowance; every projected ledger above neutralizes it by name.
+{
+    const evidence = require("../docs/evidence/tizen-tv-volume-size-20261211.json");
+    assert(Object.isFrozen(TIZEN_TV_VOLUME_ALLOWANCE));
+    assert.deepEqual(TIZEN_TV_VOLUME_ALLOWANCE, evidence.allowance);
+    assert.match(evidence.baselineRevision, /^[a-f0-9]{40}$/);
+    const caps = {
+        appearance: OPTIONAL_BUDGETS["subtitle-appearance"],
+        complete: TOTAL_BUDGET,
+        entry: BUDGET,
+        modernInterface: OPTIONAL_BUDGETS["modern-interface"],
+    };
+    for (const [scope, cap] of Object.entries(caps)) {
+        const measured = evidence.measurements[scope];
+        for (const metric of ["bytes", "gzipBytes"]) {
+            assert.deepEqual(cap, measured.budgetAfter);
+            assert.equal(
+                measured.budgetAfter[metric] - measured.budgetBefore[metric],
+                ["entry", "appearance", "modernInterface"].includes(scope)
+                    ? TIZEN_TV_VOLUME_ALLOWANCE[scope][metric]
+                    : TIZEN_TV_VOLUME_ALLOWANCE.entry[metric] +
+                          TIZEN_TV_VOLUME_ALLOWANCE.appearance[metric] +
+                          TIZEN_TV_VOLUME_ALLOWANCE.modernInterface[metric],
+                scope + " counts the Tizen TV volume allowance once"
+            );
+            assert(
+                measured.candidate[metric] <= cap[metric],
+                scope + " covers the measured candidate"
+            );
+        }
+    }
+}
 function projectCapsWithoutAllowances(names, preserveDropPreferences = false) {
     if (!preserveDropPreferences)
         names = [
@@ -166,7 +200,9 @@ function projectCapsWithoutAllowances(names, preserveDropPreferences = false) {
                   ? "Object.freeze({entry:Object.freeze({bytes:0,gzipBytes:0}),optional:Object.freeze({bytes:0,gzipBytes:0})})"
                   : name === "EDEM_PROVIDER_SETTINGS_ALLOWANCE"
                     ? "Object.freeze({entry:Object.freeze({bytes:0,gzipBytes:0}),settings:Object.freeze({bytes:0,gzipBytes:0})})"
-                    : "Object.freeze({bytes:0,gzipBytes:0,optional:Object.freeze({bytes:4800,gzipBytes:1900}),entry:Object.freeze({bytes:0,gzipBytes:0}),favorites:Object.freeze({bytes:0,gzipBytes:0})})";
+                    : name === "TIZEN_TV_VOLUME_ALLOWANCE"
+                      ? "Object.freeze({appearance:Object.freeze({bytes:0,gzipBytes:0}),entry:Object.freeze({bytes:0,gzipBytes:0}),modernInterface:Object.freeze({bytes:0,gzipBytes:0})})"
+                      : "Object.freeze({bytes:0,gzipBytes:0,optional:Object.freeze({bytes:4800,gzipBytes:1900}),entry:Object.freeze({bytes:0,gzipBytes:0}),favorites:Object.freeze({bytes:0,gzipBytes:0})})";
         source =
             source.slice(0, initializer.getStart(parsed)) +
             neutral +
@@ -206,6 +242,8 @@ function capsWithoutAllowances(names) {
         "EMBED_INSTANCE_ENTRY_ALLOWANCE",
         // Recorded receipts predate the Stats for nerds replacement.
         "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
+        // Every receipt above predates the Tizen TV volume allowance.
+        "TIZEN_TV_VOLUME_ALLOWANCE",
         ...names,
     ]);
 }
@@ -330,6 +368,8 @@ function capsWithoutAllowances(names) {
         "ENTRY_IDENTITY_HEADROOM",
         "EMBED_INSTANCE_ENTRY_ALLOWANCE",
         "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
+        // The Tizen TV volume receipt postdates this one; it is checked below.
+        "TIZEN_TV_VOLUME_ALLOWANCE",
     ];
     const actual = projectCapsWithoutAllowances(names);
     const before = capsWithoutAllowances(names);
@@ -502,11 +542,15 @@ function capsWithoutAllowances(names) {
     const evidence = require("../docs/evidence/embed-instance-size-20261128.json");
     // Evidence was recorded before Stats-for-nerds; exclude only that allowance.
     const capsForEmbedEvidence = projectCapsWithoutAllowances(
-        ["STATS_FOR_NERDS_ENTRY_ALLOWANCE"],
+        ["STATS_FOR_NERDS_ENTRY_ALLOWANCE", "TIZEN_TV_VOLUME_ALLOWANCE"],
         true
     );
     const capsBeforeEmbedEvidence = projectCapsWithoutAllowances(
-        ["STATS_FOR_NERDS_ENTRY_ALLOWANCE", "EMBED_INSTANCE_ENTRY_ALLOWANCE"],
+        [
+            "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
+            "EMBED_INSTANCE_ENTRY_ALLOWANCE",
+            "TIZEN_TV_VOLUME_ALLOWANCE",
+        ],
         true
     );
     assert(Object.isFrozen(EMBED_INSTANCE_ENTRY_ALLOWANCE));

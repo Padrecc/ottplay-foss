@@ -602,6 +602,22 @@ const TIZEN_PACKAGE_BOOT_ALLOWANCE = Object.freeze({
     bytes: 116,
     gzipBytes: 95,
 });
+// The Samsung Tizen adapter drives the platform's own volume control
+// (tizen.tvaudiocontrol) instead of the <video> element, hands VolumeUp,
+// VolumeDown and VolumeMute back to Samsung and adds one Interface settings
+// row. On a clean 2e43163c tree with Node 24.24.0 / zlib 1.3.1 the entry asset
+// stays under its cap, subtitle-appearance measures 10096/4344 against
+// 9962/4303 and the complete total grows by 171 raw bytes. CI Node 22 renders
+// the same code a little larger (entry +21 raw, modern-interface +6 gzip), so
+// each family carries the measured cost plus bounded cross-runner variation.
+// Count the entry cost once in the entry, legacy-total and complete caps and the
+// lazy families in their own optional caps.
+// Evidence: docs/evidence/tizen-tv-volume-size-20261211.json.
+const TIZEN_TV_VOLUME_ALLOWANCE = Object.freeze({
+    appearance: Object.freeze({ bytes: 256, gzipBytes: 128 }),
+    entry: Object.freeze({ bytes: 128, gzipBytes: 64 }),
+    modernInterface: Object.freeze({ bytes: 160, gzipBytes: 96 }),
+});
 // Media companion dispatch/settings remain small at startup; session resolution,
 // file selection live in a separately bounded family; its retired UI is deducted below.
 // Paired Node22 measurements and explicit source/release reserves are recorded
@@ -1023,6 +1039,7 @@ const BUDGET = Object.freeze({
         MEDIA_COMPANION_ENTRY_ALLOWANCE.bytes +
         MEDIA_COMPANION_PREPARATION_ALLOWANCE.bytes +
         MODERN_INTERFACE_ENTRY_ALLOWANCE.bytes +
+        TIZEN_TV_VOLUME_ALLOWANCE.entry.bytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.bytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.bytes +
         STB_PLAYER_ENTRY_ALLOWANCE.bytes +
@@ -1073,6 +1090,7 @@ const BUDGET = Object.freeze({
         MEDIA_COMPANION_ENTRY_ALLOWANCE.gzipBytes +
         MEDIA_COMPANION_PREPARATION_ALLOWANCE.gzipBytes +
         MODERN_INTERFACE_ENTRY_ALLOWANCE.gzipBytes +
+        TIZEN_TV_VOLUME_ALLOWANCE.entry.gzipBytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.gzipBytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.gzipBytes +
         STB_PLAYER_ENTRY_ALLOWANCE.gzipBytes +
@@ -1311,6 +1329,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         MEDIA_COMPANION_ENTRY_ALLOWANCE.bytes +
         MEDIA_COMPANION_PREPARATION_ALLOWANCE.bytes +
         MODERN_INTERFACE_ENTRY_ALLOWANCE.bytes +
+        TIZEN_TV_VOLUME_ALLOWANCE.entry.bytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.bytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.bytes +
         STB_PLAYER_ENTRY_ALLOWANCE.bytes +
@@ -1375,6 +1394,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         MEDIA_COMPANION_ENTRY_ALLOWANCE.gzipBytes +
         MEDIA_COMPANION_PREPARATION_ALLOWANCE.gzipBytes +
         MODERN_INTERFACE_ENTRY_ALLOWANCE.gzipBytes +
+        TIZEN_TV_VOLUME_ALLOWANCE.entry.gzipBytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.gzipBytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.gzipBytes +
         STB_PLAYER_ENTRY_ALLOWANCE.gzipBytes +
@@ -1490,6 +1510,7 @@ const OPTIONAL_BUDGETS = Object.freeze({
             MODERN_INFO_INTERACTION_ALLOWANCE.renderer.bytes +
             MODERN_INTERFACE_OPTIONAL_ALLOWANCE.bytes +
             MODERN_PLAYER_OPTIONAL_ALLOWANCE.bytes +
+            TIZEN_TV_VOLUME_ALLOWANCE.modernInterface.bytes +
             MODERN_EXPERIENCE_ALLOWANCE.renderer.bytes,
         gzipBytes:
             MODERN_VPORTAL_ARTWORK_OPTIONAL_ALLOWANCE.gzipBytes +
@@ -1499,6 +1520,7 @@ const OPTIONAL_BUDGETS = Object.freeze({
             MODERN_INFO_INTERACTION_ALLOWANCE.renderer.gzipBytes +
             MODERN_INTERFACE_OPTIONAL_ALLOWANCE.gzipBytes +
             MODERN_PLAYER_OPTIONAL_ALLOWANCE.gzipBytes +
+            TIZEN_TV_VOLUME_ALLOWANCE.modernInterface.gzipBytes +
             MODERN_EXPERIENCE_ALLOWANCE.renderer.gzipBytes,
     }),
     // Explicit TTL performance capture: sensors, quotas and correlation stay optional.
@@ -1564,7 +1586,8 @@ const OPTIONAL_BUDGETS = Object.freeze({
             INTERFACE_NOTIFICATION_SETTINGS_ALLOWANCE.appearance.bytes +
             CLASSIC_PRESENTATION_SETTINGS_ALLOWANCE.appearance.bytes +
             8100 +
-            MODERN_INTERFACE_RELATED_ALLOWANCES["subtitle-appearance"].bytes,
+            MODERN_INTERFACE_RELATED_ALLOWANCES["subtitle-appearance"].bytes +
+            TIZEN_TV_VOLUME_ALLOWANCE.appearance.bytes,
         gzipBytes:
             TIMEZONE_LOCAL_STARTUP_ALLOWANCE.appearance.gzipBytes +
             DESKTOP_DROP_PREFERENCES_ALLOWANCE.appearance.gzipBytes +
@@ -1575,7 +1598,8 @@ const OPTIONAL_BUDGETS = Object.freeze({
             CLASSIC_PRESENTATION_SETTINGS_ALLOWANCE.appearance.gzipBytes +
             3400 +
             MODERN_INTERFACE_RELATED_ALLOWANCES["subtitle-appearance"]
-                .gzipBytes,
+                .gzipBytes +
+            TIZEN_TV_VOLUME_ALLOWANCE.appearance.gzipBytes,
     }),
 });
 // Carry the approved 96-byte VOD checkpoint allowance into the complete
@@ -1656,11 +1680,14 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         MEDIA_COMPANION_SETTINGS_ALLOWANCE.bytes +
         MODERN_INTERFACE_OPTIONAL_ALLOWANCE.bytes +
         MODERN_PLAYER_OPTIONAL_ALLOWANCE.bytes +
+        TIZEN_TV_VOLUME_ALLOWANCE.modernInterface.bytes +
+        TIZEN_TV_VOLUME_ALLOWANCE.appearance.bytes +
         Object.values(MODERN_INTERFACE_RELATED_ALLOWANCES).reduce(
             (sum, cap) => sum + cap.bytes,
             0
         ) +
         MODERN_INTERFACE_ENTRY_ALLOWANCE.bytes +
+        TIZEN_TV_VOLUME_ALLOWANCE.entry.bytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.bytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.bytes +
         STB_PLAYER_ENTRY_ALLOWANCE.bytes +
@@ -1769,11 +1796,14 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         MEDIA_COMPANION_SETTINGS_ALLOWANCE.gzipBytes +
         MODERN_INTERFACE_OPTIONAL_ALLOWANCE.gzipBytes +
         MODERN_PLAYER_OPTIONAL_ALLOWANCE.gzipBytes +
+        TIZEN_TV_VOLUME_ALLOWANCE.modernInterface.gzipBytes +
+        TIZEN_TV_VOLUME_ALLOWANCE.appearance.gzipBytes +
         Object.values(MODERN_INTERFACE_RELATED_ALLOWANCES).reduce(
             (sum, cap) => sum + cap.gzipBytes,
             0
         ) +
         MODERN_INTERFACE_ENTRY_ALLOWANCE.gzipBytes +
+        TIZEN_TV_VOLUME_ALLOWANCE.entry.gzipBytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.gzipBytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.gzipBytes +
         STB_PLAYER_ENTRY_ALLOWANCE.gzipBytes +
@@ -2065,6 +2095,7 @@ function saveBundleReport(root, optimizer, modules, measured, sets) {
         stbPlayerXtreamAllowance: STB_PLAYER_XTREAM_ALLOWANCE,
         timezoneLocalStartupAllowance: TIMEZONE_LOCAL_STARTUP_ALLOWANCE,
         tizenPackageBootAllowance: TIZEN_PACKAGE_BOOT_ALLOWANCE,
+        tizenTvVolumeAllowance: TIZEN_TV_VOLUME_ALLOWANCE,
         toolchain: { node: process.versions.node, zlib: process.versions.zlib },
         torrentDiscoveryAllowance: TORRENT_DISCOVERY_ALLOWANCE,
         torrentProviderAllowance: TORRENT_PROVIDER_ALLOWANCE,
@@ -2434,6 +2465,7 @@ function writeBuildBundleReport(
             stbPlayerXtreamAllowance: STB_PLAYER_XTREAM_ALLOWANCE,
             timezoneLocalStartupAllowance: TIMEZONE_LOCAL_STARTUP_ALLOWANCE,
             tizenPackageBootAllowance: TIZEN_PACKAGE_BOOT_ALLOWANCE,
+            tizenTvVolumeAllowance: TIZEN_TV_VOLUME_ALLOWANCE,
             toolchain: {
                 node: process.versions.node,
                 zlib: process.versions.zlib,
@@ -2575,6 +2607,7 @@ module.exports = {
     STB_PLAYER_XTREAM_ALLOWANCE,
     TIMEZONE_LOCAL_STARTUP_ALLOWANCE,
     TIZEN_PACKAGE_BOOT_ALLOWANCE,
+    TIZEN_TV_VOLUME_ALLOWANCE,
     TORRENT_DISCOVERY_ALLOWANCE,
     TORRENT_PROVIDER_ALLOWANCE,
     TORRENT_STREAMS_ALLOWANCE,

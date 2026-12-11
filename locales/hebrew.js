@@ -1161,6 +1161,7 @@ var keyStrings = {
         "השתמש בשמאל/ימין לבחירת פקד, ב-OK להפעלתו ובמעלה/מטה לגלילה.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "השתמש בקישור המלא, כולל החלק שאחרי #. אל תשתף את זה עם אף אחד אחר.",
+    "Use TV volume control": "שימוש בבקרת עוצמת הקול של הטלוויזיה",
     "Use Up / Down to scroll. Back to close.":
         "השתמשו בלמעלה / למטה לגלילה. חזרה לסגירה.",
     Username: "שם משתמש",

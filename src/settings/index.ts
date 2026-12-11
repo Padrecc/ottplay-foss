@@ -136,6 +136,7 @@ export function applyTimezoneSetting(index: number): number {
  * @property sleepTimeout      - Inactivity sleep timer menu index (off, 30m, 1h, 2h, 3h).
  * @property epgRemindMinutes  - Minutes before an EPG timer to show a reminder OSD (0 = off).
  * @property volumeStep        - Volume increment per key press (%).
+ * @property tvVolumeControl   - Samsung Tizen only: use the TV's native volume and mute instead of the player's (0/1).
  * @property infoTimeout       - Info OSD auto-hide timeout (seconds).
  * @property infoSlide         - Info OSD slide animation enabled (0/1).
  * @property infoSwitch        - Info OSD channel-switch enabled (0/1).
@@ -288,6 +289,7 @@ export interface PlayerSettings {
     torrentCatalogLanguage: string;
     torrentDiscoveryMode: string;
     torrentStreamAddons: string;
+    tvVolumeControl: number;
     uiColorConfig: string;
     uiFontScale: number;
     useGraphicalIndicators: number;
@@ -413,6 +415,7 @@ export function defaultSettings(): PlayerSettings {
         torrentCatalogLanguage: "",
         torrentDiscoveryMode: "local",
         torrentStreamAddons: "[]",
+        tvVolumeControl: device === "samsung/tizen" ? 1 : 0,
         uiColorConfig: "",
         uiFontScale: 100,
         useGraphicalIndicators: 0,
@@ -832,6 +835,9 @@ export const settingsSchema: SettingDefinition[] = [
     defineSetting("volumeStep", "sVolumeStep", {
         range: [3, 10],
     }),
+    defineSetting("tvVolumeControl", "sTvVolumeControl", { range: [0, 1] }, [
+        "applyTvVolumeControl",
+    ]),
     defineSetting("infoTimeout", "sInfoTimeout", {
         range: [3, 20],
     }),

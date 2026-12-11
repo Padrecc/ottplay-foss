@@ -1199,6 +1199,7 @@ var keyStrings = {
         "از چپ/راست برای انتخاب یک کنترل، OK برای فعال کردن آن و از بالا/پایین برای اسکرول استفاده کنید.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "از لینک کامل شامل قسمت بعد از # استفاده کنید. آن را با دیگران به اشتراک نگذارید.",
+    "Use TV volume control": "استفاده از کنترل صدای تلویزیون",
     "Use Up / Down to scroll. Back to close.":
         "از بالا/پایین برای پیمایش استفاده کنید. بازگشت به بستن.",
     Username: "نام کاربری",

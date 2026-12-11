@@ -1203,6 +1203,7 @@ var keyStrings = {
         "Käytä VASEN/OIKEA valitaksesi säätimen, OK aktivoidaksesi sen ja YLÖS/ALAS vierittääksesi.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Käytä koko linkkiä, mukaan lukien #:n jälkeinen osa. Älä jaa sitä kenenkään muun kanssa.",
+    "Use TV volume control": "Käytä television äänenvoimakkuuden säätöä",
     "Use Up / Down to scroll. Back to close.":
         "Käytä ylös/alas vierittääksesi. Takaisin sulkemiseen.",
     Username: "Käyttäjätunnus",

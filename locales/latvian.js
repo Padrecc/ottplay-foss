@@ -1209,6 +1209,7 @@ var keyStrings = {
         "Ar PA KREISI/PA LABI izvēlieties vadīklu, ar OK aktivizējiet to, ar UZ AUGŠU/UZ LEJU ritiniet.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Izmantojiet pilnu saiti, ieskaitot daļu pēc #. Nedalieties tajā ne ar vienu citu.",
+    "Use TV volume control": "Izmantot televizora skaļuma regulēšanu",
     "Use Up / Down to scroll. Back to close.":
         "Ritiniet ar Augšup / Lejup. Atpakaļ, lai aizvērtu.",
     Username: "Lietotājvārds",

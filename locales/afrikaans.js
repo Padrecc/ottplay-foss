@@ -1207,6 +1207,7 @@ var keyStrings = {
         "Gebruik LINKS/REGS om 'n beheer te kies, OK om dit te aktiveer en OP/AF om te blaai.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Gebruik die volledige skakel, insluitend die deel na #. Moenie dit met iemand anders deel nie.",
+    "Use TV volume control": "Gebruik TV-volumebeheer",
     "Use Up / Down to scroll. Back to close.":
         "Gebruik Op / Af om te blaai. Terug om te sluit.",
     Username: "Gebruikersnaam",

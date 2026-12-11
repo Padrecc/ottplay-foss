@@ -1196,6 +1196,7 @@ var keyStrings = {
         "УЛЕВА/УПРАВА — выбраць элемент, OK — выканаць дзеянне, УВЕРХ/УНІЗ — прагартаць.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Выкарыстоўвайце поўную спасылку, уключаючы частку пасля #. Ні з кім не дзяліцеся гэтым.",
+    "Use TV volume control": "Выкарыстоўваць рэгулёўку гучнасці тэлевізара",
     "Use Up / Down to scroll. Back to close.":
         "Пракрутка — уверх і ўніз. Назад — закрыць.",
     Username: "Імя карыстальніка",

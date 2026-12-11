@@ -1221,6 +1221,7 @@ var keyStrings = {
         "Tumia KUSHOTO/KULIA ili kuchagua kidhibiti, SAWA ili kuiwasha, na JUU/ CHINI kusogeza.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Tumia kiungo kamili, ikijumuisha sehemu baada ya #. Usiishiriki na mtu mwingine yeyote.",
+    "Use TV volume control": "Tumia udhibiti wa sauti wa TV",
     "Use Up / Down to scroll. Back to close.":
         "Tumia Juu / Chini kusogeza. Rudi kwa karibu.",
     Username: "Jina la mtumiaji",

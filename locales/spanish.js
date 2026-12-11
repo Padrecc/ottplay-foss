@@ -1228,6 +1228,7 @@ var keyStrings = {
         "Usa IZQUIERDA/DERECHA para elegir un control, OK para activarlo y ARRIBA/ABAJO para desplazarte.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Utilice el enlace completo, incluida la parte después de #. No lo compartas con nadie más.",
+    "Use TV volume control": "Usar el control de volumen del televisor",
     "Use Up / Down to scroll. Back to close.":
         "Use Arriba / Abajo para desplazarse. Atrás para cerrar.",
     Username: "Nombre de usuario",

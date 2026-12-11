@@ -1224,6 +1224,7 @@ var keyStrings = {
         "Úsáid CLÉ/DEAS chun rialtán a roghnú, OK chun é a ghníomhachtú, agus SUAS/SÍOS chun scrollú.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Úsáid an nasc iomlán, lena n-áirítear an chuid i ndiaidh #. Ná roinn é le haon duine eile.",
+    "Use TV volume control": "Úsáid rialú airde na teilifíse",
     "Use Up / Down to scroll. Back to close.":
         "Úsáid Suas / Síos chun scrollú. Siar chun dúnadh.",
     Username: "Ainm úsáideora",

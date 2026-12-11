@@ -1216,6 +1216,7 @@ var keyStrings = {
         "Ji bo hilbijartina kontrolê ÇEP/RAST, ji bo çalakkirinê OK û ji bo şemitandinê JOR/JÊR bi kar bînin.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Girêdana tevahî, tevî beşa piştî # bikar bînin. Bi kesekî din re parve nekin.",
+    "Use TV volume control": "Kontrola dengê TV'yê bi kar bîne",
     "Use Up / Down to scroll. Back to close.":
         "Ji bo şemitandinê Jor / Jêr bi kar bînin. Ji bo girtinê Vegere.",
     Username: "Navê bikarhêner",

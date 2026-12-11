@@ -1204,6 +1204,7 @@ var keyStrings = {
         "Bruk VENSTRE/HØYRE for å velge en kontroll, OK for å aktivere den, og OPP/NED for å bla.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Bruk hele lenken, inkludert delen etter #. Ikke del det med noen andre.",
+    "Use TV volume control": "Bruk TV-ens volumkontroll",
     "Use Up / Down to scroll. Back to close.":
         "Bruk opp/ned for å bla. Tilbake for å lukke.",
     Username: "Brukernavn",

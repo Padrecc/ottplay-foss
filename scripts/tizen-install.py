@@ -179,7 +179,7 @@ def verify_config(files, meta):
     require([item.get('src') for item in config.findall(widget + 'icon')] == ['icon.png'],
             'Invalid application icon')
     privileges = sorted(item.get('name', '') for item in config.findall(tizen + 'privilege'))
-    require(privileges == ['http://tizen.org/privilege/internet', 'http://tizen.org/privilege/tv.inputdevice'],
+    require(privileges == ['http://tizen.org/privilege/internet', 'http://tizen.org/privilege/tv.audio', 'http://tizen.org/privilege/tv.inputdevice'],
             'Unexpected application privileges')
 
 

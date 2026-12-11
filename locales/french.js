@@ -1242,6 +1242,7 @@ var keyStrings = {
         "Utilisez GAUCHE/DROITE pour choisir une commande, OK pour l'activer et HAUT/BAS pour faire défiler.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Utilisez le lien complet, y compris la partie après #. Ne le partagez avec personne d’autre.",
+    "Use TV volume control": "Utiliser le contrôle du volume du téléviseur",
     "Use Up / Down to scroll. Back to close.":
         "Utilisez Haut / Bas pour défiler. Retour pour fermer.",
     Username: "Nom d'utilisateur",

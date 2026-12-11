@@ -55,14 +55,83 @@ var strENTER = "ENTER";
 var strTools = "TOOLS";
 var strRETURN = "RETURN";
 var strSETUP = "MENU";
-function registerTizenRemoteKeys() {
-    var input;
+// Samsung handles these keys and shows its own volume OSD when the TV volume
+// control is in use, so they must not be registered with the application.
+var tizenVolumeKeys = ["VolumeUp", "VolumeDown", "VolumeMute"];
+function tizenInputDevice() {
     try {
-        input = window.tizen && window.tizen.tvinputdevice;
-        if (!input || typeof input.registerKey !== "function") return;
+        var input = window.tizen && window.tizen.tvinputdevice;
+        return input && typeof input.registerKey === "function" ? input : null;
     } catch (e) {
-        return;
+        return null;
     }
+}
+// Samsung's TV audio API (tizen.tvaudiocontrol, or webapis.audiocontrol where
+// a firmware exposes it), or null when the platform does not provide it.
+function tizenAudioControl() {
+    try {
+        var api =
+            (window.tizen && window.tizen.tvaudiocontrol) ||
+            (window.webapis && window.webapis.audiocontrol);
+        if (
+            !api ||
+            typeof api.getVolume !== "function" ||
+            typeof api.setVolume !== "function"
+        )
+            return null;
+        tizenNormalizeVolume(api.getVolume());
+        return api;
+    } catch (e) {
+        return null;
+    }
+}
+// "Use TV volume control" is stored before the settings registry is loaded, so
+// read the persisted value directly. Missing or invalid values use the default.
+function tizenTvVolumeEnabled() {
+    try {
+        return !(
+            typeof window.stbGetItem === "function" &&
+            window.stbGetItem("sTvVolumeControl") === "0"
+        );
+    } catch (e) {
+        return true;
+    }
+}
+// Native audiocontrol when it is selected and working; otherwise null so the
+// caller keeps the player's <video> behavior.
+function tizenNativeAudio() {
+    return tizenTvVolumeEnabled() ? tizenAudioControl() : null;
+}
+function tizenNormalizeVolume(value) {
+    var level = Number(value);
+    if (typeof value === "boolean" || value === null || !isFinite(level))
+        throw new Error("Invalid TV volume");
+    return Math.max(0, Math.min(100, Math.round(level)));
+}
+// null when the platform cannot report the mute state.
+function tizenMuteState(api) {
+    try {
+        if (typeof api.getMute === "function") return api.getMute() === true;
+        if (typeof api.isMute === "function") return api.isMute() === true;
+    } catch (e) {}
+    return null;
+}
+// The native volume owns loudness, so the media element stays at full scale.
+function tizenPinVideoVolume() {
+    try {
+        var media = document.getElementById("video");
+        if (media && media.volume !== 1) media.volume = 1;
+    } catch (e) {}
+}
+function tizenNotifyPlayerState() {
+    try {
+        if (window.__ottPlayerState) window.__ottPlayerState.changed();
+    } catch (e) {}
+}
+function registerTizenRemoteKeys() {
+    var input = tizenInputDevice();
+    if (!input) return;
+    var nativeVolume = tizenNativeAudio() !== null;
     // Arrows, Enter and Back arrive automatically. Other keys require the
     // tv.inputdevice privilege in the containing Tizen application's manifest.
     var names = [
@@ -105,6 +174,7 @@ function registerTizenRemoteKeys() {
         "Guide",
     ];
     for (var i = 0; i < names.length; i++) {
+        if (nativeVolume && tizenVolumeKeys.indexOf(names[i]) !== -1) continue;
         try {
             input.registerKey(names[i]);
         } catch (e) {
@@ -123,5 +193,104 @@ stbInit = function () {
             console.log("[stb] Samsung Tizen platform detected");
         }
     } catch (e) {}
+    try {
+        var nativeAudio = tizenNativeAudio();
+        if (nativeAudio) {
+            // The TV volume is the source of truth; read it instead of restoring one.
+            tizenPinVideoVolume();
+            console.log(
+                "[stb] Samsung TV volume " +
+                    tizenNormalizeVolume(nativeAudio.getVolume())
+            );
+        }
+    } catch (e) {}
     return baseInitResult;
+};
+// TV volume: read and write the native level (0-100). Without the API, with
+// the setting off, or when the API throws, the <video> element behavior stays.
+var _baseStbGetVolume =
+    typeof stbGetVolume === "function"
+        ? stbGetVolume
+        : function () {
+              return 100;
+          };
+var _baseStbSetVolume =
+    typeof stbSetVolume === "function" ? stbSetVolume : function () {};
+var _baseStbToggleMute =
+    typeof stbToggleMute === "function" ? stbToggleMute : function () {};
+stbGetVolume = function () {
+    var api = tizenNativeAudio();
+    if (api) {
+        try {
+            return tizenNormalizeVolume(api.getVolume());
+        } catch (e) {}
+    }
+    return _baseStbGetVolume.apply(this, arguments);
+};
+stbSetVolume = function (v) {
+    var api = tizenNativeAudio();
+    if (api) {
+        var level;
+        try {
+            level = tizenNormalizeVolume(v);
+        } catch (e) {
+            return;
+        }
+        try {
+            api.setVolume(level);
+            // Raising the level while muted must be audible, as on the remote.
+            if (
+                level > 0 &&
+                typeof api.setMute === "function" &&
+                tizenMuteState(api) === true
+            )
+                api.setMute(false);
+            tizenPinVideoVolume();
+            tizenNotifyPlayerState();
+            return;
+        } catch (e) {}
+    }
+    return _baseStbSetVolume.apply(this, arguments);
+};
+stbToggleMute = function () {
+    var api = tizenNativeAudio();
+    if (api && typeof api.setMute === "function") {
+        try {
+            var muted = tizenMuteState(api);
+            if (muted !== null) {
+                api.setMute(!muted);
+                tizenNotifyPlayerState();
+                return;
+            }
+        } catch (e) {}
+    }
+    return _baseStbToggleMute.apply(this, arguments);
+};
+// Native mode is active: the application draws no volume or mute overlay.
+window.stbNativeVolumeActive = function () {
+    return tizenNativeAudio() !== null;
+};
+// TV mute state, or null outside native mode so callers use the media element.
+window.stbTvMuted = function () {
+    var api = tizenNativeAudio();
+    return api ? tizenMuteState(api) : null;
+};
+// Settings UI availability, independent of the saved choice.
+window.stbTvVolumeAvailable = function () {
+    return tizenAudioControl() !== null;
+};
+// Settings effect: hand the volume keys to Samsung, or take them back.
+window.applyTvVolumeControl = function () {
+    var input = tizenInputDevice();
+    var nativeMode = tizenNativeAudio() !== null;
+    if (nativeMode) tizenPinVideoVolume();
+    if (!input) return;
+    for (var i = 0; i < tizenVolumeKeys.length; i++) {
+        try {
+            if (nativeMode) {
+                if (typeof input.unregisterKey === "function")
+                    input.unregisterKey(tizenVolumeKeys[i]);
+            } else input.registerKey(tizenVolumeKeys[i]);
+        } catch (e) {}
+    }
 };

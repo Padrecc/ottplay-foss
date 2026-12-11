@@ -485,6 +485,11 @@
                     settingOffset: 3,
                     values: [3, 4, 5, 6, 7, 8, 9, 10],
                 },
+                choice(
+                    label("Use TV volume control"),
+                    "tvVolumeControl",
+                    noyes
+                ),
                 colorRow,
                 choice(
                     label("Permanent clock on screen"),
@@ -621,6 +626,11 @@
                     return typeof host.getMediaArray === "function";
                 if (row.settingId === "volumeStep")
                     return typeof host.stbGetVolume === "function";
+                if (row.settingId === "tvVolumeControl")
+                    return (
+                        typeof host.stbTvVolumeAvailable === "function" &&
+                        host.stbTvVolumeAvailable() === true
+                    );
                 if (row.settingId === "osdOpacity")
                     return typeof host.stbSetOsdOpacity === "function";
                 if (

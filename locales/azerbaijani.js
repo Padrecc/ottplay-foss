@@ -1207,6 +1207,7 @@ var keyStrings = {
         "İdarəetməni seçmək üçün SOL/SAĞ, aktivləşdirmək üçün OK, sürüşdürmək üçün YUXARI/AŞAĞI istifadə edin.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Tam keçiddən, o cümlədən #-dan sonrakı hissədən istifadə edin. Başqası ilə paylaşmayın.",
+    "Use TV volume control": "TV səs idarəetməsindən istifadə et",
     "Use Up / Down to scroll. Back to close.":
         "Sürüşdürmək üçün Yuxarı / Aşağı istifadə edin. Bağlamaq üçün Geri.",
     Username: "İstifadəçi adı",

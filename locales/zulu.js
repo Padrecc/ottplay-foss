@@ -1238,6 +1238,7 @@ var keyStrings = {
         "Sebenzisa KWESOKUNXELE/KWESOKUDLA ukukhetha isilawuli, OK ukusisebenzisa, PHEZULU/PHANSI ukuskrola.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Sebenzisa isixhumanisi esigcwele, kuhlanganise nengxenye ngemva #. Ungabelani ngayo nanoma ubani omunye.",
+    "Use TV volume control": "Sebenzisa ukulawula ivolumu yeTV",
     "Use Up / Down to scroll. Back to close.":
         "Sebenzisa Phezulu / Phansi ukuskrola. Emuva ukuvala.",
     Username: "Igama lomsebenzisi",

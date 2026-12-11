@@ -545,7 +545,13 @@ function createModernPlayer(w: any) {
         var canSeek = seeking.backward || seeking.forward;
         var navigation = navigationCapabilities();
         var volume = video();
-        var muted = !!(volume && (volume.muted || !volume.volume));
+        // Samsung's native mute state, when it replaces the media element's.
+        var tvMuted =
+            typeof w.stbTvMuted === "function" ? w.stbTvMuted() : null;
+        var muted =
+            typeof tvMuted === "boolean"
+                ? tvMuted
+                : !!(volume && (volume.muted || !volume.volume));
         var tracks = !!(w.stbAudioTracksExists && w.stbAudioTracksExists());
         var subtitles =
             typeof w.stbSubtitleExists === "function"

@@ -1171,6 +1171,7 @@ var keyStrings = {
         "ನಿಯಂತ್ರಣವನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಎಡ/ಬಲ, ಅದನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲು ಸರಿ ಮತ್ತು ಸ್ಕ್ರಾಲ್ ಮಾಡಲು ಮೇಲೆ/ಕೆಳಗೆ ಬಳಸಿ.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "# ನಂತರದ ಭಾಗವನ್ನು ಒಳಗೊಂಡಂತೆ ಪೂರ್ಣ ಲಿಂಕ್ ಬಳಸಿ. ಅದನ್ನು ಬೇರೆಯವರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ.",
+    "Use TV volume control": "ಟಿವಿ ವಾಲ್ಯೂಮ್ ನಿಯಂತ್ರಣ ಬಳಸಿ",
     "Use Up / Down to scroll. Back to close.":
         "ಸ್ಕ್ರಾಲ್ ಮಾಡಲು ಮೇಲೆ / ಕೆಳಗೆ ಬಳಸಿ. ಮುಚ್ಚಲು ಹಿಂತಿರುಗಿ.",
     Username: "ಬಳಕೆದಾರಹೆಸರು",

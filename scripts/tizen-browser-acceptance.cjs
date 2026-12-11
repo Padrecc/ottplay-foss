@@ -91,6 +91,16 @@ print(json.dumps({key: meta[key] for key in ('source', 'packageVersion', 'tizenV
         });
         await context.route("**/*", (route) => {
             const url = new URL(route.request().url());
+            // The TV runtime provides $WEBAPIS/webapis/webapis.js; the test
+            // supplies its own window.webapis stub instead.
+            if (
+                url.protocol === "file:" &&
+                decodeURIComponent(url.pathname).includes("/$WEBAPIS/")
+            )
+                return route.fulfill({
+                    body: "",
+                    contentType: "text/javascript",
+                });
             if (
                 url.protocol === "file:" ||
                 url.protocol === "data:" ||
@@ -106,8 +116,33 @@ print(json.dumps({key: meta[key] for key in ('source', 'packageVersion', 'tizenV
         });
         await context.addInitScript(() => {
             localStorage.setItem("ottplaylang", "_eng");
-            window.__tizenAcceptance = { nativeCalls: [], registered: [] };
+            window.__tizenAcceptance = {
+                audio: { calls: [], level: 27, muted: false },
+                nativeCalls: [],
+                registered: [],
+            };
+            // Samsung's tizen.tvaudiocontrol as seen on a real TV (isMute,
+            // no getMute): the TV owns the volume.
+            const tvAudio = {
+                isMute: () => window.__tizenAcceptance.audio.muted,
+                getVolume: () => window.__tizenAcceptance.audio.level,
+                setMute(muted) {
+                    window.__tizenAcceptance.audio.calls.push([
+                        "setMute",
+                        muted,
+                    ]);
+                    window.__tizenAcceptance.audio.muted = muted;
+                },
+                setVolume(level) {
+                    window.__tizenAcceptance.audio.calls.push([
+                        "setVolume",
+                        level,
+                    ]);
+                    window.__tizenAcceptance.audio.level = level;
+                },
+            };
             window.tizen = {
+                tvaudiocontrol: tvAudio,
                 application: {
                     getCurrentApplication() {
                         window.__tizenAcceptance.nativeCalls.push(
@@ -137,7 +172,10 @@ print(json.dumps({key: meta[key] for key in ('source', 'packageVersion', 'tizenV
         });
         page.on("request", (request) => {
             const url = new URL(request.url());
-            if (url.protocol === "file:") {
+            if (
+                url.protocol === "file:" &&
+                !decodeURIComponent(url.pathname).includes("/$WEBAPIS/")
+            ) {
                 const file = fileURLToPath(url);
                 report.localRequests.push({
                     exists: fs.existsSync(file),
@@ -193,6 +231,38 @@ print(json.dumps({key: meta[key] for key in ('source', 'packageVersion', 'tizenV
         assert.equal(report.boot.localeHost, report.boot.packageBase);
         assert.equal(report.boot.polyfills, true);
         assert.ok(report.boot.registered.includes("MediaPlayPause"));
+        // The TV volume control is the Tizen default: Samsung keeps the volume
+        // keys and the player neither draws its overlay nor touches <video>.
+        for (const key of ["VolumeUp", "VolumeDown", "VolumeMute"])
+            assert.ok(
+                !report.boot.registered.includes(key),
+                key + " must stay with the TV"
+            );
+        report.tvVolume = await page.evaluate(() => {
+            const audio = window.__tizenAcceptance.audio;
+            const video = document.querySelector("video");
+            const startup = window.stbGetVolume();
+            window.changeVolume(-7);
+            const overlay = document.getElementById("volume_div");
+            return {
+                active: window.stbNativeVolumeActive(),
+                available: window.stbTvVolumeAvailable(),
+                level: audio.level,
+                overlayDisplay: overlay
+                    ? getComputedStyle(overlay).display
+                    : "none",
+                startup,
+                videoVolume: video ? video.volume : 1,
+            };
+        });
+        assert.deepEqual(report.tvVolume, {
+            active: true,
+            available: true,
+            level: 20,
+            overlayDisplay: "none",
+            startup: 27,
+            videoVolume: 1,
+        });
         assert.ok(
             report.boot.nativeCalls.every(
                 (name) => name === "getCurrentApplication"

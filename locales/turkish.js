@@ -1204,6 +1204,7 @@ var keyStrings = {
         "Bir denetim seçmek için SOL/SAĞ, etkinleştirmek için OK ve kaydırmak için YUKARI/AŞAĞI düğmelerini kullanın.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Bağlantının tamamını, #'dan sonraki kısım da dahil olmak üzere kullanın. Başka kimseyle paylaşmayın.",
+    "Use TV volume control": "TV ses denetimini kullan",
     "Use Up / Down to scroll. Back to close.":
         "Kaydırmak için Yukarı / Aşağı. Kapatmak için Geri.",
     Username: "Kullanıcı adı",

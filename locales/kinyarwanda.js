@@ -1238,6 +1238,7 @@ var keyStrings = {
         "Koresha IBUMOSO/IBURYO guhitamo buto, OK kuyikoresha, na HEJURU/HASI kunyereza.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Koresha umurongo wuzuye, ushizemo igice nyuma ya #. Ntugasangire nabandi.",
+    "Use TV volume control": "Koresha igenzura ry'ijwi rya TV",
     "Use Up / Down to scroll. Back to close.":
         "Koresha Hejuru / Hasi kunyereza. Subira inyuma kugira ngo ufunge.",
     Username: "Izina ry'ukoresha",

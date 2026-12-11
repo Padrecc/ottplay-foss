@@ -1213,6 +1213,7 @@ var keyStrings = {
         "Օգտագործեք ՁԱԽ/ԱՋ՝ տարրն ընտրելու, OK՝ այն ակտիվացնելու և ՎԵՐԵՎ/ՆԵՐՔԵՎ՝ ոլորելու համար։",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Օգտագործեք ամբողջական հղումը՝ ներառյալ #-ից հետո հատվածը։ Մի կիսվեք այն ուրիշի հետ:",
+    "Use TV volume control": "Օգտագործել հեռուստացույցի ձայնի կառավարումը",
     "Use Up / Down to scroll. Back to close.":
         "Ոլորելու համար օգտագործեք Վերև / Ներքև։ Փակելու համար՝ Հետ։",
     Username: "Օգտանուն",

@@ -1137,6 +1137,7 @@ var keyStrings = {
         "使用向左/向右选择控件，使用确定激活它，使用向上/向下滚动。",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "使用完整链接，包括# 后面的部分。不要与其他人分享。",
+    "Use TV volume control": "使用电视音量控制",
     "Use Up / Down to scroll. Back to close.": "使用向上/向下滚动。返回关闭。",
     Username: "用户名",
     "Username or password is missing.": "用户名或密码丢失。",

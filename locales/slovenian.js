@@ -1218,6 +1218,7 @@ var keyStrings = {
         "Uporabite LEVO/DESNO, da izberete kontrolnik, OK, da ga aktivirate, in GOR/DOL, da se pomikate.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Uporabite celotno povezavo, vključno z delom za #. Ne delite ga z nikomer drugim.",
+    "Use TV volume control": "Uporabi nadzor glasnosti televizorja",
     "Use Up / Down to scroll. Back to close.":
         "Uporabite gor/dol za pomikanje. Nazaj na zaključek.",
     Username: "Uporabniško ime",

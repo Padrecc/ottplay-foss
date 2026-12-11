@@ -1237,6 +1237,7 @@ var keyStrings = {
         "Sebenzisa EKHOHLO/EKUNENE ukukhetha ulawulo, KULUNGILE ukulwenza lusebenze, no-PHEZULU/EZANTSI ukuskrola.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Sebenzisa ikhonkco elipheleleyo, kuquka inxalenye emva kwe-#. Musa ukwabelana ngayo nomnye umntu.",
+    "Use TV volume control": "Sebenzisa ulawulo lwevolumu yeTV",
     "Use Up / Down to scroll. Back to close.":
         "Sebenzisa Phezulu / Ezantsi ukuskrola. Buyela emva ukuvala.",
     Username: "Igama lomsebenzisi",

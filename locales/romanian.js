@@ -1229,6 +1229,7 @@ var keyStrings = {
         "Folosiți STÂNGA/DREAPTA pentru a selecta un control, OK pentru a-l activa și SUS/JOS pentru derulare.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Utilizați linkul complet, inclusiv partea de după #. Nu-l împărtăși cu nimeni altcineva.",
+    "Use TV volume control": "Folosește controlul volumului televizorului",
     "Use Up / Down to scroll. Back to close.":
         "Folosiți Sus / Jos pentru derulare. Înapoi pentru închidere.",
     Username: "Nume de utilizator",

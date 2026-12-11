@@ -1231,6 +1231,7 @@ var keyStrings = {
         "Wählen Sie mit LINKS/RECHTS ein Steuerelement, aktivieren Sie es mit OK und scrollen Sie mit AUF/AB.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Verwenden Sie den vollständigen Link, einschließlich des Teils nach #. Teilen Sie es nicht mit anderen.",
+    "Use TV volume control": "TV-Lautstärkeregelung verwenden",
     "Use Up / Down to scroll. Back to close.":
         "Mit Auf / Ab scrollen. Mit Zurück schließen.",
     Username: "Benutzername",

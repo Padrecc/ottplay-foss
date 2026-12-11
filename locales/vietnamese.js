@@ -1191,6 +1191,7 @@ var keyStrings = {
         "Dùng TRÁI/PHẢI để chọn điều khiển, OK để kích hoạt và LÊN/XUỐNG để cuộn.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Sử dụng liên kết đầy đủ, bao gồm cả phần sau #. Đừng chia sẻ nó với bất cứ ai khác.",
+    "Use TV volume control": "Dùng điều khiển âm lượng của TV",
     "Use Up / Down to scroll. Back to close.":
         "Dùng Lên / Xuống để cuộn. Quay lại để đóng.",
     Username: "Tên người dùng",

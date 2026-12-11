@@ -136,7 +136,7 @@ jobs:
       channel: ${{ needs.prepare.outputs.channel || (github.event_name == 'push' && 'beta' || github.event_name == 'schedule' && 'nightly' || inputs.channel) }}
     permissions:
       contents: read
-      actions: read
+      actions: write
       security-events: write
   build:
     needs:

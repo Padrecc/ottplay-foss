@@ -1221,6 +1221,7 @@ var keyStrings = {
         "Erabili EZKERRA/ESKUINA kontrol bat hautatzeko, OK aktibatzeko eta GORA/BEHERA korritzeko.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Erabili esteka osoa, # ondorengo zatia barne. Ez partekatu beste inorekin.",
+    "Use TV volume control": "Erabili telebistaren bolumen-kontrola",
     "Use Up / Down to scroll. Back to close.":
         "Erabili Gora/Behera korritzeko. Atzera ixteko.",
     Username: "Erabiltzaile-izena",

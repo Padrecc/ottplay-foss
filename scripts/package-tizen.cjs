@@ -42,6 +42,9 @@ const NOTICE_FILES = Object.freeze([
 ]);
 const MARKER =
     "<script>window.__OTTPLAY_TIZEN_PACKAGE__ = {schema: 1};</script>\n";
+// Samsung's product APIs (webapis.audiocontrol, appcommon) exist only after
+// the platform's own script is loaded; $WEBAPIS is resolved by the TV runtime.
+const WEBAPIS_SCRIPT = '<script src="$WEBAPIS/webapis/webapis.js"></script>\n';
 const IDENTITY_KEYS = [
     "buildNumber",
     "local",
@@ -136,7 +139,7 @@ function adaptIndex(bytes) {
     return Buffer.from(
         html
             .replace(polyfill, "$1js/runtime-polyfills.js")
-            .replace(/<script\b/, MARKER + "<script")
+            .replace(/<script\b/, MARKER + WEBAPIS_SCRIPT + "<script")
     );
 }
 

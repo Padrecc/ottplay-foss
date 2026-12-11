@@ -947,6 +947,12 @@ function handleMainKey(keyCode: number, event: KeyboardEvent): void {
             Math.min(100, current + direction * settings.volumeStep)
         );
         call("stbSetVolume", value);
+        // The TV shows its own volume OSD when it owns the volume.
+        if (
+            typeof w.stbNativeVolumeActive === "function" &&
+            w.stbNativeVolumeActive() === true
+        )
+            return;
         call("showShift", _("volume") + ": " + formatLocaleNumber(value));
     }
     if (actions[command.id]) actions[command.id]();

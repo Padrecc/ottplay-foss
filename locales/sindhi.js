@@ -1190,6 +1190,7 @@ var keyStrings = {
         "ڪنٽرول چونڊڻ لاءِ کاٻي/ساڄي، فعال ڪرڻ لاءِ OK ۽ اسڪرول ڪرڻ لاءِ مٿي/هيٺ استعمال ڪريو.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "مڪمل لنڪ استعمال ڪريو، بشمول # کان پوءِ وارو حصو. ان کي ڪنهن ٻئي سان حصيداري نه ڪريو.",
+    "Use TV volume control": "ٽي وي جي آواز جو ڪنٽرول استعمال ڪريو",
     "Use Up / Down to scroll. Back to close.":
         "اسڪرول ڪرڻ لاءِ مٿي / هيٺ استعمال ڪريو. بند ڪرڻ لاءِ واپس دٻايو.",
     Username: "يوزر نالو",

@@ -1164,6 +1164,7 @@ var keyStrings = {
         "ใช้ซ้าย/ขวาเพื่อเลือกตัวควบคุม ตกลง เพื่อเปิดใช้งาน และขึ้น/ลงเพื่อเลื่อน",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "ใช้ลิงค์เต็ม รวมถึงส่วนที่อยู่หลัง # ด้วย อย่าแชร์กับคนอื่น",
+    "Use TV volume control": "ใช้การควบคุมระดับเสียงของทีวี",
     "Use Up / Down to scroll. Back to close.": "ใช้ขึ้น / ลงเพื่อเลื่อน กลับมาปิด.",
     Username: "ชื่อผู้ใช้",
     "Username or password is missing.": "ชื่อผู้ใช้หรือรหัสผ่านหายไป",

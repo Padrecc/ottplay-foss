@@ -1191,6 +1191,7 @@ var keyStrings = {
         "컨트롤을 선택하려면 왼쪽/오른쪽을 사용하고, 활성화하려면 확인을 사용하고, 스크롤하려면 위/아래를 사용하세요.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "# 이후의 부분을 포함하여 전체 링크를 사용하세요. 다른 사람과 공유하지 마십시오.",
+    "Use TV volume control": "TV 볼륨 제어 사용",
     "Use Up / Down to scroll. Back to close.":
         "위로/아래로 스크롤합니다. 닫기로 돌아갑니다.",
     Username: "사용자 이름",

@@ -1203,6 +1203,7 @@ var keyStrings = {
         "Gunakan KIRI/KANAN untuk memilih kawalan, OK untuk mengaktifkannya dan ATAS/BAWAH untuk menatal.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Gunakan pautan penuh, termasuk bahagian selepas #. Jangan kongsi dengan orang lain.",
+    "Use TV volume control": "Gunakan kawalan kelantangan TV",
     "Use Up / Down to scroll. Back to close.":
         "Gunakan Atas / Bawah untuk menatal. Kembali untuk menutup.",
     Username: "Nama pengguna",

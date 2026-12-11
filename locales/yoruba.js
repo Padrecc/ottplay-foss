@@ -1188,6 +1188,7 @@ var keyStrings = {
         "Lo ÒSÌ/Ọ̀TÚN láti yan ìṣàkóso, Ó DÁA láti mú un ṣiṣẹ́, àti ÒKÈ/ÌSÀLẸ̀ láti yí ojú ìwé.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Lo ọna asopọ kikun, pẹlu apakan lẹhin #. Maṣe pin pẹlu ẹnikẹni miiran.",
+    "Use TV volume control": "Lo iṣakoso ohun TV",
     "Use Up / Down to scroll. Back to close.":
         "Lo Òkè / Ìsàlẹ̀ láti yí ojú ìwé. Pada láti pa á dé.",
     Username: "Orúkọ olùlò",

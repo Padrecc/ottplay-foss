@@ -1202,6 +1202,7 @@ var keyStrings = {
         "ЛІВОРУЧ/ПРАВОРУЧ — вибрати елемент, OK — виконати дію, ВГОРУ/ВНИЗ — прокрутити.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Використовуйте повне посилання, включаючи частину після #. Не діліться ним ні з ким іншим.",
+    "Use TV volume control": "Використовувати регулювання гучності телевізора",
     "Use Up / Down to scroll. Back to close.":
         "Прокручування — вгору та вниз. Назад — закрити.",
     Username: "Ім’я користувача",

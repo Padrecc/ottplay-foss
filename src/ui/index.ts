@@ -2819,6 +2819,12 @@ export function popStopPip(): void {
  * Volume / mute / pip
  * --------------------------------------------------------------------------- */
 
+/** True when the platform's native volume control replaces the player's. */
+function nativeVolumeActive(): boolean {
+    var active = (window as any).stbNativeVolumeActive;
+    return typeof active === "function" && active() === true;
+}
+
 /**
  * Change the volume by a relative delta, clamped to [0, 100].
  *
@@ -2844,6 +2850,8 @@ export function changeVolume(delta: number): void {
  * @sideeffect Sets `#volume` height percentage. Shows `#volume_div`. Hides `#mute`. Sets a 2s timeout to hide.
  */
 function _showVolume(v: number): void {
+    // The TV's own volume OSD replaces the player overlay.
+    if (nativeVolumeActive()) return;
     $("#volume").css("height", v + "%");
     $("#volume_div").show();
     $("#mute").hide();

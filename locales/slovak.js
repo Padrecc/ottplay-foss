@@ -1218,6 +1218,7 @@ var keyStrings = {
         "Použite LEFT/RIGHT na výber ovládacieho prvku, OK na jeho aktiváciu a UP/DOWN na rolovanie.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Použite celý odkaz vrátane časti po #. Nezdieľajte to s nikým iným.",
+    "Use TV volume control": "Použiť ovládanie hlasitosti televízora",
     "Use Up / Down to scroll. Back to close.":
         "Na posúvanie použite Hore / Dole. Späť na zatvorenie.",
     Username: "Používateľské meno",

@@ -1200,6 +1200,7 @@ var keyStrings = {
         "ВЛЕВО/ВПРАВО — выбрать элемент, OK — выполнить действие, ВВЕРХ/ВНИЗ — прокрутить.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Используйте полную ссылку, включая часть после #. Никому её не передавайте.",
+    "Use TV volume control": "Использовать регулировку громкости телевизора",
     "Use Up / Down to scroll. Back to close.":
         "Прокрутка — вверх и вниз. Назад — закрыть.",
     Username: "Имя пользователя",

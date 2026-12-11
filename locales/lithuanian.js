@@ -1202,6 +1202,7 @@ var keyStrings = {
         "KAIRĖN/DEŠINĖN pasirinkite valdiklį, OK jį aktyvinkite, AUKŠTYN/ŽEMYN slinkite.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Naudokite visą nuorodą, įskaitant dalį po #. Nesidalinkite ja su niekuo kitu.",
+    "Use TV volume control": "Naudoti televizoriaus garsumo valdymą",
     "Use Up / Down to scroll. Back to close.":
         "Slinkite mygtukais Aukštyn / Žemyn. Atgal uždaro langą.",
     Username: "Naudotojo vardas",

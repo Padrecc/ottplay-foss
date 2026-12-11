@@ -1194,6 +1194,7 @@ var keyStrings = {
         "Jiri AKA EKPE/AKA NRI họrọ njikwa, Ọ DỊ MMA iji rụọ ya ọrụ, ELU/ALA iji pịgharịa.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Jiri njikọ zuru ezu, gụnyere akụkụ dị n’azụ #. Ekekọrịtala ya na onye ọ bụla ọzọ.",
+    "Use TV volume control": "Jiri njikwa olu TV",
     "Use Up / Down to scroll. Back to close.":
         "Jiri Elu / Ala pịgharịa. Laghachi iji mechie.",
     Username: "Aha njirimara",

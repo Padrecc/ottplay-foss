@@ -1235,6 +1235,7 @@ var keyStrings = {
         "Gamitin ang LEFT/RIGHT para pumili ng control, OK para i-activate ito, at UP/DOWN para mag-scroll.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Gamitin ang buong link, kasama ang bahagi pagkatapos ng #. Huwag ibahagi ito sa iba.",
+    "Use TV volume control": "Gamitin ang kontrol ng volume ng TV",
     "Use Up / Down to scroll. Back to close.":
         "Gamitin ang Pataas / Pababa upang mag-scroll. Pindutin ang Bumalik upang isara.",
     Username: "Pangalan ng gumagamit",

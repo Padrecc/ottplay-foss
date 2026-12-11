@@ -1243,6 +1243,7 @@ var keyStrings = {
         "Utilitza ESQUERRA/DRETA per seleccionar un control, OK per activar-lo i AMUNT/AVALL per desplaçar-te.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Utilitzeu l'enllaç complet, inclosa la part després de #. No ho compartiu amb ningú més.",
+    "Use TV volume control": "Utilitza el control de volum del televisor",
     "Use Up / Down to scroll. Back to close.":
         "Utilitza Amunt/Avall per desplaçar-te. Enrere per tancar.",
     Username: "Nom d’usuari",

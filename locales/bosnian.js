@@ -1211,6 +1211,7 @@ var keyStrings = {
         "Koristite LIJEVO/DESNO za odabir kontrole, OK za aktiviranje i GORE/DOLJE za pomicanje.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Koristite cijeli link, uključujući dio iza #. Nemojte ga dijeliti ni sa kim drugim.",
+    "Use TV volume control": "Koristi kontrolu glasnoće TV-a",
     "Use Up / Down to scroll. Back to close.":
         "Koristite Gore/Dolje za pomicanje. Nazad za zatvaranje.",
     Username: "Korisničko ime",

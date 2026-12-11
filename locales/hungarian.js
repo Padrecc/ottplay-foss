@@ -1224,6 +1224,7 @@ var keyStrings = {
         "A BAL/JOBB gombbal válasszon vezérlőt, az OK-val aktiválja, a FEL/LE gombbal görgessen.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Használja a teljes hivatkozást, beleértve a # utáni részt is. Ne ossza meg mással.",
+    "Use TV volume control": "A TV hangerőszabályzójának használata",
     "Use Up / Down to scroll. Back to close.":
         "Görgetés: Fel / Le. Bezárás: Vissza.",
     Username: "Felhasználónév",

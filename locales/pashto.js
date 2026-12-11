@@ -1193,6 +1193,7 @@ var keyStrings = {
         "د کنټرول غوره کولو لپاره کیڼ/ښي، د فعالولو لپاره OK، او د متن خوځولو لپاره پورته/ښکته وکاروئ.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "بشپړ لینک وکاروئ، په شمول د # وروسته برخه. له بل چا سره یې مه شریکوئ.",
+    "Use TV volume control": "د تلویزیون د غږ کنټرول وکاروئ",
     "Use Up / Down to scroll. Back to close.":
         "د متن خوځولو لپاره پورته / ښکته وکاروئ. د تړلو لپاره بېرته لاړ شئ.",
     Username: "د کارن نوم",

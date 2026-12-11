@@ -1226,6 +1226,7 @@ var keyStrings = {
         "Uża XELLUG/LEMIN biex tagħżel kontroll, OK biex tattivah, u FUQ/ISFEL biex tiskrollja.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Uża l-link sħiħa, inkluża l-parti wara #. Taqsamhiex ma' ħaddieħor.",
+    "Use TV volume control": "Uża l-kontroll tal-volum tat-TV",
     "Use Up / Down to scroll. Back to close.":
         "Uża Fuq / Isfel biex tiskrollja. Lura biex tagħlaq.",
     Username: "Isem tal-utent",

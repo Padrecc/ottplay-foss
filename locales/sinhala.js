@@ -1173,6 +1173,7 @@ var keyStrings = {
         "පාලනයක් තේරීමට වම/දකුණ, එය සක්‍රිය කිරීමට OK සහ අනුචලනය කිරීමට ඉහළ/පහළ භාවිතා කරන්න.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "# න් පසු කොටස ඇතුළුව සම්පූර්ණ සබැඳිය භාවිතා කරන්න. එය වෙනත් කිසිවෙකු සමඟ බෙදා නොගන්න.",
+    "Use TV volume control": "රූපවාහිනියේ හඬ පාලනය භාවිතා කරන්න",
     "Use Up / Down to scroll. Back to close.":
         "අනුචලනය කිරීමට ඉහළ / පහළ භාවිතා කරන්න. නැවත වැසීමට.",
     Username: "පරිශීලක නාමය",

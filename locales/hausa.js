@@ -1206,6 +1206,7 @@ var keyStrings = {
         "Yi amfani da HAGU/DAMA don zaɓin abin sarrafawa, TO don kunna shi, SAMA/ƘASA don gungurawa.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Yi amfani da cikakken hanyar haɗin gwiwa, gami da ɓangaren bayan #. Kar a raba shi da kowa.",
+    "Use TV volume control": "Yi amfani da sarrafa ƙarar talabijin",
     "Use Up / Down to scroll. Back to close.":
         "Yi amfani da Sama / Ƙasa don gungurawa. Komawa don rufewa.",
     Username: "Sunan mai amfani",

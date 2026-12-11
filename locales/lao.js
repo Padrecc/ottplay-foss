@@ -1144,6 +1144,7 @@ var keyStrings = {
         "ໃຊ້ ຊ້າຍ/ຂວາ ເພື່ອເລືອກຕົວຄວບຄຸມ, OK ເພື່ອເປີດໃຊ້ ແລະ ຂຶ້ນ/ລົງ ເພື່ອເລື່ອນ.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "ໃຊ້ການເຊື່ອມຕໍ່ເຕັມ, ລວມທັງສ່ວນຫຼັງຈາກ #. ຢ່າແບ່ງປັນມັນກັບຜູ້ອື່ນ.",
+    "Use TV volume control": "ໃຊ້ການຄວບຄຸມລະດັບສຽງຂອງໂທລະທັດ",
     "Use Up / Down to scroll. Back to close.":
         "ໃຊ້ ຂຶ້ນ / ລົງ ເພື່ອເລື່ອນ. ກົດ ກັບຄືນ ເພື່ອປິດ.",
     Username: "ຊື່ຜູ້ໃຊ້",

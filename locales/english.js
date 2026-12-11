@@ -1185,6 +1185,7 @@ var keyStrings = {
         "Use LEFT/RIGHT to select a control, OK to activate it, and UP/DOWN to scroll.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Use the full link, including the part after #. Do not share it with anyone else.",
+    "Use TV volume control": "Use TV volume control",
     "Use Up / Down to scroll. Back to close.":
         "Use Up / Down to scroll. Back to close.",
     Username: "Username",

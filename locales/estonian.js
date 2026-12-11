@@ -1200,6 +1200,7 @@ var keyStrings = {
         "Kasutage juhtnupu valimiseks nuppu VASAK/PAREM, selle aktiveerimiseks OK ja kerimiseks ÜLES/ALLA.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "Kasutage täielikku linki, sealhulgas #-järgset osa. Ärge jagage seda kellegi teisega.",
+    "Use TV volume control": "Kasuta teleri helitugevuse juhtimist",
     "Use Up / Down to scroll. Back to close.":
         "Kasutage kerimiseks üles/alla. Tagasi sulgemiseks.",
     Username: "Kasutajanimi",

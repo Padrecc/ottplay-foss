@@ -1170,6 +1170,7 @@ var keyStrings = {
         "नियंत्रण निवडण्यासाठी डावे/उजवे वापरा, ते सक्रिय करण्यासाठी ओके आणि स्क्रोल करण्यासाठी वर/खाली वापरा.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "# नंतरच्या भागासह संपूर्ण लिंक वापरा. इतर कोणाशीही शेअर करू नका.",
+    "Use TV volume control": "टीव्हीचे आवाज नियंत्रण वापरा",
     "Use Up / Down to scroll. Back to close.":
         "स्क्रोल करण्यासाठी वर/खाली वापरा. बंद करण्यासाठी परत.",
     Username: "वापरकर्तानाव",

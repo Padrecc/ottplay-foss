@@ -1220,6 +1220,7 @@ var keyStrings = {
         "Boshqaruv elementini tanlash uchun CHAP/OʻNG, faollashtirish uchun OK, aylantirish uchun YUQORI/PAST tugmalaridan foydalaning.",
     "Use the full link, including the part after #. Do not share it with anyone else.":
         "To'liq havoladan, jumladan # dan keyingi qismdan foydalaning. Uni boshqa hech kim bilan baham ko'rmang.",
+    "Use TV volume control": "Televizor ovoz boshqaruvidan foydalanish",
     "Use Up / Down to scroll. Back to close.":
         "Siljitish uchun Yuqoriga / Pastga tugmalaridan foydalaning. Yopish uchun Orqaga.",
     Username: "Foydalanuvchi nomi",

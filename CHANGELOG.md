@@ -1,53 +1,8 @@
 # Changelog
 
-## [1.1.75] - 2026-12-09
+## [1.1.76] - 2026-12-11
 
 ### Changes
-
-- Replace the debug HUD with an on-screen Stats for nerds panel across the
-  shared web, desktop and mobile players. Keep the existing debug toggle,
-  redaction and diagnostics behavior while showing structured playback stats
-  and small bandwidth/buffer graphs.
-- Render the Home screen as a settings list sheet.
-
-### Upgrade
-
-- No settings or storage migration is required.
-
-### Security
-
-- No new transport, permission or credential surface. The on-screen stats
-  panel uses the existing local debug diagnostics and redaction rules.
-
-## [1.1.74] - 2026-12-05
-
-### Changes
-
-- Serve independent Home Assistant player instances from one embed host, with
-  credentials kept out of the browser and stream URLs absent from the panel.
-- Pin the player container to the FFmpeg 8 line. The Alpine 3.25 `ffmpeg`
-  package is 9.1, whose muxer interleaving deadlocks the clocked multiview
-  decoder, so the image installs `ffmpeg8` and keeps the documented
-  `/usr/bin/ffmpeg` paths.
-- Pin the macOS multiview qualification to `ffmpeg@8` instead of trusting the
-  runner's preinstalled binary, so a Homebrew formula bump cannot silently
-  change the tested tool version.
-- Build the encoder helpers on Windows by gating the capture-selection helper
-  and the encoder argument helper with the callers that actually reach them.
-
-### Upgrade
-
-- No settings or storage migration is required. The container keeps the same
-  `/usr/bin/ffmpeg` and `/usr/bin/ffprobe` paths that operator configurations
-  already reference.
-
-### Security
-
-- No new transport, permission or credential surface. The container change
-  only selects a different FFmpeg package from the same signed Alpine
-  repository.
-
-## Unreleased
 
 - Add the Samsung Tizen setting "Use TV volume control", enabled by default on
   Tizen and off elsewhere. When enabled and the TV's volume control is
@@ -228,6 +183,69 @@
 - Name the web distribution checksum `ottplay-foss-dist.tar.gz.sha256` instead of
   the generic `checksums.txt`, so the file states the archive it verifies. The
   digest and its format are unchanged; a local rebuild removes the retired name.
+
+### Upgrade
+
+- No settings or storage migration is required. Existing Samsung Tizen
+  installations get **Interface settings → Use TV volume control** enabled by
+  default; turn it off to return to the player volume bar and mute overlay.
+  The signing certificate of a locally built WGT must allow the
+  `http://tizen.org/privilege/tv.audio` privilege.
+
+### Security
+
+- No new transport, credential or storage surface. The Tizen package declares
+  the `tv.audio` privilege and loads Samsung's own `$WEBAPIS/webapis/webapis.js`
+  next to the existing `internet` and `tv.inputdevice` privileges. Volume,
+  mute and key registration fall back to the previous local behavior when the
+  TV audio API is missing, disabled or fails.
+
+## [1.1.75] - 2026-12-09
+
+### Changes
+
+- Replace the debug HUD with an on-screen Stats for nerds panel across the
+  shared web, desktop and mobile players. Keep the existing debug toggle,
+  redaction and diagnostics behavior while showing structured playback stats
+  and small bandwidth/buffer graphs.
+- Render the Home screen as a settings list sheet.
+
+### Upgrade
+
+- No settings or storage migration is required.
+
+### Security
+
+- No new transport, permission or credential surface. The on-screen stats
+  panel uses the existing local debug diagnostics and redaction rules.
+
+## [1.1.74] - 2026-12-05
+
+### Changes
+
+- Serve independent Home Assistant player instances from one embed host, with
+  credentials kept out of the browser and stream URLs absent from the panel.
+- Pin the player container to the FFmpeg 8 line. The Alpine 3.25 `ffmpeg`
+  package is 9.1, whose muxer interleaving deadlocks the clocked multiview
+  decoder, so the image installs `ffmpeg8` and keeps the documented
+  `/usr/bin/ffmpeg` paths.
+- Pin the macOS multiview qualification to `ffmpeg@8` instead of trusting the
+  runner's preinstalled binary, so a Homebrew formula bump cannot silently
+  change the tested tool version.
+- Build the encoder helpers on Windows by gating the capture-selection helper
+  and the encoder argument helper with the callers that actually reach them.
+
+### Upgrade
+
+- No settings or storage migration is required. The container keeps the same
+  `/usr/bin/ffmpeg` and `/usr/bin/ffprobe` paths that operator configurations
+  already reference.
+
+### Security
+
+- No new transport, permission or credential surface. The container change
+  only selects a different FFmpeg package from the same signed Alpine
+  repository.
 
 ## [1.1.73] - 2026-11-23
 

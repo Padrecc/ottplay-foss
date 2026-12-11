@@ -37,6 +37,21 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 async_process_module = importlib.import_module("async_process")
+
+
+def release_runner_supported() -> bool:
+    """Whether the supervised release runner may start on this host."""
+    try:
+        async_process_module._require_supported_runtime()
+    except NotImplementedError:
+        return False
+    return True
+
+
+RELEASE_PROCESS_RUNNER = unittest.skipUnless(
+    release_runner_supported(),
+    "release process runner requires Linux Python 3.12+ or macOS Python 3.13+ with waitid(WNOWAIT)",
+)
 SPEC = importlib.util.spec_from_file_location("release_control", ROOT / "scripts/release_control.py")
 rc = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(rc)
@@ -733,6 +748,7 @@ class WholeReadRecoveryTests(unittest.TestCase):
 
 
 
+@RELEASE_PROCESS_RUNNER
 class AssetStreamCleanupTests(unittest.TestCase):
     """Ensure a timed-out streaming helper cannot leave pipe-holding descendants."""
 
@@ -2667,6 +2683,7 @@ class TransportTests(unittest.TestCase):
             gh.api("releases/10", "PATCH", {"draft": False})
         self.assertEqual(command.call_count, len(paths) + 2)
 
+    @RELEASE_PROCESS_RUNNER
     @unittest.skipUnless(os.name == "posix", "the supervised asset downloader requires POSIX")
     def test_download_asset_resolves_and_runs_real_gh_from_path(self):
         payload = b"integration asset bytes"
@@ -2704,11 +2721,13 @@ class TransportTests(unittest.TestCase):
                 json.loads(argv_path.read_text()),
                 [
                     "api", "--hostname", rc.GITHUB_HOSTNAME, "--include", "--method", "GET",
+                    "--allow-escape-sequences",
                     "-H", "Accept: application/octet-stream", "--",
                     f"repos/{REPO}/releases/assets/42",
                 ],
             )
 
+    @RELEASE_PROCESS_RUNNER
     @unittest.skipUnless(os.name == "posix", "the supervised asset downloader requires POSIX")
     def test_download_asset_real_gh_timeout_is_not_retried(self):
         with tempfile.TemporaryDirectory(prefix="release-fake-gh-timeout-") as temp:
@@ -4364,6 +4383,65 @@ class CurrentAttemptFreshnessTests(unittest.TestCase):
         self.job.update(started_at='2026-11-03T01:01:00Z', completed_at='2026-11-03T01:05:00Z')
         with self.assertRaisesRegex(rc.ReleaseError, 'predates'):
             self.check()
+
+    def recorded_job(self, **changes):
+        """The attempt-1 record Actions copies unchanged into the next attempt."""
+        recorded = {'name': 'checks / CI gate', 'head_sha': SHA, 'run_attempt': 1,
+                    'status': 'completed', 'conclusion': 'success',
+                    'started_at': '2026-11-03T01:01:00Z',
+                    'completed_at': '2026-11-03T01:05:00Z',
+                    'steps': [{'name': 'Check', 'status': 'completed', 'conclusion': 'success',
+                               'started_at': '2026-11-03T01:02:00Z',
+                               'completed_at': '2026-11-03T01:04:00Z'}]}
+        recorded.update(changes)
+        return recorded
+
+    def test_failed_only_rerun_accepts_the_execution_it_reports_unchanged(self):
+        recorded = self.recorded_job()
+        self.job.update(started_at=recorded['started_at'], completed_at=recorded['completed_at'],
+                        steps=deepcopy(recorded['steps']))
+        self.gh.pages.return_value = [recorded]
+        self.check()
+        self.gh.pages.assert_called_once_with('actions/runs/123/attempts/1/jobs', 'jobs')
+
+    def test_copied_success_accepts_a_record_without_attempt_number(self):
+        recorded = self.recorded_job()
+        del recorded['run_attempt']
+        self.job.update(started_at=recorded['started_at'], completed_at=recorded['completed_at'],
+                        steps=deepcopy(recorded['steps']))
+        self.gh.pages.return_value = [recorded]
+        self.check()
+
+    def test_copied_success_keeps_its_own_setup_timestamp_skew(self):
+        recorded = self.recorded_job(steps=[
+            {'name': 'Set up job', 'number': 1, 'status': 'completed', 'conclusion': 'success',
+             'started_at': '2026-11-03T01:00:59Z', 'completed_at': '2026-11-03T01:01:00Z'},
+            {'name': 'Check', 'number': 2, 'status': 'completed', 'conclusion': 'success',
+             'started_at': '2026-11-03T01:02:00Z', 'completed_at': '2026-11-03T01:04:00Z'}])
+        self.job.update(started_at=recorded['started_at'], completed_at=recorded['completed_at'],
+                        steps=deepcopy(recorded['steps']))
+        self.gh.pages.return_value = [recorded]
+        self.check()
+
+    def test_copied_success_must_match_its_recorded_steps_exactly(self):
+        recorded = self.recorded_job()
+        self.job.update(started_at=recorded['started_at'], completed_at=recorded['completed_at'],
+                        steps=[{**recorded['steps'][0], 'name': 'Run checks'}])
+        self.gh.pages.return_value = [recorded]
+        with self.assertRaisesRegex(rc.ReleaseError, 'predates'):
+            self.check()
+
+    def test_unrecorded_earlier_success_and_foreign_attempts_are_not_accepted(self):
+        recorded = self.recorded_job()
+        self.job.update(started_at=recorded['started_at'], completed_at=recorded['completed_at'],
+                        steps=deepcopy(recorded['steps']))
+        for reported in ([], [self.recorded_job(run_attempt=2)],
+                         [self.recorded_job(head_sha='b' * 40)],
+                         [self.recorded_job(conclusion='failure')], 'not a list'):
+            with self.subTest(reported=reported):
+                self.gh.pages.return_value = reported
+                with self.assertRaisesRegex(rc.ReleaseError, 'predates'):
+                    self.check()
 
     def test_old_steps_cannot_hide_under_new_job_timestamps(self):
         self.job['steps'][0].update(started_at='2026-11-03T01:01:00Z', completed_at='2026-11-03T01:05:00Z')

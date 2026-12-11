@@ -81,8 +81,15 @@ def dispatch(channel: str, rc_tag: str = "") -> str:
 def wait_run(run_id: str, timeout: int, poll: int) -> str:
     deadline = time.time() + timeout
     while time.time() < deadline:
-        data = json.loads(run("gh", "run", "view", run_id,
-                               "--json", "status,conclusion,url"))
+        try:
+            data = json.loads(run("gh", "run", "view", run_id,
+                                   "--json", "status,conclusion,url"))
+        except (subprocess.CalledProcessError, json.JSONDecodeError) as error:
+            # ponytail: transient gh/network failures are common here; the
+            # deadline, not a retry count, bounds total waiting.
+            print(f"  poll failed ({error}); retrying in {poll}s")
+            time.sleep(poll)
+            continue
         if data["status"] == "completed":
             return data["conclusion"]
         if data["status"] == "waiting":

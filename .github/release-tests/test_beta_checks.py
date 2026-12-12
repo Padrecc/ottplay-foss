@@ -46,7 +46,11 @@ class BetaChecksTests(unittest.TestCase):
         # Preserve the exact public-PR trust boundary and GitHub-hosted fallback.
         self.assertEqual(job["runs-on"], CI_RUNNER)
         self.assertGreater(int(job["timeout-minutes"]), 0)
-        self.assertLessEqual(int(job["timeout-minutes"]), 15)
+        # The measured cold-cache run of the whole chain takes just under 15
+        # minutes, so a 15-minute cap turned every cold run into a job timeout,
+        # which GitHub reports as cancelled. Keep real headroom without letting
+        # the opt-in beta job grow unbounded.
+        self.assertLessEqual(int(job["timeout-minutes"]), 25)
 
     def test_pinned_actions_match_full_ci_and_checkout_discards_credentials(self):
         steps = self.workflow["jobs"]["fast-checks"]["steps"]

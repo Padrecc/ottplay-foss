@@ -78,8 +78,8 @@ class CandidateTests(unittest.TestCase):
                                            'size': archive.stat().st_size}]}))
         return archive
 
-    def prepare(self, release=True, name='web'):
-        return CANDIDATE.prepare(self.artifacts, self.root / name, self.root / 'evidence', SHA, release)
+    def prepare(self, release=True):
+        return CANDIDATE.prepare(self.artifacts, self.root / 'web', self.root / 'evidence', SHA, release)
 
     def test_exact_candidate_bytes_in_both_modes(self):
         self.archive()
@@ -120,7 +120,7 @@ class CandidateTests(unittest.TestCase):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true',
                                     'GITHUB_REPOSITORY': 'example/player',
                                     'GITHUB_RUN_ID': '42', 'GITHUB_RUN_ATTEMPT': '2'}):
-            for invalid in (None, {**producer, 'run_attempt': 3},
+            for invalid in (None, {**producer, 'run_attempt': 1},
                             {**producer, 'run_id': 41},
                             {**producer, 'repository': 'other/player'},
                             {**producer, 'source_sha': 'b' * 40}):
@@ -131,9 +131,6 @@ class CandidateTests(unittest.TestCase):
                     self.assertFalse((self.root / 'web').exists())
             receipt.write_text(json.dumps({**original, 'producer': producer}))
             self.assertEqual(self.prepare()['sourceSha'], SHA)
-            # A failed-only rerun may pack with an earlier accepted attempt.
-            receipt.write_text(json.dumps({**original, 'producer': {**producer, 'run_attempt': 1}}))
-            self.assertEqual(self.prepare(name='web-older')['sourceSha'], SHA)
 
     def test_archive_checksum_and_symlink_rejected(self):
         archive = self.archive()
@@ -222,7 +219,7 @@ class CandidateTests(unittest.TestCase):
         policy = json.loads((ROOT / '.release-policy.json').read_text())
         self.assertEqual(policy['validation_workflows'],
                          ['windows-validation.yml', 'codeql.yml', 'dependency-review.yml',
-                          'commit-signatures.yml', 'toolkit-drift.yml'])
+                          'commit-signatures.yml'])
         self.assertEqual(policy['channel_validation_workflows'], {'beta': ['beta-checks.yml']})
         def load(name):
             return yaml.load((ROOT / '.github/workflows' / name).read_text(), Loader=yaml.BaseLoader)

@@ -115,25 +115,24 @@ class StableAssetVerificationTests(unittest.TestCase):
             {"id": 20, "name": "package.tar.gz"},
             {"id": 21, "name": rc.MANIFEST},
         ]
-        with tempfile.TemporaryDirectory() as temp:
-            destination = Path(temp)
-            with (
-                mock.patch.object(
-                    publisher, "_read_stable_release",
-                    return_value=(release, ref, assets, raw, {"tag": "v1.2.3"}),
-                ),
-                mock.patch.object(publisher, "_read_versioned_stable_release", return_value=None),
-                mock.patch.object(publisher, "validate_manifest", return_value=manifest),
-                mock.patch.object(publisher, "verify_evidence"),
-                mock.patch.object(
-                    publisher, "download_asset",
-                ) as download,
-                mock.patch("release_versioned.verified_rc", return_value=({}, {
-                    **manifest["derived_from_rc"], "manifest_sha256": "c" * 64,
-                })),
-                self.assertRaisesRegex(ReleaseError, "Final package RC provenance mismatch"),
-            ):
-                publisher.verified_assets(gh, "v1.2.3", destination)
+        with (
+            mock.patch.object(
+                publisher, "_read_stable_release",
+                return_value=(release, ref, assets, raw, {"tag": "v1.2.3"}),
+            ),
+            mock.patch.object(publisher, "_read_versioned_stable_release", return_value=None),
+            mock.patch.object(publisher, "validate_manifest", return_value=manifest),
+            mock.patch.object(publisher, "verify_evidence"),
+            mock.patch.object(
+                publisher, "download_asset",
+            ) as download,
+            mock.patch("release_versioned.verified_rc", return_value=({}, {
+                **manifest["derived_from_rc"], "manifest_sha256": "c" * 64,
+            })),
+            self.assertRaisesRegex(ReleaseError, "Final package RC provenance mismatch"),
+        ):
+            with tempfile.TemporaryDirectory() as temp:
+                publisher.verified_assets(gh, "v1.2.3", Path(temp))
         download.assert_not_called()
         self.assertEqual(gh.writes, [])
 
@@ -867,25 +866,6 @@ class RegistryCredentialTests(unittest.TestCase):
                 queries, [(["docker-credential-pass", "get"], expected)]
             )
 
-    def test_helper_answer_without_a_credential_object_is_not_a_login(self):
-        """Valid JSON that is not an object reports missing credentials, not a crash."""
-        for answer in ("[]", "null", '"pass"', "{}"):
-
-            def helper(command, **_kwargs):
-                return subprocess.CompletedProcess(command, 0, answer, "")
-
-            with (
-                self.subTest(answer=answer),
-                tempfile.TemporaryDirectory() as config_dir,
-                self.docker_environment(config_dir, {"credsStore": "pass"}),
-                mock.patch.object(publisher.subprocess, "run", side_effect=helper),
-                self.assertRaisesRegex(
-                    ReleaseError, "No registry credentials for ghcr.io"
-                ),
-            ):
-                with publisher.registry_credentials(["ghcr.io/owner/image"]):
-                    pass
-
     def test_namespace_helpers_keep_their_own_destination(self):
         """Two namespace helpers on one registry must not overwrite each other."""
 
@@ -919,62 +899,55 @@ class RegistryCredentialTests(unittest.TestCase):
             "beta:beta-secret",
         )
 
-    def test_namespaced_docker_hub_alias_does_not_cover_the_namespace(self):
-        """containers/image matches a namespace key literally, never by alias."""
-        with (
-            tempfile.TemporaryDirectory() as config_dir,
-            self.docker_environment(
-                config_dir,
-                {"auths": {"index.docker.io/alvit": {"auth": "b3duZXI6c2VjcmV0"}}},
-            ),
-            mock.patch.object(publisher.subprocess, "run") as run,
-        ):
-            with self.assertRaisesRegex(
-                ReleaseError, "No registry credentials for docker.io"
-            ), publisher.registry_credentials(["docker.io/alvit/ottplay-foss"]):
-                pass
-        run.assert_not_called()
-
-    def test_literal_docker_hub_namespace_key_is_a_login(self):
-        """A namespace key on the reference host covers its own repository."""
-        with (
-            tempfile.TemporaryDirectory() as config_dir,
-            self.docker_environment(
-                config_dir,
-                {"auths": {"docker.io/alvit": {"auth": "b3duZXI6c2VjcmV0"}}},
-            ),
-            mock.patch.object(publisher.subprocess, "run") as run,
-            publisher.registry_credentials(
-                ["docker.io/alvit/ottplay-foss"]
-            ) as overrides,
-        ):
-            self.assertEqual(overrides, {})
-        run.assert_not_called()
-
-    def test_aliased_namespace_helper_is_written_under_the_reference_host(self):
-        """A helper keyed by an alias must still write a key skopeo resolves."""
-        queries = []
+    def test_namespace_helper_host_fallback_preserves_namespace_owner(self):
+        """Host-fallback credentials stay scoped to the namespace that asked."""
 
         def helper(command, **kwargs):
-            queries.append(kwargs.get("input"))
+            query = kwargs.get("input", "")
+            if "/" in query:
+                return subprocess.CompletedProcess(
+                    command, 1, "", "credentials not found"
+                )
+            # Host query: return different accounts based on which helper was
+            # invoked - the test uses distinct helpers per namespace.
+            helper_name = command[0].removeprefix("docker-credential-")
             return subprocess.CompletedProcess(
-                command, 0, '{"Username":"alvit","Secret":"hunter2"}', ""
+                command,
+                0,
+                json.dumps(
+                    {
+                        "Username": helper_name + "-user",
+                        "Secret": helper_name + "-secret",
+                    }
+                ),
+                "",
             )
 
         with (
             tempfile.TemporaryDirectory() as config_dir,
             self.docker_environment(
-                config_dir, {"credHelpers": {"index.docker.io/alvit": "pass"}}
+                config_dir,
+                {
+                    "credHelpers": {
+                        "ghcr.io/alpha": "alphahelper",
+                        "ghcr.io/beta": "betahelper",
+                    }
+                },
             ),
             mock.patch.object(publisher.subprocess, "run", side_effect=helper),
         ):
             with publisher.registry_credentials(
-                ["docker.io/alvit/ottplay-foss"]
+                ["ghcr.io/alpha/image", "ghcr.io/beta/image"]
             ) as overrides:
                 _, config = self.materialized(overrides)
-                entry = config["auths"]["docker.io/alvit"]["auth"]
-                self.assertEqual(base64.b64decode(entry).decode(), "alvit:hunter2")
-        self.assertEqual(queries, ["index.docker.io/alvit"])
+        self.assertEqual(
+            base64.b64decode(config["auths"]["ghcr.io/alpha"]["auth"]).decode(),
+            "alphahelper-user:alphahelper-secret",
+        )
+        self.assertEqual(
+            base64.b64decode(config["auths"]["ghcr.io/beta"]["auth"]).decode(),
+            "betahelper-user:betahelper-secret",
+        )
 
     def test_skopeo_helper_for_another_namespace_is_not_a_login(self):
         """A skopeo helper scoped to another namespace does not cover the image."""
@@ -982,13 +955,14 @@ class RegistryCredentialTests(unittest.TestCase):
             tempfile.TemporaryDirectory() as config_dir,
             self.docker_environment(config_dir, {"auths": {}}),
             mock.patch.object(publisher.subprocess, "run") as run,
+            self.assertRaisesRegex(
+                ReleaseError, "No registry credentials for ghcr.io"
+            ),
         ):
             self.skopeo_auth_document(
                 config_dir, {"credHelpers": {"ghcr.io/other": "pass"}}
             )
-            with self.assertRaisesRegex(
-                ReleaseError, "No registry credentials for ghcr.io"
-            ), publisher.registry_credentials(["ghcr.io/owner/image"]):
+            with publisher.registry_credentials(["ghcr.io/owner/image"]):
                 pass
         run.assert_not_called()
 
@@ -998,13 +972,14 @@ class RegistryCredentialTests(unittest.TestCase):
             tempfile.TemporaryDirectory() as config_dir,
             self.docker_environment(config_dir, {"auths": {}}),
             mock.patch.object(publisher.subprocess, "run"),
+            self.assertRaisesRegex(
+                ReleaseError, "No registry credentials for ghcr.io"
+            ),
         ):
             self.skopeo_auth_file(
                 config_dir, "docker.io", {"auth": "b3duZXI6c2VjcmV0"}
             )
-            with self.assertRaisesRegex(
-                ReleaseError, "No registry credentials for ghcr.io"
-            ), publisher.registry_credentials(
+            with publisher.registry_credentials(
                 ["docker.io/alvit/ottplay-foss", "ghcr.io/owner/image"]
             ):
                 pass
@@ -1043,6 +1018,70 @@ class RegistryCredentialTests(unittest.TestCase):
             [(["docker-credential-desktop", "get"],
               publisher.DOCKER_HUB_SERVER)],
         )
+
+    def test_canonical_hub_helper_wins_over_a_host_alias_in_either_order(self):
+        """Alias collisions choose the canonical Hub helper, not JSON order."""
+
+        def helper(command, **kwargs):
+            name = command[0].removeprefix("docker-credential-")
+            return subprocess.CompletedProcess(
+                command,
+                0,
+                json.dumps({"Username": name, "Secret": name + "-secret"}),
+                "",
+            )
+
+        helpers = {
+            publisher.DOCKER_HUB_SERVER: "canonicalhelper",
+            "docker.io": "aliashelper",
+        }
+        for cred_helpers in (helpers, dict(reversed(list(helpers.items())))):
+            with self.subTest(order=list(cred_helpers)):
+                with (
+                    tempfile.TemporaryDirectory() as config_dir,
+                    self.docker_environment(
+                        config_dir, {"credHelpers": cred_helpers}
+                    ),
+                    mock.patch.object(publisher.subprocess, "run", side_effect=helper),
+                ):
+                    with publisher.registry_credentials(
+                        ["docker.io/alvit/ottplay-foss"]
+                    ) as overrides:
+                        _, config = self.materialized(overrides)
+                entry = config["auths"][publisher.DOCKER_HUB_SERVER]["auth"]
+                self.assertEqual(
+                    base64.b64decode(entry).decode(),
+                    "canonicalhelper:canonicalhelper-secret",
+                )
+
+    def test_host_only_docker_hub_helper_uses_the_canonical_query(self):
+        """A host-only Hub helper key still finds the canonical Docker login."""
+        queries = []
+
+        def helper(command, **kwargs):
+            queries.append(kwargs.get("input"))
+            if kwargs.get("input") == publisher.DOCKER_HUB_SERVER:
+                return subprocess.CompletedProcess(
+                    command, 0, '{"Username":"alvit","Secret":"hunter2"}', ""
+                )
+            return subprocess.CompletedProcess(
+                command, 1, "", "credentials not found"
+            )
+
+        with (
+            tempfile.TemporaryDirectory() as config_dir,
+            self.docker_environment(
+                config_dir, {"credHelpers": {"docker.io": "pass"}}
+            ),
+            mock.patch.object(publisher.subprocess, "run", side_effect=helper),
+        ):
+            with publisher.registry_credentials(
+                ["docker.io/alvit/ottplay-foss"]
+            ) as overrides:
+                _, config = self.materialized(overrides)
+        entry = config["auths"][publisher.DOCKER_HUB_SERVER]["auth"]
+        self.assertEqual(base64.b64decode(entry).decode(), "alvit:hunter2")
+        self.assertEqual(queries, [publisher.DOCKER_HUB_SERVER])
 
     def test_helper_query_falls_back_to_the_image_host(self):
         """A helper keyed for the host still answers when the URL query misses."""

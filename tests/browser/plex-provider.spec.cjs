@@ -143,6 +143,9 @@ for (const language of ["_eng", "_rus"]) {
         "Plex shows a localized animated loader through slow startup and reload: " +
             language,
         async ({ page, context, baseURL }) => {
+            // A cold browser start spends most of the default budget before
+            // the retry phase begins; the assertions themselves are unchanged.
+            test.setTimeout(60000);
             const local = new URL(baseURL).origin;
             const pending = [];
             await context.route("**/*", async (route) => {

@@ -303,6 +303,6 @@
   },
   "toolkit_revision": "16a1c30ab1b865d5f960cf15d65858987718c1a2",
   "release_concurrency": {
-    "queue": "single"
+    "queue": "max"
   }
 }

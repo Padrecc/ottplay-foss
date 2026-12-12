@@ -120,7 +120,7 @@ class CandidateTests(unittest.TestCase):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true',
                                     'GITHUB_REPOSITORY': 'example/player',
                                     'GITHUB_RUN_ID': '42', 'GITHUB_RUN_ATTEMPT': '2'}):
-            for invalid in (None, {**producer, 'run_attempt': 1},
+            for invalid in (None, {**producer, 'run_attempt': 3},
                             {**producer, 'run_id': 41},
                             {**producer, 'repository': 'other/player'},
                             {**producer, 'source_sha': 'b' * 40}):
@@ -129,6 +129,11 @@ class CandidateTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, 'producer'):
                         self.prepare()
                     self.assertFalse((self.root / 'web').exists())
+            # A failed-only rerun re-executes the publisher alone, so the package
+            # keeps the earlier attempt that actually produced it.
+            receipt.write_text(json.dumps({**original, 'producer': {**producer, 'run_attempt': 1}}))
+            self.assertEqual(self.prepare()['sourceSha'], SHA)
+            (self.root / 'web').rename(self.root / 'web-earlier-attempt')
             receipt.write_text(json.dumps({**original, 'producer': producer}))
             self.assertEqual(self.prepare()['sourceSha'], SHA)
 

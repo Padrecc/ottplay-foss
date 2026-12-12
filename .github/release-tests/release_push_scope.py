@@ -4,11 +4,6 @@
 # mypy: ignore-errors
 # pylint: skip-file
 # fmt: off
-# Vendored release toolkit; change the toolkit source, then render again.
-# ruff: noqa
-# mypy: ignore-errors
-# pylint: skip-file
-# fmt: off
 """Classify a complete automatic main push before proving prior publication.
 
 Only the explicitly reviewed test infrastructure below can avoid an automatic
@@ -23,7 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import subprocess
+import subprocess  # nosec B404: fixed read-only Git argv, shell is never enabled
 from pathlib import Path
 
 if __package__:

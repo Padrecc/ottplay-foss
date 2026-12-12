@@ -4,11 +4,6 @@
 # mypy: ignore-errors
 # pylint: skip-file
 # fmt: off
-# Vendored release toolkit; change the toolkit source, then render again.
-# ruff: noqa
-# mypy: ignore-errors
-# pylint: skip-file
-# fmt: off
 """Validate GitHub concurrency queues before linting with older actionlint.
 
 Only a validated queue field is blanked in the in-memory lint copy. Original
@@ -19,7 +14,7 @@ unchanged. Remove the compatibility path when the pinned linter supports queue.
 from __future__ import annotations
 
 from pathlib import Path
-import subprocess
+import subprocess  # nosec B404: fixed local linter argv, shell is never enabled
 import sys
 
 import yaml
@@ -113,7 +108,8 @@ def main(paths: list[str] | None = None) -> int:
             print(f"{name}: {error}", file=sys.stderr)
             result = 1
             continue
-        run = subprocess.run(
+        # The operator's pinned linter is resolved from PATH; the argv is fixed.
+        run = subprocess.run(  # nosec B603, B607
             ["actionlint", "-shellcheck=", "-pyflakes=", "-stdin-filename", name, "-"],
             input=checked, text=True, check=False,
         )

@@ -3,11 +3,6 @@
 # mypy: ignore-errors
 # pylint: skip-file
 # fmt: off
-# Vendored release toolkit; change the toolkit source, then render again.
-# ruff: noqa
-# mypy: ignore-errors
-# pylint: skip-file
-# fmt: off
 """Bounded shell-free POSIX process execution for release tooling."""
 
 from __future__ import annotations
@@ -408,7 +403,8 @@ def _kill_live_owned_leader(
 def _live_group_members(pgid: int) -> set[int] | None:
     """Live members of pgid, or None when the host cannot list them."""
     try:
-        listing = subprocess.run(
+        # Fixed local argv; the only variable is this runner's own group ID.
+        listing = subprocess.run(  # nosec B603, B607
             ["ps", "-o", "pid=,stat=", "-g", str(pgid)],
             capture_output=True, text=True, timeout=CLEANUP_TIMEOUT_SECONDS, check=False,
         )

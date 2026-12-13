@@ -19,6 +19,17 @@ by its title.
 
 ![Recovery flow: one lease, finite retries, explicit backups](diagrams/stream-recovery.svg)
 
+## Live start on webOS
+
+An LG webOS media element advertises HLS but can stay silent on a provider
+transport stream. Auto therefore hands a silent native attempt to hls.js after
+four seconds and resets the native resource, so its playlist request cannot
+compete with the new loader. The hls.js start plays from the first buffered
+segment instead of `MANIFEST_PARSED`; other platforms keep their immediate
+start. Live sync is explicit at two target durations behind the edge with a
+four-duration latency ceiling. A channel change shows one start: buffered first
+frame, then steady playback.
+
 ## Picture size while a stream loads
 
 In the shared browser, Tauri and Capacitor player, a new stream occupies the
@@ -84,6 +95,11 @@ remain unchanged when its transport endpoint changes.
 
 ## Recovery guarantees
 
+- A live MSE stream does not spend the outer budget on a transient network
+  failure. The loader is restarted in place at most twice, so the picture is not
+  re-created and does not flash a fresh fragment per retry. Only an engine that
+  cannot recover in place uses the shared recreation budget below; backups and
+  parsing still follow it.
 - The request has at most **two delayed transient same-URL retries in total** and
   at most one forward move to each of its three backup slots: at most five
   recreations after the initial start. This budget is not reset by a new decoder

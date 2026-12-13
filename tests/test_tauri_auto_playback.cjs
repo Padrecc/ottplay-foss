@@ -1590,6 +1590,8 @@ test("webOS without native HLS uses HLS and routes DASH through Shaka", () => {
         assert.equal(f.players.length, 1);
         assert.equal(f.players[0].url, "lg-live.m3u8?quality=auto");
         assert.equal(f.players[0].media, f.w.video);
+        // webOS live HLS starts from the first buffered frame, not the manifest.
+        f.w.video.buffered = { end: () => 12, length: 1, start: () => 0 };
         f.players[0].emit("manifest");
         assert.equal(f.w.video.playCalls, 1);
         f.w.stbPlay("lg-archive.mpd?start=33", 33);

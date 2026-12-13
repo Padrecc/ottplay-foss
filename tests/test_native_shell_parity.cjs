@@ -1290,6 +1290,7 @@ const coreControls = functions("src/core/index.ts", [
     "sampleCoreLiveRecovery",
     "openCoreEngineLease",
     "stopCoreEngine",
+    "cancelCoreStartGate",
     "releaseCoreCompanion",
     "stbIsPlaying",
     "stbIsStandby",

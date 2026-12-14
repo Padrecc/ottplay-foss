@@ -15,6 +15,10 @@
 Yönetilen HTML5/HLS/Shaka oynatıcı, arızalı bir kaynaktan kurtulurken tek oynatma sahipliğini korur. Canlı kanal için açıkça yapılandırılmış en fazla üç yedek URL de kullanabilir. Kanalı adına göre asla keşfetmez, tahmin etmez veya değiştirmez.
 
 ![Kurtarma: tek sahiplik, sonlu yeniden denemeler, açık yedekler](diagrams/stream-recovery.svg)
+## webOS'ta canlı yayın başlangıcı
+
+LG webOS medya öğesi HLS bildirir ancak sağlayıcının taşıma akışında sessiz kalabilir. Bu yüzden Auto, sessiz bir yerel denemeyi dört saniye sonra hls.js'e devreder ve yerel kaynağı sıfırlar; böylece çalma listesi isteği yeni yükleyiciyle yarışmaz. hls.js başlangıcı `MANIFEST_PARSED` yerine ilk arabelleğe alınan bölümden oynatır; diğer platformlar anında başlamayı sürdürür. Canlı eşitleme açıkça kenarın iki hedef süre gerisinde ve dört sürelik gecikme sınırıyla tanımlıdır. Kanal değişimi tek bir başlangıç gösterir: arabelleğe alınan ilk kare, ardından kararlı oynatma.
+
 
 <a id="picture-size-while-a-stream-loads"></a>
 

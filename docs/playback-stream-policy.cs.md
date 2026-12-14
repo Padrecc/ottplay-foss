@@ -15,6 +15,10 @@
 Spravovaný přehrávač HTML5/HLS/Shaka si při obnově po chybě zdroje ponechává jediné oprávnění k přehrávání. Pro živý kanál může využít také až tři výslovně nastavené záložní URL. Kanál nikdy nevyhledává, neodhaduje ani nenahrazuje podle názvu.
 
 ![Obnova: jedno oprávnění, konečný počet pokusů a výslovné zálohy](diagrams/stream-recovery.svg)
+## Spuštění živého vysílání ve webOS
+
+Mediální prvek LG webOS hlásí HLS, ale u transportního streamu poskytovatele může zůstat němý. Auto proto po čtyřech sekundách předá němý nativní pokus do hls.js a resetuje nativní prostředek, aby jeho požadavek na playlist nesoutěžil s novým loaderem. Start hls.js přehrává od prvního načteného segmentu místo `MANIFEST_PARSED`; ostatní platformy si ponechávají okamžitý start. Synchronizace živého vysílání je explicitní na dvě cílové délky za hranou s limitem zpoždění čtyř délek. Přepnutí kanálu ukáže jeden start: první načtený snímek a poté plynulé přehrávání.
+
 
 <a id="picture-size-while-a-stream-loads"></a>
 

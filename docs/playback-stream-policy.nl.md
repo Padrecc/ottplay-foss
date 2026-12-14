@@ -15,6 +15,10 @@
 De beheerde HTML5/HLS/Shaka-speler behoudt één afspeelrecht tijdens herstel van een defecte bron. Hij kan ook maximaal drie expliciet ingestelde reserve-URL's voor een livezender gebruiken. Hij ontdekt, raadt of vervangt nooit een zender op basis van de titel.
 
 ![Herstel: één afspeelrecht, eindige herhalingen en expliciete reserves](diagrams/stream-recovery.svg)
+## Live-start op webOS
+
+Een LG webOS-media-element meldt HLS aan, maar kan stil blijven bij een transportstream van de provider. Auto geeft een stille native poging daarom na vier seconden door aan hls.js en reset de native resource, zodat de playlistaanvraag niet concurreert met de nieuwe loader. De hls.js-start speelt vanaf het eerste gebufferde segment in plaats van bij `MANIFEST_PARSED`; andere platforms starten nog steeds direct. Live-synchronisatie is expliciet op twee doelduren achter de rand, met een latentieplafond van vier duren. Een zenderwissel toont één start: eerste gebufferde beeld, daarna stabiel afspelen.
+
 
 <a id="picture-size-while-a-stream-loads"></a>
 

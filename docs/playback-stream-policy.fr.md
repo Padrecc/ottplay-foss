@@ -15,6 +15,10 @@
 Le lecteur HTML5/HLS/Shaka géré conserve un unique droit de lecture pendant la récupération après la défaillance d'une source. Il peut aussi utiliser jusqu'à trois URL de secours explicitement configurées pour une chaîne en direct. Il ne découvre, ne devine ni ne remplace jamais une chaîne à partir de son titre.
 
 ![Récupération : un droit de lecture, des tentatives finies et des secours explicites](diagrams/stream-recovery.svg)
+## Démarrage du direct sur webOS
+
+Un élément média LG webOS annonce le HLS mais peut rester silencieux sur un flux de transport du fournisseur. Auto confie donc une tentative native silencieuse à hls.js au bout de quatre secondes et réinitialise la ressource native, afin que sa requête de playlist ne concurrence pas le nouveau chargeur. Le démarrage hls.js joue dès le premier segment mis en mémoire tampon au lieu de `MANIFEST_PARSED` ; les autres plateformes conservent un démarrage immédiat. La synchronisation du direct est explicite à deux durées cibles derrière le bord, avec un plafond de latence de quatre durées. Un changement de chaîne montre un seul démarrage : première image mise en mémoire, puis lecture stable.
+
 
 <a id="picture-size-while-a-stream-loads"></a>
 

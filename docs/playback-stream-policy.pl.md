@@ -15,6 +15,10 @@
 Zarządzany odtwarzacz HTML5/HLS/Shaka zachowuje jedno uprawnienie do odtwarzania podczas odzyskiwania po awarii źródła. Może również korzystać z maksymalnie trzech jawnie skonfigurowanych zapasowych URL dla kanału na żywo. Nigdy nie wyszukuje, nie odgaduje ani nie zastępuje kanału na podstawie jego tytułu.
 
 ![Odzyskiwanie: jedno uprawnienie, skończone próby i jawne zapasy](diagrams/stream-recovery.svg)
+## Start transmisji na żywo w webOS
+
+Element multimedialny LG webOS zgłasza HLS, ale może milczeć przy strumieniu transportowym dostawcy. Dlatego Auto po czterech sekundach przekazuje cichą próbę natywną do hls.js i resetuje zasób natywny, aby żądanie listy odtwarzania nie konkurowało z nowym loaderem. Start hls.js odtwarza od pierwszego zbuforowanego segmentu zamiast od `MANIFEST_PARSED`; inne platformy zachowują natychmiastowy start. Synchronizacja na żywo jest jawna: dwie docelowe długości za krawędzią i limit opóźnienia czterech długości. Zmiana kanału pokazuje jeden start: pierwsza zbuforowana klatka, potem stabilne odtwarzanie.
+
 
 <a id="picture-size-while-a-stream-loads"></a>
 

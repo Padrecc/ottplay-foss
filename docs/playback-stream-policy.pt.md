@@ -15,6 +15,10 @@
 O leitor HTML5/HLS/Shaka gerido mantém uma única concessão de reprodução durante a recuperação de uma fonte que falhou. Também pode usar até três URL de reserva explicitamente configurados para um canal em direto. Nunca descobre, adivinha ou substitui um canal pelo título.
 
 ![Recuperação: uma concessão, tentativas finitas e reservas explícitas](diagrams/stream-recovery.svg)
+## Início do direto no webOS
+
+Um elemento de mídia LG webOS anuncia HLS, mas pode ficar em silêncio num fluxo de transporte do provedor. Por isso o Auto entrega uma tentativa nativa silenciosa ao hls.js após quatro segundos e reinicia o recurso nativo, para que o pedido de lista de reprodução não dispute com o novo carregador. O início do hls.js reproduz a partir do primeiro segmento em buffer em vez de `MANIFEST_PARSED`; as outras plataformas mantêm o início imediato. A sincronização do direto é explícita a duas durações-alvo atrás da borda, com um limite de latência de quatro durações. Uma mudança de canal mostra um único início: primeiro quadro em buffer e depois reprodução estável.
+
 
 <a id="picture-size-while-a-stream-loads"></a>
 

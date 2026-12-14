@@ -15,6 +15,10 @@
 Il lettore HTML5/HLS/Shaka gestito mantiene un solo diritto di riproduzione mentre recupera da una sorgente guasta. Può inoltre usare fino a tre URL di riserva configurati esplicitamente per un canale in diretta. Non scopre, indovina o sostituisce mai un canale in base al titolo.
 
 ![Recupero: un diritto di riproduzione, tentativi finiti e riserve esplicite](diagrams/stream-recovery.svg)
+## Avvio del live su webOS
+
+Un elemento media LG webOS dichiara HLS ma può restare muto su un flusso di trasporto del fornitore. Auto quindi cede un tentativo nativo silenzioso a hls.js dopo quattro secondi e azzera la risorsa nativa, così la sua richiesta di playlist non compete con il nuovo loader. L'avvio di hls.js riproduce dal primo segmento in buffer invece che a `MANIFEST_PARSED`; le altre piattaforme mantengono l'avvio immediato. La sincronizzazione del live è esplicita a due durate di target dal bordo, con un tetto di latenza di quattro durate. Un cambio canale mostra un solo avvio: primo fotogramma in buffer, poi riproduzione stabile.
+
 
 <a id="picture-size-while-a-stream-loads"></a>
 

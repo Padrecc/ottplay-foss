@@ -15,6 +15,10 @@
 Der verwaltete HTML5/HLS/Shaka-Player behält während der Wiederherstellung nach einem Quellfehler eine einzige Wiedergabeberechtigung. Für einen Live-Kanal kann er außerdem bis zu drei ausdrücklich konfigurierte Ersatz-URLs nutzen. Er entdeckt, errät oder ersetzt einen Kanal niemals anhand seines Titels.
 
 ![Wiederherstellung: eine Berechtigung, begrenzte Wiederholungen, explizite Ersatzquellen](diagrams/stream-recovery.svg)
+## Live-Start auf webOS
+
+Ein LG-webOS-Mediaelement meldet HLS an, kann bei einem Transportstream des Anbieters aber stumm bleiben. Auto übergibt einen stummen nativen Versuch deshalb nach vier Sekunden an hls.js und setzt die native Ressource zurück, damit seine Playlist-Anfrage nicht mit dem neuen Loader konkurriert. Der hls.js-Start spielt ab dem ersten gepufferten Segment statt bei `MANIFEST_PARSED`; andere Plattformen starten weiterhin sofort. Die Live-Synchronisierung ist explizit zwei Zieldauern hinter der Kante mit einer Latenzobergrenze von vier Dauern. Ein Kanalwechsel zeigt einen Start: erstes gepuffertes Bild, dann stabile Wiedergabe.
+
 
 <a id="picture-size-while-a-stream-loads"></a>
 

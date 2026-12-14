@@ -15,6 +15,10 @@
 Pemutar HTML5/HLS/Shaka yang dikelola mempertahankan satu hak pemutaran saat pulih dari sumber yang gagal. Pemutar juga dapat memakai hingga tiga URL cadangan yang dikonfigurasi secara eksplisit untuk saluran langsung. Pemutar tidak pernah menemukan, menebak, atau mengganti saluran berdasarkan judulnya.
 
 ![Pemulihan: satu hak, percobaan terbatas, dan cadangan eksplisit](diagrams/stream-recovery.svg)
+## Mulai siaran langsung di webOS
+
+Elemen media LG webOS mengumumkan HLS tetapi bisa tetap senyap pada aliran transport penyedia. Karena itu Auto menyerahkan percobaan native yang senyap ke hls.js setelah empat detik dan mengatur ulang sumber daya native, agar permintaan daftar putar tidak bersaing dengan pemuat baru. Mulai hls.js memutar dari segmen pertama yang di-buffer alih-alih `MANIFEST_PARSED`; platform lain tetap mulai seketika. Sinkronisasi siaran langsung ditetapkan eksplisit pada dua durasi target di belakang tepi dengan batas latensi empat durasi. Pergantian kanal menunjukkan satu awal: frame pertama yang di-buffer, lalu pemutaran stabil.
+
 
 <a id="picture-size-while-a-stream-loads"></a>
 

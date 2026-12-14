@@ -15,6 +15,10 @@
 El reproductor HTML5/HLS/Shaka gestionado conserva una única concesión de reproducción mientras se recupera de una fuente fallida. También puede usar hasta tres URL de respaldo configuradas explícitamente para un canal en directo. Nunca descubre, adivina ni sustituye un canal por su título.
 
 ![Recuperación: una concesión, reintentos finitos y respaldos explícitos](diagrams/stream-recovery.svg)
+## Inicio del directo en webOS
+
+Un elemento multimedia LG webOS anuncia HLS pero puede quedarse en silencio con un flujo de transporte del proveedor. Por eso Auto entrega un intento nativo silencioso a hls.js tras cuatro segundos y reinicia el recurso nativo, para que su petición de lista de reproducción no compita con el nuevo cargador. El inicio de hls.js reproduce desde el primer segmento almacenado en lugar de `MANIFEST_PARSED`; las demás plataformas mantienen su inicio inmediato. La sincronización del directo es explícita a dos duraciones objetivo detrás del borde, con un límite de latencia de cuatro duraciones. Un cambio de canal muestra un solo inicio: primer fotograma almacenado y después reproducción estable.
+
 
 <a id="picture-size-while-a-stream-loads"></a>
 

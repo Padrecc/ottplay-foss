@@ -15,6 +15,10 @@
 Trình phát HTML5/HLS/Shaka được quản lý giữ một quyền phát duy nhất khi khôi phục từ nguồn bị lỗi. Nó cũng có thể dùng tối đa ba URL dự phòng được cấu hình rõ ràng cho một kênh trực tiếp. Nó không bao giờ tự tìm, đoán hoặc thay thế kênh theo tên.
 
 ![Khôi phục: một quyền phát, số lần thử hữu hạn và nguồn dự phòng rõ ràng](diagrams/stream-recovery.svg)
+## Khởi động phát trực tiếp trên webOS
+
+Phần tử phương tiện LG webOS khai báo HLS nhưng có thể im lặng với luồng truyền tải của nhà cung cấp. Vì vậy Auto chuyển một lần thử gốc im lặng sang hls.js sau bốn giây và đặt lại tài nguyên gốc để yêu cầu danh sách phát không tranh chấp với bộ tải mới. Lần khởi động hls.js phát từ phân đoạn đã đệm đầu tiên thay vì `MANIFEST_PARSED`; các nền tảng khác vẫn khởi động ngay. Đồng bộ trực tiếp được nêu rõ ở hai độ dài mục tiêu sau mép với giới hạn độ trễ bốn độ dài. Khi đổi kênh chỉ có một lần khởi động: khung hình đã đệm đầu tiên, rồi phát ổn định.
+
 
 <a id="picture-size-while-a-stream-loads"></a>
 

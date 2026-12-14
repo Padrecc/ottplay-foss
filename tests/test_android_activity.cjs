@@ -438,6 +438,7 @@ try {
         "sampleCoreLiveRecovery",
         "openCoreEngineLease",
         "stopCoreEngine",
+        "cancelCoreStartGate",
         "releaseCoreCompanion",
     ]);
     const video = {

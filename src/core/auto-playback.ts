@@ -14,6 +14,8 @@ export function watchAutoNativePlayback(
         fallback: () => void;
         monitorDroppedFrames?: boolean;
         monitorInitialStall?: boolean;
+        /** Silent-native deadline; webOS decoders may never start at all. */
+        nativeStartTimeoutMs?: number;
         /** Pause command revision; null permanently excludes an explicit seek. */
         recoveryRevision?: () => number | null;
         restore: () => void;
@@ -29,6 +31,7 @@ export function watchAutoNativePlayback(
     var probeTimer: ReturnType<typeof setTimeout> | 0 = 0;
     var actionTimer: ReturnType<typeof setTimeout> | 0 = 0;
     var nativeStartTimeout: ReturnType<typeof setTimeout> | 0 = 0;
+    var nativeDeadline = options.nativeStartTimeoutMs || 10000;
     var cancelFrameWatch: (() => void) | null = null;
     var detectDrops = !!options.monitorDroppedFrames;
     // 0: disabled; 1: observing initial playback; 2: finished, retaining source ownership.
@@ -316,7 +319,7 @@ export function watchAutoNativePlayback(
         if (!current() || decided || probing) return;
         if (media.currentTime > 0 || media.readyState >= 2) return;
         finish(true);
-    }, 10000);
+    }, nativeDeadline);
     var watcher = cancel as typeof cancel & { pending: () => boolean };
     watcher.pending = function (): boolean {
         return !disposed && (probing || !!actionTimer);

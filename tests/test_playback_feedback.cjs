@@ -588,6 +588,7 @@ function companionCoreFixture() {
         true
     );
     const names = [
+        "cancelCoreStartGate",
         "coreCall",
         "cancelCoreSourcePreparation",
         "cancelCoreStreamAttempt",

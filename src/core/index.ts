@@ -189,6 +189,14 @@ export var strLANG = "SHIFT";
 /** Active hls.js instance for the main video!. */
 var hlsInstance: any = null;
 var initialHlsBufferPolicy: any = null;
+/** Pending first-frame start gate; window fields keep partial test harnesses valid. */
+function coreStartGate(): (() => void) | null {
+    return (window as any).__ottCoreStartGate || null;
+}
+function setCoreStartGate(value: (() => void) | null): void {
+    (window as any).__ottCoreStartGate = value;
+    if (!value) (window as any).__ottCoreStartGateCheck = null;
+}
 // True only after this core attached a native source to the owned element.
 var coreNativeAttached = false;
 var corePipNativeAttached = false;
@@ -359,6 +367,88 @@ function cancelCoreSeek(): void {
     if (_corePendingSeek) _corePendingSeek();
     _corePendingSeek = null;
     _corePendingSeekPosition = null;
+}
+
+/**
+ * The first-frame gate is enabled where a native HLS attempt can silently
+ * stall before hls.js takes over. Other platforms keep their immediate start.
+ */
+function coreLiveStartGate(): boolean {
+    var device = String((window as any).ott_device || "");
+    if (device === "lg/webos" || device === "lg/netcast") return true;
+    return (window as any).__ottLiveStartGate === true;
+}
+
+/** Buffered seconds ahead of the current cursor for the active media element. */
+function coreBufferedAhead(media: HTMLVideoElement): number {
+    var ahead = 0;
+    try {
+        var ranges = media.buffered;
+        for (var i = 0; i < ranges.length; i++) {
+            var start = ranges.start(i);
+            var end = ranges.end(i);
+            var cursor = Math.max(media.currentTime, start);
+            if (end > cursor) ahead = Math.max(ahead, end - cursor);
+        }
+    } catch (_) {
+        return 0;
+    }
+    return ahead;
+}
+
+/** Pending first-frame start gate; window fields keep partial harnesses valid. */
+function cancelCoreStartGate(): void {
+    var gate = (window as any).__ottCoreStartGate;
+    if (gate) gate();
+    (window as any).__ottCoreStartGate = null;
+    (window as any).__ottCoreStartGateCheck = null;
+}
+
+/**
+ * Live streams must present their first frame once.
+ *
+ * hls.js emits MANIFEST_PARSED and the native element fires metadata events
+ * before any media is decoded. Playing there shows an empty element, and every
+ * subsequent recovery looks like another start. Wait until a bounded amount is
+ * buffered, then play once; keep a deadline so a silent decoder cannot hang.
+ */
+function playCoreMediaWhenReady(
+    media: HTMLVideoElement,
+    session: number,
+    minimum: number
+): void {
+    cancelCoreStartGate();
+    // A pause or seek while the gate waits must win over the deferred start.
+    var pauseRevision = _corePauseRevision;
+    var live = function (): boolean {
+        return (
+            session === _playSession && _corePauseRevision === pauseRevision
+        );
+    };
+    var play = function (): void {
+        if (!live()) return;
+        cancelCoreStartGate();
+        if ((window as any).forcePlay === false) return;
+        playCoreMedia(media);
+    };
+    var check = function (): void {
+        if (!live()) {
+            cancelCoreStartGate();
+            return;
+        }
+        if (coreBufferedAhead(media) >= minimum) play();
+    };
+    // MSE appends do not emit media events while the element stays paused;
+    // the hls.js buffer handler re-runs this check.
+    (window as any).__ottCoreStartGateCheck = check;
+    var events = ["progress", "loadeddata", "canplay", "timeupdate", "playing"];
+    for (var i = 0; i < events.length; i++)
+        media.addEventListener(events[i], check);
+    (window as any).__ottCoreStartGate = function (): void {
+        for (var j = 0; j < events.length; j++)
+            media.removeEventListener(events[j], check);
+    };
+    check();
 }
 /** Some STB engines reject currentTime until loadedmetadata has arrived. */
 function seekCoreMedia(
@@ -1338,16 +1428,22 @@ function createCoreStreamAttempt(
     captureRetryIntent?: () => (() => boolean) | null,
     notify?: (type: string) => void,
     droppedHttp?: () => boolean,
+    recoverLive?: () => boolean,
     initialPosition?: number
 ): CoreStreamAttempt {
     var policy = (window as any).__ottStreamPolicy;
     var owner = policy && policy.capture();
     if (policy) policy.reset();
     var endpoints = policy ? policy.endpoints(primary) : [primary];
+    // Only an MSE engine that can recover in place may refuse live re-creation.
+    function liveInPlace(): boolean {
+        return !!(owner && owner.live && recoverLive && _corePlaybackMode === 1);
+    }
     var resumePosition = initialPosition;
     var endpoint = 0,
         attempts = 0,
         retries = 0,
+        liveRecoveries = 0,
         parseRetried = false,
         decodeRetried = false;
     var retryIntent: (() => boolean) | null = null;
@@ -1476,8 +1572,23 @@ function createCoreStreamAttempt(
             } else if (
                 !denied &&
                 transient &&
+                kind === "network" &&
+                liveInPlace() &&
+                liveRecoveries < 2 &&
+                recoverLive!()
+            ) {
+                // A live buffer survives a transport hiccup. Re-enter the
+                // loader in place instead of destroying the engine, so the
+                // viewer sees one start rather than a fresh fragment per retry.
+                liveRecoveries++;
+                pending = false;
+                report("waiting");
+                return;
+            } else if (
+                !denied &&
+                transient &&
                 retries < 2 &&
-                (kind === "network" ||
+                ((kind === "network" && !liveInPlace()) ||
                     (parsing && !parseRetried) ||
                     (kind === "decode" &&
                         owner &&
@@ -2034,6 +2145,15 @@ function startCoreEngine(
               captureLocalRetryIntent,
               notify,
               droppedHttp,
+              function (): boolean {
+                  if (session !== _playSession || !hlsInstance) return false;
+                  try {
+                      hlsInstance.startLoad();
+                      return true;
+                  } catch (_) {
+                      return false;
+                  }
+              },
               droppedHttp ? position : undefined
           );
     if (_coreShakaTeardown) {
@@ -2085,6 +2205,8 @@ function startCorePlayback(
     engineLoaded = false
 ): void {
     forceMse = forceMse || (!nativeFile && coreNormalizedMse(originalUrl));
+    // An engine replacement must not inherit the previous start gate.
+    cancelCoreStartGate();
     if (coreCompat(url)) (window as any).__ottCoreCompatibilityUrl = url;
     if (
         !engineLoaded &&
@@ -2179,6 +2301,11 @@ function startCorePlayback(
         ? streamPolicy.begin(_pm, _corePlaybackMode !== 0)
         : { maxBitrate: 0, maxHeight: 0 };
     var owner = streamPolicy && streamPolicy.capture();
+    // A stream is live unless the caller asked for a positive archive offset.
+    var coreLive = owner ? !!owner.live : !(position && position > 0);
+    // Only HLS live streams gate the first frame; MP4/MPD keep immediate play().
+    var coreLiveHls =
+        coreLive && /\.m3u8(?:[?#]|$)/i.test(url) && !nativeFile;
     var bufferPolicy = coreBufferPolicy(
         window,
         url,
@@ -2215,6 +2342,12 @@ function startCorePlayback(
             hlsConfig.fragLoadingMaxRetry = 1;
             hlsConfig.levelLoadingMaxRetry = 1;
             hlsConfig.manifestLoadingMaxRetry = 1;
+        } else if (owner && owner.live) {
+            // Make the live start position explicit instead of inheriting a
+            // version-dependent library default: settle two target durations
+            // behind the edge and bound how far latency may drift.
+            hlsConfig.liveSyncDurationCount = 2;
+            hlsConfig.liveMaxLatencyDurationCount = 4;
         }
         hlsInstance = new Hls(coreHlsConfig(hlsConfig, originalUrl));
         hlsInstance.__ottPerfErrors = true;
@@ -2248,6 +2381,11 @@ function startCorePlayback(
                 bitrateMeter.add(data);
             }
         );
+        hlsInstance.on(Hls.Events.FRAG_BUFFERED, function () {
+            if (!currentHls()) return;
+            var gateCheck = (window as any).__ottCoreStartGateCheck;
+            if (gateCheck) gateCheck();
+        });
         if (
             window.__ottDebug &&
             window.__ottDebug.enabled &&
@@ -2361,8 +2499,15 @@ function startCorePlayback(
                                 coreNativeAttached = true;
                             if (nativePosition > 0)
                                 seekCoreMedia(nativePosition, session);
-                            if ((window as any).forcePlay !== false)
-                                playCoreMedia(video!);
+                            if ((window as any).forcePlay !== false) {
+                                if (owner && owner.live && video)
+                                    playCoreMediaWhenReady(
+                                        video,
+                                        session,
+                                        1
+                                    );
+                                else playCoreMedia(video!);
+                            }
                         } else {
                             failHls(
                                 "decode",
@@ -2415,7 +2560,9 @@ function startCorePlayback(
                         : -1
                 );
             if ((window as any).forcePlay !== false) {
-                playCoreMedia(video!);
+                if (coreLiveHls && coreLiveStartGate() && !_isArchive && video)
+                    playCoreMediaWhenReady(video, session, 2);
+                else playCoreMedia(video!);
             }
         });
         hlsInstance.on(
@@ -2607,9 +2754,19 @@ function startCorePlayback(
                             _coreAutoHlsUsed = true;
                             var nextPosition = resumePosition();
                             cancelCoreSeek();
+                            cancelCoreStartGate();
                             media.pause();
                             coreNativeAttached = false;
+                            // Detach and reset the native resource so its own
+                            // playlist request cannot compete with the hls.js
+                            // attach that follows on the same URL.
                             media.removeAttribute("src");
+                            try {
+                                if (typeof media.load === "function")
+                                    media.load();
+                            } catch (_) {
+                                /* no native loader to reset */
+                            }
                             startCorePlayback(
                                 url,
                                 nextPosition,
@@ -2633,6 +2790,12 @@ function startCorePlayback(
                         // A failed relay gets one direct native chance before Auto
                         // gives up on a buffered attempt which never displays video.
                         monitorInitialStall: directRetry,
+                        // webOS advertises HLS but its element can stay silent
+                        // on a provider transport stream; hand over sooner.
+                        nativeStartTimeoutMs:
+                            (window as any).ott_device === "lg/webos"
+                                ? 4000
+                                : 10000,
                         recoveryRevision: function () {
                             return initialSeekRevision === _coreSeekRevision
                                 ? _corePauseRevision
@@ -2694,6 +2857,7 @@ function stopCoreEngine(): void {
     _playSession++;
     cancelCoreSourcePreparation();
     cancelCoreSeek();
+    cancelCoreStartGate();
     cancelCoreAutoPlayback();
     cancelCoreNativeHls();
     _coreHlsBitrate = null;

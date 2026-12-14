@@ -223,6 +223,7 @@ function fixture(mode, withFeedback = true) {
                 "stbStop",
                 "stopCorePlayback",
                 "stopCoreEngine",
+                "cancelCoreStartGate",
             ])
         );
         w.startPlayer = () => w.stbInit();

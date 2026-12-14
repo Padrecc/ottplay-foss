@@ -17,13 +17,54 @@
   "entries": [
     {
       "path": "dist/player.js",
-      "base": { "bytes": 1234941, "gzipBytes": 377335 },
-      "head": { "bytes": 1236776, "gzipBytes": 377934 },
-      "delta": { "bytes": 1835, "gzipBytes": 599 },
-      "budget": { "bytes": 2048, "gzipBytes": 640 }
+      "base": {
+        "bytes": 1234941,
+        "gzipBytes": 377335
+      },
+      "head": {
+        "bytes": 1236776,
+        "gzipBytes": 377934
+      },
+      "delta": {
+        "bytes": 1835,
+        "gzipBytes": 599
+      },
+      "budget": {
+        "bytes": 2048,
+        "gzipBytes": 640
+      }
     }
   ],
   "allowance": "docs/../scripts/classic-size.cjs LIVE_START_SINGLE_ALLOWANCE",
   "measurement": "npm run build parent vs branch; classic-size entry report",
-  "deviceEvidence": "LG webOS 1.1.75 perf capture: native attach stalls, hls.js starts after the 10 s Auto deadline, level load times out at 10 s, first frame at 23 s after the zap."
+  "deviceEvidence": "LG webOS 1.1.75 perf capture: native attach stalls, hls.js starts after the 10 s Auto deadline, level load times out at 10 s, first frame at 23 s after the zap.",
+  "deviceVerification": {
+    "platform": "LG webOS 1.1.76 published to player.ottplay.here.now",
+    "method": "ott perf start --duration 45..60 --hls-policy-details plus a channel change; diagnostics from __ottCoreBackend().current().diagnosticAttempt()",
+    "before": {
+      "version": "1.1.75",
+      "engineAttachments": 2,
+      "firstPlayAfterZapSeconds": 23.3,
+      "symptom": "the first buffered fragment was shown three times before steady playback; the hls.js playlist request hit a 10 s level_load_timeout and needed an in-place retry"
+    },
+    "after": [
+      {
+        "channel": 84,
+        "engineAttachments": 2,
+        "silentNativeHandoverSeconds": 4.07,
+        "firstPlayAfterZapSeconds": 16.5,
+        "firstPlaylistFirstByteSeconds": 8.0,
+        "duplicateFirstFragment": false
+      },
+      {
+        "channel": 85,
+        "engineAttachments": 2,
+        "silentNativeHandoverSeconds": 4.07,
+        "firstPlayAfterZapSeconds": 12.0,
+        "firstPlaylistFirstByteSeconds": null,
+        "duplicateFirstFragment": false
+      }
+    ],
+    "notes": "One visible start per channel change; the later playing event in each capture follows a seeking/seeked pair from the live latency catch-up, not a new stream. The remaining engineStarts of 2 is inherent to Auto probing the native element once before hls.js on webOS."
+  }
 }

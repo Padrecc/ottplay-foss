@@ -421,9 +421,7 @@ function playCoreMediaWhenReady(
     // A pause or seek while the gate waits must win over the deferred start.
     var pauseRevision = _corePauseRevision;
     var live = function (): boolean {
-        return (
-            session === _playSession && _corePauseRevision === pauseRevision
-        );
+        return session === _playSession && _corePauseRevision === pauseRevision;
     };
     var play = function (): void {
         if (!live()) return;
@@ -1437,7 +1435,12 @@ function createCoreStreamAttempt(
     var endpoints = policy ? policy.endpoints(primary) : [primary];
     // Only an MSE engine that can recover in place may refuse live re-creation.
     function liveInPlace(): boolean {
-        return !!(owner && owner.live && recoverLive && _corePlaybackMode === 1);
+        return !!(
+            owner &&
+            owner.live &&
+            recoverLive &&
+            _corePlaybackMode === 1
+        );
     }
     var resumePosition = initialPosition;
     var endpoint = 0,
@@ -2304,8 +2307,7 @@ function startCorePlayback(
     // A stream is live unless the caller asked for a positive archive offset.
     var coreLive = owner ? !!owner.live : !(position && position > 0);
     // Only HLS live streams gate the first frame; MP4/MPD keep immediate play().
-    var coreLiveHls =
-        coreLive && /\.m3u8(?:[?#]|$)/i.test(url) && !nativeFile;
+    var coreLiveHls = coreLive && /\.m3u8(?:[?#]|$)/i.test(url) && !nativeFile;
     var bufferPolicy = coreBufferPolicy(
         window,
         url,
@@ -2501,11 +2503,7 @@ function startCorePlayback(
                                 seekCoreMedia(nativePosition, session);
                             if ((window as any).forcePlay !== false) {
                                 if (owner && owner.live && video)
-                                    playCoreMediaWhenReady(
-                                        video,
-                                        session,
-                                        1
-                                    );
+                                    playCoreMediaWhenReady(video, session, 1);
                                 else playCoreMedia(video!);
                             }
                         } else {

@@ -49,6 +49,14 @@ repos:
         entry: npx --no-install @biomejs/biome check src biome.json package.json tsconfig.json
         language: system
         pass_filenames: false
+      # The same lint, type, documentation and bundle-receipt checks that the
+      # release gate runs. Releases have no rollback for a failed default-branch
+      # check, so catch them before the push reaches Actions.
+      - id: preflight
+        name: release preflight
+        entry: npm run check:preflight
+        language: system
+        pass_filenames: false
   # NOTE: no eslint hook — the repo standardized on Biome (biome.json);
   # mirrors-eslint@v10 requires a flat eslint.config.js which this repo
   # intentionally does not carry, so the hook failed every push that

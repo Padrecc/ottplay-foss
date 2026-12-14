@@ -25,6 +25,7 @@
     "check:es5": "node scripts/check-es5.cjs",
     "check:glib-backport": "node scripts/check-glib-backport.cjs",
     "check:media": "node scripts/media-runtime.cjs check",
+    "check:preflight": "node scripts/preflight.cjs",
     "check:size": "node scripts/classic-size.cjs",
     "check:tauri-dependencies": "node scripts/check-tauri-dependencies.cjs && node scripts/check-macos-drag-backport.cjs && node scripts/check-glib-backport.cjs && node scripts/check-block-backport.cjs && node scripts/check-librqbit-backport.cjs",
     "check:test-inventory": "node scripts/check-test-inventory.cjs",

@@ -54,6 +54,7 @@ google-services.json
 /release-output/
 
 # Local reference repositories, audit evidence, recovery backups and debug logs
+/.local/
 /.local-artifacts/
 /.herenow/
 /.local-ops/

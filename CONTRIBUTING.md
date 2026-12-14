@@ -26,6 +26,17 @@ npm test
 cargo test --locked -p ottplay-core -p ottplay-server
 ```
 
+`npm run check:preflight` runs the cheap checks the release gate needs in about
+ten seconds: the declared test inventory, Biome, TypeScript, the manual
+translation contracts, the bundle budget receipts and the localization catalog.
+Run it before every push to `main`. Translation contracts fail when an English
+manual page changes without translated pages and a refreshed `sourceSha256`;
+bundle budgets fail when a new allowance is not projected out of the recorded
+receipts.
+
+`pre-commit install -t pre-push` runs the same preflight automatically before a
+push. The hook never rewrites the working tree.
+
 See README Build from Source and docs/build-pipeline.md for browser/native build prerequisites. CI includes browser journeys, Python contracts, Rust tests and bundle/ES5 checks. A headless browser run does not qualify every TV firmware, decoder, DRM provider or native device.
 
 The [CI workflow](.github/workflows/ci.yml) is the authoritative list of required jobs.

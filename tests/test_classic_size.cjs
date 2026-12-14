@@ -124,11 +124,17 @@ const latestOptionalBundles = CLASSIC_OPTIONAL_BUNDLES;
     assert(Object.isFrozen(TIZEN_TV_VOLUME_ALLOWANCE));
     assert.deepEqual(TIZEN_TV_VOLUME_ALLOWANCE, evidence.allowance);
     assert.match(evidence.baselineRevision, /^[a-f0-9]{40}$/);
+    // This receipt predates the live start allowance: compare against the
+    // ledger without that one allowance, never a live cap.
+    const beforeLiveStart = projectCapsWithoutAllowances(
+        ["LIVE_START_SINGLE_ALLOWANCE"],
+        true
+    );
     const caps = {
-        appearance: OPTIONAL_BUDGETS["subtitle-appearance"],
-        complete: TOTAL_BUDGET,
-        entry: BUDGET,
-        modernInterface: OPTIONAL_BUDGETS["modern-interface"],
+        appearance: beforeLiveStart.OPTIONAL_BUDGETS["subtitle-appearance"],
+        complete: beforeLiveStart.TOTAL_BUDGET,
+        entry: beforeLiveStart.BUDGET,
+        modernInterface: beforeLiveStart.OPTIONAL_BUDGETS["modern-interface"],
     };
     for (const [scope, cap] of Object.entries(caps)) {
         const measured = evidence.measurements[scope];
@@ -200,9 +206,11 @@ function projectCapsWithoutAllowances(names, preserveDropPreferences = false) {
                   ? "Object.freeze({entry:Object.freeze({bytes:0,gzipBytes:0}),optional:Object.freeze({bytes:0,gzipBytes:0})})"
                   : name === "EDEM_PROVIDER_SETTINGS_ALLOWANCE"
                     ? "Object.freeze({entry:Object.freeze({bytes:0,gzipBytes:0}),settings:Object.freeze({bytes:0,gzipBytes:0})})"
-                    : name === "TIZEN_TV_VOLUME_ALLOWANCE"
-                      ? "Object.freeze({appearance:Object.freeze({bytes:0,gzipBytes:0}),entry:Object.freeze({bytes:0,gzipBytes:0}),modernInterface:Object.freeze({bytes:0,gzipBytes:0})})"
-                      : "Object.freeze({bytes:0,gzipBytes:0,optional:Object.freeze({bytes:4800,gzipBytes:1900}),entry:Object.freeze({bytes:0,gzipBytes:0}),favorites:Object.freeze({bytes:0,gzipBytes:0})})";
+                    : name === "LIVE_START_SINGLE_ALLOWANCE"
+                      ? "Object.freeze({entry:Object.freeze({bytes:0,gzipBytes:0})})"
+                      : name === "TIZEN_TV_VOLUME_ALLOWANCE"
+                        ? "Object.freeze({appearance:Object.freeze({bytes:0,gzipBytes:0}),entry:Object.freeze({bytes:0,gzipBytes:0}),modernInterface:Object.freeze({bytes:0,gzipBytes:0})})"
+                        : "Object.freeze({bytes:0,gzipBytes:0,optional:Object.freeze({bytes:4800,gzipBytes:1900}),entry:Object.freeze({bytes:0,gzipBytes:0}),favorites:Object.freeze({bytes:0,gzipBytes:0})})";
         source =
             source.slice(0, initializer.getStart(parsed)) +
             neutral +
@@ -244,6 +252,8 @@ function capsWithoutAllowances(names) {
         "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
         // Every receipt above predates the Tizen TV volume allowance.
         "TIZEN_TV_VOLUME_ALLOWANCE",
+        // Every receipt above predates the single live start allowance.
+        "LIVE_START_SINGLE_ALLOWANCE",
         ...names,
     ]);
 }
@@ -370,6 +380,8 @@ function capsWithoutAllowances(names) {
         "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
         // The Tizen TV volume receipt postdates this one; it is checked below.
         "TIZEN_TV_VOLUME_ALLOWANCE",
+        // This receipt also predates the single live start allowance.
+        "LIVE_START_SINGLE_ALLOWANCE",
     ];
     const actual = projectCapsWithoutAllowances(names);
     const before = capsWithoutAllowances(names);
@@ -542,7 +554,11 @@ function capsWithoutAllowances(names) {
     const evidence = require("../docs/evidence/embed-instance-size-20261128.json");
     // Evidence was recorded before Stats-for-nerds; exclude only that allowance.
     const capsForEmbedEvidence = projectCapsWithoutAllowances(
-        ["STATS_FOR_NERDS_ENTRY_ALLOWANCE", "TIZEN_TV_VOLUME_ALLOWANCE"],
+        [
+            "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
+            "TIZEN_TV_VOLUME_ALLOWANCE",
+            "LIVE_START_SINGLE_ALLOWANCE",
+        ],
         true
     );
     const capsBeforeEmbedEvidence = projectCapsWithoutAllowances(
@@ -550,6 +566,7 @@ function capsWithoutAllowances(names) {
             "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
             "EMBED_INSTANCE_ENTRY_ALLOWANCE",
             "TIZEN_TV_VOLUME_ALLOWANCE",
+            "LIVE_START_SINGLE_ALLOWANCE",
         ],
         true
     );

@@ -379,6 +379,18 @@ function coreLiveStartGate(): boolean {
     return (window as any).__ottLiveStartGate === true;
 }
 
+/** Live sync distance in target durations for a fresh hls.js load. */
+function coreLiveSyncCount(shown: number): number {
+    // A native attempt that already displayed the edge must not replay it.
+    return shown > 0 ? 1 : 2;
+}
+
+/** hls.js startLoad position for an in-place live recovery. */
+function coreRecoveryStartPosition(shown: number): number {
+    // Argument-less startLoad() re-applies the live sync position.
+    return shown && isFinite(shown) && shown > 0 ? shown : -1;
+}
+
 /** Buffered seconds ahead of the current cursor for the active media element. */
 function coreBufferedAhead(media: HTMLVideoElement): number {
     var ahead = 0;
@@ -415,7 +427,8 @@ function cancelCoreStartGate(): void {
 function playCoreMediaWhenReady(
     media: HTMLVideoElement,
     session: number,
-    minimum: number
+    minimum: number,
+    deadlineMs = 6000
 ): void {
     cancelCoreStartGate();
     // A pause or seek while the gate waits must win over the deferred start.
@@ -439,12 +452,22 @@ function playCoreMediaWhenReady(
     // MSE appends do not emit media events while the element stays paused;
     // the hls.js buffer handler re-runs this check.
     (window as any).__ottCoreStartGateCheck = check;
+    // A decoder that never fills its buffer must not leave a black element:
+    // start anyway at the deadline and let the recovery ladder own the failure.
+    var deadline: any = setTimeout(function (): void {
+        deadline = null;
+        play();
+    }, deadlineMs);
     var events = ["progress", "loadeddata", "canplay", "timeupdate", "playing"];
     for (var i = 0; i < events.length; i++)
         media.addEventListener(events[i], check);
     (window as any).__ottCoreStartGate = function (): void {
         for (var j = 0; j < events.length; j++)
             media.removeEventListener(events[j], check);
+        if (deadline !== null) {
+            clearTimeout(deadline);
+            deadline = null;
+        }
     };
     check();
 }
@@ -2151,7 +2174,11 @@ function startCoreEngine(
               function (): boolean {
                   if (session !== _playSession || !hlsInstance) return false;
                   try {
-                      hlsInstance.startLoad();
+                      // Recover in place: keep the picture where it is. An
+                      // argument-less startLoad() re-applies the live sync
+                      // position, which replays already shown seconds.
+                      var shown = video ? video.currentTime : 0;
+                      hlsInstance.startLoad(coreRecoveryStartPosition(shown));
                       return true;
                   } catch (_) {
                       return false;
@@ -2205,7 +2232,8 @@ function startCorePlayback(
     originalUrl: string = url,
     nativeFile = false,
     forceMse = false,
-    engineLoaded = false
+    engineLoaded = false,
+    liveShown = 0
 ): void {
     forceMse = forceMse || (!nativeFile && coreNormalizedMse(originalUrl));
     // An engine replacement must not inherit the previous start gate.
@@ -2347,8 +2375,10 @@ function startCorePlayback(
         } else if (owner && owner.live) {
             // Make the live start position explicit instead of inheriting a
             // version-dependent library default: settle two target durations
-            // behind the edge and bound how far latency may drift.
-            hlsConfig.liveSyncDurationCount = 2;
+            // behind the edge and bound how far latency may drift. After a
+            // native attempt already showed the edge, one duration avoids
+            // replaying the seconds the viewer has just seen.
+            hlsConfig.liveSyncDurationCount = coreLiveSyncCount(liveShown);
             hlsConfig.liveMaxLatencyDurationCount = 4;
         }
         hlsInstance = new Hls(coreHlsConfig(hlsConfig, originalUrl));
@@ -2751,6 +2781,13 @@ function startCorePlayback(
                             _coreAutoCancel = null;
                             _coreAutoHlsUsed = true;
                             var nextPosition = resumePosition();
+                            // Native may already have shown the live edge. A
+                            // fresh hls.js start two target durations back
+                            // replays those seconds; keep the handoff closer.
+                            var shownLive =
+                                owner && owner.live && media.currentTime > 0
+                                    ? media.currentTime
+                                    : 0;
                             cancelCoreSeek();
                             cancelCoreStartGate();
                             media.pause();
@@ -2769,7 +2806,11 @@ function startCorePlayback(
                                 url,
                                 nextPosition,
                                 session,
-                                originalUrl
+                                originalUrl,
+                                false,
+                                false,
+                                false,
+                                shownLive
                             );
                         },
                         loadHls: function (ready) {

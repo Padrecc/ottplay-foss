@@ -4,7 +4,7 @@
   "source": {
     "comparisonHead": "e1c8026e",
     "candidate": {
-      "src/core/index.ts": "39c0baf55cc8eec2b0f14d82cecb0b8434d7a16e5775946cf6be9dadc7e73ee9",
+      "src/core/index.ts": "0d5e06fad17ba82d1a17124413ace1411a60a8957a5bd2238dac134e78255054",
       "src/core/auto-playback.ts": "a8ab72fe83d86f58b55db2a7ce11000917ec16dd79afd6d1364618109b7449ae"
     },
     "identityMode": "Same-HEAD dirty overlay at version 1.1.76; only playback inputs and the size allowance differ. Stamped release CI remains mandatory."
@@ -22,16 +22,16 @@
         "gzipBytes": 377335
       },
       "head": {
-        "bytes": 1236776,
-        "gzipBytes": 377934
+        "bytes": 1237160,
+        "gzipBytes": 378035
       },
       "delta": {
-        "bytes": 1835,
-        "gzipBytes": 599
+        "bytes": 2219,
+        "gzipBytes": 700
       },
       "budget": {
-        "bytes": 2048,
-        "gzipBytes": 640
+        "bytes": 2432,
+        "gzipBytes": 741
       }
     }
   ],
@@ -65,6 +65,6 @@
         "duplicateFirstFragment": false
       }
     ],
-    "notes": "One visible start per channel change; the later playing event in each capture follows a seeking/seeked pair from the live latency catch-up, not a new stream. The remaining engineStarts of 2 is inherent to Auto probing the native element once before hls.js on webOS."
+    "notes": "The 1.1.76 capture verified the first-frame gate and explicit live sync. The follow-up first-frame deadline, in-place live recovery position and visible native handoff guard still need the same LG webOS capture."
   }
 }

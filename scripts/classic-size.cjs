@@ -737,10 +737,11 @@ const EDEM_PROVIDER_SETTINGS_ALLOWANCE = Object.freeze({
 // One visible live start: play only after the first buffered frame, recover a
 // live transport in place instead of re-creating the engine, and pin the live
 // sync window. Measured branch parent -> this change: entry 1234941/377335 ->
-// 1236776/377934 raw/gzip.
+// 1237160/378035 raw/gzip, including the first-frame deadline and the
+// live-position recovery/handoff guards.
 // Evidence: docs/evidence/live-start-single-size-20261213.json.
 const LIVE_START_SINGLE_ALLOWANCE = Object.freeze({
-    entry: Object.freeze({ bytes: 2048, gzipBytes: 640 }),
+    entry: Object.freeze({ bytes: 2432, gzipBytes: 741 }),
 });
 // Native-only Torrent provider: measured HEAD/source-archive comparison on Node26.
 // Catalog/editor is a lazy provider asset; shared entry adds only capability and

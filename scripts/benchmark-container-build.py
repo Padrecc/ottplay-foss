@@ -28,6 +28,7 @@ from pathlib import Path, PurePosixPath
 from urllib.request import ProxyHandler, build_opener
 
 import version_plan
+import version_state
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = {"linux/amd64", "linux/arm64"}
@@ -394,7 +395,7 @@ def benchmark(root, platform, output):
     try:
         revision = command(["git", "rev-parse", "HEAD"], cwd=root).stdout.strip()
         policy = json.loads((root / ".release-policy.json").read_bytes())
-        base = version_plan.read_base_version(root, policy)
+        base = version_state.base_version(root, policy)
         floor = policy.get("versioning", {}).get("build_number_floor", 0)
         plans = [version_plan.create_plan(base, "beta", seq, revision, policy, floor + seq) for seq in (1, 2)]
         report.update(

@@ -182,6 +182,7 @@ async function verifyCheckoutBytes() {
                 ".gitattributes",
                 ".release-policy.json",
                 "scripts/version_plan.py",
+                "scripts/version_state.py",
                 "scripts/release_control.py",
                 "scripts/async_process.py",
                 "scripts/verify-player-build-source.py",
@@ -203,6 +204,7 @@ async function verifyCheckoutBytes() {
                 ...fs
                     .readdirSync(path.join(project, "js/licenses"))
                     .map((name) => "js/licenses/" + name),
+                ...(policy.version_state ? [policy.version_state.file] : []),
                 ...policy.versioning.files.map((item) => item.path),
             ]),
         ];
@@ -281,10 +283,10 @@ async function verifyCheckoutBytes() {
                 "-c",
                 `import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(sys.argv[1]) / "scripts"))
-import version_plan
+import version_plan, version_state
 root = pathlib.Path(sys.argv[1])
 policy = json.loads((root / ".release-policy.json").read_bytes())
-plan = version_plan.create_plan(version_plan.read_base_version(root, policy), "beta", 11, sys.argv[2], policy, build_number=19001)
+plan = version_plan.create_plan(version_state.base_version(root, policy), "beta", 11, sys.argv[2], policy, build_number=19001)
 (root / ".release-plan.json").write_text(json.dumps(plan))
 version_plan.sync_versions(root, policy, plan)
 `,

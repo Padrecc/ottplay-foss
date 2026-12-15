@@ -237,7 +237,7 @@ class FossTauriVersionTests(unittest.TestCase):
 
             planner = load_version_plan()
             plan = planner.create_plan(
-                planner.read_base_version(checkout, policy),
+                version_state.base_version(checkout, policy),
                 "beta",
                 5,
                 source_sha,

@@ -55,7 +55,12 @@ def verify(root):
 
     # Load only unchanged, tracked toolkit code. The policy comes from HEAD;
     # an edited policy cannot broaden the set of accepted version paths.
-    for name in (".release-policy.json", "scripts/version_plan.py", "scripts/release_control.py"):
+    for name in (
+        ".release-policy.json",
+        "scripts/version_plan.py",
+        "scripts/version_state.py",
+        "scripts/release_control.py",
+    ):
         current = plain_file(name).read_bytes()
         original = git("cat-file", "--filters", f"--path={name}", f"{head}:{name}")
         if current != original:
@@ -68,8 +73,30 @@ def verify(root):
     plan = json.loads(plan_bytes)
     sys.path.insert(0, str(root / "scripts"))
     version_plan = importlib.import_module("version_plan")
+    version_state = importlib.import_module("version_state")
     version_plan.validate_plan(plan, policy, head)
-    version_plan.verify_checkout(root, policy, plan)
+    if version_state.state_file(policy) is None:
+        version_plan.verify_checkout(root, policy, plan)
+    else:
+        # A single-source tree commits placeholders, so HEAD is proven against
+        # them and the authored file rather than against the planned base fields.
+        if head != plan["source_sha"]:
+            raise ValueError("Checkout HEAD differs from release plan source SHA")
+        if version_state.read_authored(root, policy) != plan["base_version"]:
+            raise ValueError("The authored version and the release plan base disagree")
+        for item in policy["versioning"]["files"]:
+            if item.get("value", "package") in {"build", "apple-build"}:
+                continue
+            original = git(
+                "cat-file", "--filters", f"--path={item['path']}", f"{head}:{item['path']}"
+            )
+            placeholder, _ = version_plan._edit(
+                original, item, version_state.placeholder(item)
+            )
+            if placeholder != original:
+                raise ValueError(
+                    f"Committed version input carries a release instead of a placeholder: {item['path']}"
+                )
     version_plan.sync_versions(root, policy, plan, check=True)
     if git("rev-parse", "HEAD").decode().strip() != head or status() != before or plan_path.read_bytes() != plan_bytes:
         raise ValueError("Checkout changed during source verification")

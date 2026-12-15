@@ -27,7 +27,12 @@ class WorkflowContractsTests(unittest.TestCase):
         self.root = Path(temporary.name)
         (self.root / ".github/workflows").mkdir(parents=True)
         (self.root / ".release-policy.json").write_text(
-            json.dumps({"validation_workflows": ["ci.yml"]})
+            json.dumps(
+                {
+                    "repository": "open-ott-play/ottplay-foss",
+                    "validation_workflows": ["ci.yml"],
+                }
+            )
         )
         self.ci = {
             "on": {"workflow_call": {}},

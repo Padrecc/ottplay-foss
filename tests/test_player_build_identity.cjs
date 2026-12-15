@@ -28,10 +28,13 @@ function testReleaseOverlay() {
             new Set([
                 ".release-policy.json",
                 "scripts/version_plan.py",
+                "scripts/version_state.py",
+                "scripts/apply_release_plan.py",
                 "scripts/release_control.py",
                 "scripts/async_process.py",
                 "scripts/verify-player-build-source.py",
                 "scripts/player-build-identity.cjs",
+                ...(policy.version_state ? [policy.version_state.file] : []),
                 ...policy.versioning.files.map((item) => item.path),
             ])
         );
@@ -108,10 +111,10 @@ function testReleaseOverlay() {
             python(
                 `import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(sys.argv[1]) / "scripts"))
-import version_plan
+import version_plan, version_state
 root = pathlib.Path(sys.argv[1])
 policy = json.loads((root / ".release-policy.json").read_bytes())
-print(json.dumps(version_plan.create_plan(version_plan.read_base_version(root, policy), "beta", 43, sys.argv[2], policy, build_number=15000)))`,
+print(json.dumps(version_plan.create_plan(version_state.base_version(root, policy), "beta", 43, sys.argv[2], policy, build_number=15000)))`,
                 head
             )
         );
@@ -119,11 +122,11 @@ print(json.dumps(version_plan.create_plan(version_plan.read_base_version(root, p
         const writePlan = (value) =>
             fs.writeFileSync(planPath, JSON.stringify(value));
         writePlan(plan);
-        // Run the real sync CLI, including its normal receipt generation.
+        // Run the real plan CLI, including its normal receipt generation.
         python(`import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(sys.argv[1]) / "scripts"))
-import version_plan
-raise SystemExit(version_plan.main(["sync", "--root", sys.argv[1], "--plan", ".release-plan.json"]))`);
+import apply_release_plan
+raise SystemExit(apply_release_plan.main(["--root", sys.argv[1], "--plan", ".release-plan.json"]))`);
         assert.notEqual(git("status", "--porcelain"), "");
         const overlay = new Map(
             files.map((file) => [file, fs.readFileSync(path.join(root, file))])

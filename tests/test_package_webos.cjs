@@ -98,6 +98,7 @@ try {
         "webos-homebrew.cjs",
         "verify-player-build-source.py",
         "version_plan.py",
+        "version_state.py",
         "release_control.py",
         "async_process.py",
     ])

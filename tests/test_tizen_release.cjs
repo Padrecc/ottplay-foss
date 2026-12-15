@@ -33,7 +33,7 @@ function singleStep(command) {
     return matches[0];
 }
 
-const prepare = singleStep("scripts/version_plan.py sync");
+const prepare = singleStep("scripts/apply_release_plan.py");
 const modea = singleStep("npm run package:modea");
 const packageStep = singleStep("npm run package:tizen --");
 const stage = singleStep("scripts/stage_release_assets.py");

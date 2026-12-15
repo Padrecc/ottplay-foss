@@ -36,7 +36,7 @@ assert.deepEqual(packageStep.run.trim().split("\n"), [
     "npm run verify:webos -- --plan .release-plan.json",
     "npm run package:webos-homebrew -- --plan .release-plan.json",
 ]);
-const prepared = commandSteps("scripts/version_plan.py sync")[0];
+const prepared = commandSteps("scripts/apply_release_plan.py")[0];
 assert(prepared, "package must use the prepared frozen release identity");
 assert(steps.indexOf(prepared) < steps.indexOf(packageStep));
 assert(steps.indexOf(packageStep) < steps.indexOf(stageStep));

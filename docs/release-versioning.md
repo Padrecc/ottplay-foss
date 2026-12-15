@@ -21,8 +21,12 @@ For a clean checkout at the frozen source commit, apply a plan from the release
 workflow before running the existing package command:
 
 ```bash
-python3 scripts/version_plan.py sync --root . --plan .release-plan.json
+python3 scripts/apply_release_plan.py --root . --plan .release-plan.json
 ```
+
+The committed version inputs hold placeholders and the authored base lives in
+`VERSION`, so the applier stamps the plan over them; `version_plan.py sync`
+only fits a policy with no `version_state` declaration.
 
 `RELEASE_VERSION_PLAN` can select a plan path for the local version validator. The
 positional package arguments remain the numeric base and channel. A mismatched

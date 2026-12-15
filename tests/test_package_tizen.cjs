@@ -60,6 +60,7 @@ try {
         "prepare_browser_candidate.py",
         "verify-player-build-source.py",
         "version_plan.py",
+        "version_state.py",
         "release_control.py",
         "async_process.py",
     ])

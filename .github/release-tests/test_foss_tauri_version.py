@@ -17,17 +17,28 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION_PLAN = ROOT / "scripts" / "version_plan.py"
+VERSION_STATE = VERSION_PLAN.with_name("version_state.py")
 sys.path.insert(0, str(VERSION_PLAN.parent))
+
+
+def load_module(name, path):
+    """Load a rendered toolkit script by path, the way the other contracts do."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {path.name}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def load_version_plan():
     """Load the planner only when the test creates its frozen plan."""
-    spec = importlib.util.spec_from_file_location("foss_version_plan", VERSION_PLAN)
-    if spec is None or spec.loader is None:
-        raise RuntimeError("cannot load version_plan.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_module("foss_version_plan", VERSION_PLAN)
+
+
+def load_version_state():
+    """Load the single-source reader the plan is built from."""
+    return load_module("foss_version_state", VERSION_STATE)
 
 
 class FossTauriVersionTests(unittest.TestCase):
@@ -237,7 +248,7 @@ class FossTauriVersionTests(unittest.TestCase):
 
             planner = load_version_plan()
             plan = planner.create_plan(
-                version_state.base_version(checkout, policy),
+                load_version_state().base_version(checkout, policy),
                 "beta",
                 5,
                 source_sha,

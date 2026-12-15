@@ -171,6 +171,20 @@ class FossTauriVersionTests(unittest.TestCase):
                 destination = source / name
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / name, destination)
+            # The repository commits version placeholders; this fixture needs a
+            # committed base the planner can read before it stamps the plan.
+            for name, marker, replacement in (
+                ("src-tauri/Cargo.toml", b'version = "0.0.0-state"', b'version = "1.1.43"'),
+                (
+                    "Cargo.lock",
+                    b'name = "ottplay-tauri"\nversion = "0.0.0-state"',
+                    b'name = "ottplay-tauri"\nversion = "1.1.43"',
+                ),
+            ):
+                path = source / name
+                contents = path.read_bytes()
+                self.assertIn(marker, contents)
+                path.write_bytes(contents.replace(marker, replacement, 1))
             (source / ".release-policy.json").write_text(
                 json.dumps(policy), encoding="utf-8"
             )

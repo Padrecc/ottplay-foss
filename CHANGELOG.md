@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.1.77] - 2026-12-14
+
+### Changes
+
+- Fix repeated playback of the first live buffer on LG webOS. The first-frame
+  start gate now has a six-second deadline, in-place live recovery resumes from
+  the shown position instead of re-applying the live sync point, and a fresh
+  hls.js load after a visible native start stays one target duration behind the
+  live edge instead of two.
+
+### Upgrade
+
+- No settings or storage migration is required.
+
+### Security
+
+- No new transport, permission or credential surface. The change only adjusts
+  local playback timing and recovery state.
+
 ## [1.1.76] - 2026-12-11
 
 ### Changes

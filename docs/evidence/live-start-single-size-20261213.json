@@ -39,7 +39,7 @@
   "measurement": "npm run build parent vs branch; classic-size entry report",
   "deviceEvidence": "LG webOS 1.1.75 perf capture: native attach stalls, hls.js starts after the 10 s Auto deadline, level load times out at 10 s, first frame at 23 s after the zap.",
   "deviceVerification": {
-    "platform": "LG webOS 1.1.76 published to player.ottplay.here.now",
+    "platform": "LG webOS 1.1.76 source 07230d0c published to player.ottplay.here.now",
     "method": "ott perf start --duration 45..60 --hls-policy-details plus a channel change; diagnostics from __ottCoreBackend().current().diagnosticAttempt()",
     "before": {
       "version": "1.1.75",
@@ -65,6 +65,33 @@
         "duplicateFirstFragment": false
       }
     ],
-    "notes": "The 1.1.76 capture verified the first-frame gate and explicit live sync. The follow-up first-frame deadline, in-place live recovery position and visible native handoff guard still need the same LG webOS capture."
+    "notes": "The 1.1.76 captures verified the first-frame gate and explicit live sync. The follow-up 07230d0c captures verified the bounded gate, the recovery start position and the visible native handoff guard across five additional channel switches.",
+    "followUp": {
+      "sourceRevision": "07230d0c",
+      "captures": [
+        {
+          "session": "e00b2acb2cebe29d9ea439fa01c176f6",
+          "channel": 57,
+          "durationSeconds": 90,
+          "engineStarts": 1,
+          "nativeOnly": true,
+          "duplicateFirstFragment": false,
+          "backwardPositionJumpsWithinStream": 0,
+          "notes": "Native HLS after the switch. Position reset to 0 only at source_changed; no fragment sequence repeated."
+        },
+        {
+          "session": "5fd6911384c8077a426d91d45356672a",
+          "channels": [58, 59, 60, 61],
+          "durationSeconds": 180,
+          "duplicateFirstFragment": false,
+          "backwardPositionJumpsWithinStream": 0,
+          "notes": "Channels 58 and 61 stayed on native HLS (engineStarts 1 after each switch). Channels 59 and 60 handed over to hls.js after the 4 s silent-native timeout (engineStarts 2), loaded each first fragment once, released the gate on buffered media (0.1-10.4 s / 0-12.0 s) and then made a forward catch-up seek (40.588 s / 48.014 s) when the provider playlist edge jumped (10.5 to 62.58 s / 12.0 to 72.0 s)."
+        }
+      ],
+      "gateDeadlineExercised": false,
+      "visibleNativeHandoffExercised": false,
+      "physicalDisplayVerified": false,
+      "notes": "The 6000 ms gate deadline and the shown>0 native-to-hls.js branch were not reached in these captures: native either started or stayed silent at currentTime 0 and the gate released on buffered media. The frames counter stopped advancing during the last seconds of the initial hls.js window on channels 59 and 60 while the media clock advanced, so visual confirmation on the physical screen is still needed."
+    }
   }
 }

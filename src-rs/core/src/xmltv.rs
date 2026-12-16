@@ -1,7 +1,9 @@
 //! XMLTV fetch + parse + fuzzy match.
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::io::Read;
+use std::io::{BufRead, BufReader, Read};
+use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::Arc;
 
 use flate2::read::GzDecoder;
 use quick_xml::events::Event;
@@ -9,11 +11,20 @@ use quick_xml::Reader;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 
+/// Ceiling for one decompressed XMLTV document. A larger source fails the whole
+/// refresh with `EPG_XML_LIMIT` instead of letting the container be killed.
+const XML_LIMIT: usize = 512 * 1024 * 1024;
+/// Compressed bodies larger than this are rejected before a buffer is sized.
+const WIRE_LIMIT: usize = 128 * 1024 * 1024;
+
 #[cfg(test)]
 #[path = "xmltv_fetch_tests.rs"]
 mod fetch_tests;
 mod hosted_records;
 mod server_records;
+mod text;
+
+pub use text::GuideText;
 
 #[derive(Clone, Debug, Default)]
 pub struct Channel {
@@ -28,9 +39,9 @@ pub struct Channel {
 pub struct Programme {
     pub start: i64,
     pub stop: i64,
-    pub title: String,
-    pub desc: String,
-    pub icon: String,
+    pub title: GuideText,
+    pub desc: GuideText,
+    pub icon: GuideText,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -83,36 +94,17 @@ async fn fetch_single_impl(
 
     let source_has_gz_extension = source.ends_with(".gz");
     // XMLTV feeds can contain hundreds of megabytes of XML. Decompression and
-    // synchronous record reduction must not occupy an async request worker.
+    // synchronous record reduction must not occupy an async request worker, and
+    // the decompressed document must never be resident as one string: the
+    // parser is fed from the inflater a chunk at a time.
     tokio::task::spawn_blocking(move || {
         // Keep this lease counted until a synchronous parser actually exits.
         if let Some(work) = &work {
             work.check().map_err(anyhow::Error::msg)?;
         }
         let is_gz = (!native && source_has_gz_extension) || content.starts_with(&[0x1f, 0x8b]);
-        let raw: Vec<u8> = if is_gz {
-            let mut d = GzDecoder::new(&content[..]);
-            let mut out = Vec::new();
-            let mut chunk = [0; 64 * 1024];
-            loop {
-                if let Some(work) = &work {
-                    work.check().map_err(anyhow::Error::msg)?;
-                }
-                let read = d
-                    .read(&mut chunk)
-                    .map_err(|error| fetch_failure(native, "gzip decode failed", error.into()))?;
-                if read == 0 {
-                    break;
-                }
-                out.extend_from_slice(&chunk[..read]);
-            }
-            out
-        } else {
-            content
-        };
-        let text = String::from_utf8_lossy(&raw);
-        let result = parse_xmltv_guarded(&text, native, work.as_ref())
-            .map_err(|error| fetch_failure(native, "XMLTV parse failed", error));
+        let result = parse_xmltv_stream(content, is_gz, native, work.as_ref())
+            .map_err(|error| ingest_failure(error, native));
         if let Some(work) = &work {
             work.check().map_err(anyhow::Error::msg)?;
         }
@@ -122,18 +114,50 @@ async fn fetch_single_impl(
     .map_err(|error| fetch_failure(native, "XMLTV worker failed", error.into()))?
 }
 
+/// Report a streaming ingest failure through the credential-free categories the
+/// browser profile uses, while native callers keep their detailed error.
+fn ingest_failure(error: anyhow::Error, native: bool) -> anyhow::Error {
+    match error.downcast::<IngestFailure>() {
+        Ok(failure) => match failure.kind {
+            IngestKind::Ceiling => anyhow::anyhow!("EPG_XML_LIMIT"),
+            IngestKind::Decode => fetch_failure(
+                native,
+                "gzip decode failed",
+                failure.source.unwrap_or_else(|| anyhow::anyhow!("gzip decode failed")),
+            ),
+        },
+        Err(error) => fetch_failure(native, "XMLTV parse failed", error),
+    }
+}
+
 async fn fetch_remote(source: &str, client: &Client, native: bool) -> anyhow::Result<Vec<u8>> {
-    let response = client
+    let mut response = client
         .get(source)
         .send()
         .await
         .and_then(reqwest::Response::error_for_status)
         .map_err(|error| fetch_failure(native, "HTTP request failed", error.into()))?;
-    let bytes = response
-        .bytes()
+    anyhow::ensure!(
+        response.content_length().is_none_or(|len| len <= WIRE_LIMIT as u64),
+        "EPG_WIRE_LIMIT"
+    );
+    // Chunks are appended straight into the body buffer; converting the whole
+    // response to bytes and then copying it again doubled the compressed body.
+    let mut body = Vec::with_capacity(
+        response
+            .content_length()
+            .unwrap_or(0)
+            .min(WIRE_LIMIT as u64) as usize,
+    );
+    while let Some(chunk) = response
+        .chunk()
         .await
-        .map_err(|error| fetch_failure(native, "HTTP body failed", error.into()))?;
-    Ok(bytes.to_vec())
+        .map_err(|error| fetch_failure(native, "HTTP body failed", error.into()))?
+    {
+        anyhow::ensure!(body.len() + chunk.len() <= WIRE_LIMIT, "EPG_WIRE_LIMIT");
+        body.extend_from_slice(&chunk);
+    }
+    Ok(body)
 }
 
 // URLs, response bodies and nested error text can all contain credentials.
@@ -187,12 +211,215 @@ fn parse_xmltv_guarded(
     native: bool,
     work: Option<&crate::background_work::WorkLease>,
 ) -> anyhow::Result<(Channels, Programs)> {
-    let mut records = if native {
-        Records::Shared(RecordTokens::new(true)?)
-    } else {
-        Records::Server(server_records::ServerRecords::default())
-    };
+    let mut records = new_records(native)?;
     parse_xmltv_with_records(xml, native, &mut records, work)
+}
+
+fn new_records(native: bool) -> anyhow::Result<Records> {
+    if native {
+        Ok(Records::Shared(RecordTokens::new(true)?))
+    } else {
+        Ok(Records::Server(server_records::ServerRecords::default()))
+    }
+}
+
+/// Which streaming boundary stopped the ingest. Both are reported to the
+/// transport as clean categories rather than as a partially consumed document.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum IngestKind {
+    /// The decompressed document grew past [`XML_LIMIT`].
+    Ceiling,
+    /// The gzip stream itself could not be decoded.
+    Decode,
+}
+
+#[derive(Debug)]
+struct IngestFailure {
+    kind: IngestKind,
+    source: Option<anyhow::Error>,
+}
+
+impl std::fmt::Display for IngestFailure {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.kind {
+            IngestKind::Ceiling => formatter.write_str("EPG_XML_LIMIT"),
+            IngestKind::Decode => formatter.write_str("gzip decode failed"),
+        }
+    }
+}
+
+impl std::error::Error for IngestFailure {}
+
+const CEILING_REACHED: u8 = 1;
+const DECODE_FAILED: u8 = 2;
+
+/// Shared between the reader stack and the event loop so a truncated read can
+/// be told apart from malformed XML once quick-xml has wrapped it.
+#[derive(Default)]
+struct SourceState {
+    reason: AtomicU8,
+}
+
+impl SourceState {
+    fn reason(&self) -> u8 {
+        self.reason.load(Ordering::Relaxed)
+    }
+}
+
+/// Inflate one source and parse it as it arrives: the compressed body is the
+/// only whole-document buffer this path ever holds.
+fn parse_xmltv_stream(
+    content: Vec<u8>,
+    gzip: bool,
+    native: bool,
+    work: Option<&crate::background_work::WorkLease>,
+) -> anyhow::Result<(Channels, Programs)> {
+    parse_xmltv_stream_with_limit(content, gzip, native, work, XML_LIMIT)
+}
+
+fn parse_xmltv_stream_with_limit(
+    content: Vec<u8>,
+    gzip: bool,
+    native: bool,
+    work: Option<&crate::background_work::WorkLease>,
+    limit: usize,
+) -> anyhow::Result<(Channels, Programs)> {
+    let state = Arc::new(SourceState::default());
+    let source: Box<dyn Read> = if gzip {
+        Box::new(GzDecoder::new(std::io::Cursor::new(content)))
+    } else {
+        Box::new(std::io::Cursor::new(content))
+    };
+    let limited = CeilingReader {
+        inner: source,
+        limit,
+        produced: 0,
+        state: state.clone(),
+    };
+    let reader = BufReader::with_capacity(64 * 1024, LossyUtf8Reader::new(limited));
+    let mut records = new_records(native)?;
+    parse_xmltv_events(reader, native, &mut records, work, &state)
+}
+
+/// Decompressed-byte ceiling. One byte of headroom keeps a document of exactly
+/// the limit acceptable while a larger one fails instead of feeding the parser.
+struct CeilingReader<R> {
+    inner: R,
+    limit: usize,
+    produced: usize,
+    state: Arc<SourceState>,
+}
+
+impl<R: Read> Read for CeilingReader<R> {
+    fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+        if out.is_empty() {
+            return Ok(0);
+        }
+        let room = out.len().min(self.limit + 1 - self.produced);
+        let read = match self.inner.read(&mut out[..room]) {
+            Ok(read) => read,
+            Err(error) => {
+                self.state.reason.store(DECODE_FAILED, Ordering::Relaxed);
+                return Err(error);
+            }
+        };
+        self.produced += read;
+        if self.produced > self.limit {
+            self.state.reason.store(CEILING_REACHED, Ordering::Relaxed);
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "EPG_XML_LIMIT",
+            ));
+        }
+        Ok(read)
+    }
+}
+
+/// Replace invalid UTF-8 instead of rejecting the document, as the previous
+/// whole-body `String::from_utf8_lossy` did. An incomplete sequence at a read
+/// boundary is carried into the next read rather than split into two
+/// replacement characters.
+struct LossyUtf8Reader<R> {
+    inner: R,
+    scratch: Vec<u8>,
+    carry: Vec<u8>,
+    pending: Vec<u8>,
+    offset: usize,
+}
+
+impl<R: Read> LossyUtf8Reader<R> {
+    const SCRATCH: usize = 64 * 1024;
+
+    fn new(inner: R) -> Self {
+        Self {
+            inner,
+            scratch: vec![0; Self::SCRATCH],
+            carry: Vec::new(),
+            pending: Vec::new(),
+            offset: 0,
+        }
+    }
+}
+
+impl<R: Read> Read for LossyUtf8Reader<R> {
+    fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+        loop {
+            if self.offset < self.pending.len() {
+                let take = (self.pending.len() - self.offset).min(out.len());
+                out[..take].copy_from_slice(&self.pending[self.offset..self.offset + take]);
+                self.offset += take;
+                if self.offset == self.pending.len() {
+                    self.pending.clear();
+                    self.offset = 0;
+                }
+                return Ok(take);
+            }
+            let read = self.inner.read(&mut self.scratch)?;
+            if read == 0 {
+                if self.carry.is_empty() {
+                    return Ok(0);
+                }
+                self.pending = String::from_utf8_lossy(&std::mem::take(&mut self.carry))
+                    .into_owned()
+                    .into_bytes();
+                self.offset = 0;
+                continue;
+            }
+            let mut data = std::mem::take(&mut self.carry);
+            data.extend_from_slice(&self.scratch[..read]);
+            let (converted, consumed) = lossy_prefix(&data);
+            self.carry = data[consumed..].to_vec();
+            self.pending = converted.into_bytes();
+            self.offset = 0;
+        }
+    }
+}
+
+/// Decode the longest fully valid UTF-8 prefix, replacing each invalid sequence
+/// with one replacement character, and report how many bytes that consumed. A
+/// trailing incomplete sequence is left for the next read.
+fn lossy_prefix(data: &[u8]) -> (String, usize) {
+    let mut converted = String::with_capacity(data.len());
+    let mut rest = data;
+    loop {
+        match std::str::from_utf8(rest) {
+            Ok(valid) => {
+                converted.push_str(valid);
+                return (converted, data.len());
+            }
+            Err(error) => {
+                let valid = error.valid_up_to();
+                converted.push_str(std::str::from_utf8(&rest[..valid]).expect("validated prefix"));
+                match error.error_len() {
+                    Some(length) => {
+                        converted.push('\u{fffd}');
+                        rest = &rest[valid + length..];
+                    }
+                    None => return (converted, data.len() - rest.len() + valid),
+                }
+            }
+        }
+    }
 }
 
 fn parse_xmltv_with_records(
@@ -201,7 +428,17 @@ fn parse_xmltv_with_records(
     records: &mut Records,
     work: Option<&crate::background_work::WorkLease>,
 ) -> anyhow::Result<(Channels, Programs)> {
-    let mut reader = Reader::from_str(xml);
+    parse_xmltv_events(xml.as_bytes(), native, records, work, &SourceState::default())
+}
+
+fn parse_xmltv_events<R: BufRead>(
+    source: R,
+    native: bool,
+    records: &mut Records,
+    work: Option<&crate::background_work::WorkLease>,
+    state: &SourceState,
+) -> anyhow::Result<(Channels, Programs)> {
+    let mut reader = Reader::from_reader(source);
     // quick-xml 0.41 emits references separately. Preserve whitespace between
     // text/reference/CDATA events and trim once when the complete field closes.
     reader.config_mut().trim_text(false);
@@ -331,7 +568,28 @@ fn parse_xmltv_with_records(
             Err(error) => {
                 // A prior batched decode error keeps its original precedence.
                 records.flush(&mut channels, &mut programs)?;
-                anyhow::bail!("XML parse error at {}: {error}", reader.buffer_position());
+                // The reader stack owns the reason a truncated read happened, so
+                // a ceiling stop and a broken gzip stream are not reported as
+                // malformed XML.
+                match state.reason() {
+                    CEILING_REACHED => {
+                        return Err(anyhow::Error::new(IngestFailure {
+                            kind: IngestKind::Ceiling,
+                            source: None,
+                        }))
+                    }
+                    DECODE_FAILED => {
+                        let source = match error {
+                            quick_xml::Error::Io(error) => anyhow::Error::new(error),
+                            error => anyhow::anyhow!("{error}"),
+                        };
+                        return Err(anyhow::Error::new(IngestFailure {
+                            kind: IngestKind::Decode,
+                            source: Some(source),
+                        }));
+                    }
+                    _ => anyhow::bail!("XML parse error at {}: {error}", reader.buffer_position()),
+                }
             }
             _ => {}
         }
@@ -447,6 +705,7 @@ struct RecordTokens {
     rows: Vec<Vec<String>>,
     bytes: usize,
     errors: Vec<Option<anyhow::Error>>,
+    interner: text::Interner,
 }
 
 impl RecordTokens {
@@ -459,6 +718,7 @@ impl RecordTokens {
             rows: Vec::new(),
             bytes: 0,
             errors: Vec::new(),
+            interner: text::Interner::default(),
         })
     }
 
@@ -516,12 +776,17 @@ impl RecordTokens {
                 Some("programme") if action.len() == 7 => {
                     let mut fields = action.into_iter().skip(1);
                     let channel = fields.next().expect("checked length");
+                    let start = fields.next().expect("checked length").parse::<f64>()? as i64;
+                    let stop = fields.next().expect("checked length").parse::<f64>()? as i64;
+                    let title = fields.next().expect("checked length");
+                    let desc = fields.next().expect("checked length");
+                    let icon = fields.next().expect("checked length");
                     programs.entry(channel).or_default().push(Programme {
-                        start: fields.next().expect("checked length").parse::<f64>()? as i64,
-                        stop: fields.next().expect("checked length").parse::<f64>()? as i64,
-                        title: fields.next().expect("checked length"),
-                        desc: fields.next().expect("checked length"),
-                        icon: fields.next().expect("checked length"),
+                        start,
+                        stop,
+                        title: self.interner.intern(&title),
+                        desc: self.interner.intern(&desc),
+                        icon: self.interner.intern(&icon),
                     });
                 }
                 Some("error") if action.len() == 2 => {

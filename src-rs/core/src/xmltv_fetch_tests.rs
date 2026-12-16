@@ -189,3 +189,113 @@ fn shared_retry_intervals_accept_full_host_counter_range() {
         assert_eq!(crate::epg_refresh_interval(failures).unwrap(), seconds);
     }
 }
+
+const STREAM_FIXTURE: &str = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>
+<tv><channel id=\"c1\"><display-name>Канал &amp; Co</display-name><icon src=\"https://example.test/i.png\"/></channel>
+<programme channel=\"c1\" start=\"20260101000000 +0000\" stop=\"20260101010000 +0000\"><title>Новости &amp; спорт</title><desc>Перед <![CDATA[<raw>&]]> после &quot;цитат&quot;</desc></programme>
+</tv>";
+
+pub(super) fn gzip(bytes: &[u8]) -> Vec<u8> {
+    use std::io::Write;
+    let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    encoder.write_all(bytes).unwrap();
+    encoder.finish().unwrap()
+}
+
+#[test]
+fn streamed_gzip_ingest_matches_the_document_parser() {
+    let expected = parse_xmltv(STREAM_FIXTURE).unwrap();
+    for (content, gzip_source) in [
+        (gzip(STREAM_FIXTURE.as_bytes()), true),
+        (STREAM_FIXTURE.as_bytes().to_vec(), false),
+    ] {
+        let (channels, programs) = parse_xmltv_stream(content, gzip_source, false, None).unwrap();
+        assert_eq!(channels.len(), expected.0.len());
+        assert_eq!(channels["c1"].name, expected.0["c1"].name);
+        assert_eq!(channels["c1"].icon, expected.0["c1"].icon);
+        assert_eq!(programs.len(), expected.1.len());
+        let rows = &programs["c1"];
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].start, expected.1["c1"][0].start);
+        assert_eq!(rows[0].stop, expected.1["c1"][0].stop);
+        assert_eq!(rows[0].title, "Новости & спорт");
+        assert_eq!(rows[0].desc, "Перед <raw>& после \"цитат\"");
+    }
+}
+
+#[test]
+fn streamed_ingest_fails_cleanly_past_the_decompressed_ceiling() {
+    let mut document = String::from("<tv>");
+    document.push_str(&"<channel id=\"c1\"><display-name>Channel</display-name></channel>".repeat(140));
+    document.push_str("</tv>");
+    let content = gzip(document.as_bytes());
+    assert!(document.len() > 4096);
+    let error = parse_xmltv_stream_with_limit(content, true, false, None, 4096).unwrap_err();
+    assert_eq!(format!("{error:#}"), "EPG_XML_LIMIT");
+    assert_eq!(format!("{}", ingest_failure(error, false)), "EPG_XML_LIMIT");
+}
+
+#[test]
+fn streamed_ingest_reports_a_truncated_gzip_body_as_a_decode_failure() {
+    // A partial download leaves an unfinished gzip stream: the refresh must fail
+    // outright so the accepted snapshot is kept, never a partial guide.
+    let mut truncated = gzip(b"<tv><channel id='a'><display-name>Channel</display-name></channel></tv>");
+    truncated.truncate(truncated.len() - 12);
+    let error = parse_xmltv_stream(truncated, true, false, None).unwrap_err();
+    assert_eq!(format!("{}", ingest_failure(error, false)), "gzip decode failed");
+}
+
+#[test]
+fn lossy_utf8_reader_joins_sequences_split_across_reads() {
+    struct ByteAtATime<'a>(&'a [u8]);
+    impl std::io::Read for ByteAtATime<'_> {
+        fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+            let Some((first, rest)) = self.0.split_first() else {
+                return Ok(0);
+            };
+            self.0 = rest;
+            out[0] = *first;
+            Ok(1)
+        }
+    }
+
+    let mut decoded = Vec::new();
+    std::io::Read::read_to_end(
+        &mut LossyUtf8Reader::new(ByteAtATime("aїЖz".as_bytes())),
+        &mut decoded,
+    )
+    .unwrap();
+    assert_eq!(String::from_utf8(decoded).unwrap(), "aїЖz");
+
+    let mut decoded = Vec::new();
+    std::io::Read::read_to_end(
+        &mut LossyUtf8Reader::new(ByteAtATime(b"a\xff\xfeb\xe2\x80")),
+        &mut decoded,
+    )
+    .unwrap();
+    assert_eq!(String::from_utf8(decoded).unwrap(), "a\u{fffd}\u{fffd}b\u{fffd}");
+}
+
+#[test]
+fn decompressed_ceiling_accepts_a_document_of_exactly_the_limit() {
+    let document = b"<tv></tv>";
+    let mut reader = CeilingReader {
+        inner: document.as_slice(),
+        limit: document.len(),
+        produced: 0,
+        state: std::sync::Arc::new(SourceState::default()),
+    };
+    let mut out = Vec::new();
+    std::io::Read::read_to_end(&mut reader, &mut out).unwrap();
+    assert_eq!(out, document);
+
+    let mut reader = CeilingReader {
+        inner: document.as_slice(),
+        limit: document.len() - 1,
+        produced: 0,
+        state: std::sync::Arc::new(SourceState::default()),
+    };
+    let mut out = Vec::new();
+    let error = std::io::Read::read_to_end(&mut reader, &mut out).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+}

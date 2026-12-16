@@ -64,9 +64,9 @@ pub async fn persist(pool: &SqlitePool, cache: &XmltvCache) -> anyhow::Result<()
             .bind(channel_id)
             .bind(p.start)
             .bind(p.stop)
-            .bind(&p.title)
-            .bind(&p.desc)
-            .bind(&p.icon)
+            .bind(p.title.as_str())
+            .bind(p.desc.as_str())
+            .bind(p.icon.as_str())
             .execute(&mut *tx)
             .await?;
         }

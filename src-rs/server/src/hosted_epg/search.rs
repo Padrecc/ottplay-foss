@@ -2,7 +2,7 @@
 use super::{
     caseless_key, current_program, unicode17, CurrentResponseLimit, MatchBudget, Snapshot, SOURCE,
 };
-use ottplay_core::xmltv::Programs;
+use ottplay_core::xmltv::{GuideText, Programs};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
@@ -83,7 +83,7 @@ struct Title {
 /// Deduplicated normalization avoids repeating it for every programme instance.
 /// A full table falls back to the same predicate rather than dropping titles.
 pub(super) struct SearchIndex {
-    titles: HashMap<String, Title>,
+    titles: HashMap<GuideText, Title>,
 }
 
 impl SearchIndex {
@@ -92,7 +92,7 @@ impl SearchIndex {
         let mut titles = HashMap::new();
         let mut bytes = 0;
         for row in programs.values().flatten() {
-            if row.title.len() > super::MAX_ROW_BYTES || titles.contains_key(&row.title) {
+            if row.title.len() > super::MAX_ROW_BYTES || titles.contains_key(row.title.as_str()) {
                 continue;
             }
             let clean = clean_title(&row.title);

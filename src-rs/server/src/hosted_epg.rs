@@ -961,7 +961,7 @@ mod tests {
                 .map(|i| xmltv::Programme {
                     start: i * 2,
                     stop: i * 2 + 2,
-                    title: format!("Match {}", "x".repeat(16384)),
+                    title: format!("Match {}", "x".repeat(16384)).into(),
                     ..Default::default()
                 })
                 .collect(),
@@ -985,7 +985,7 @@ mod tests {
             vec![xmltv::Programme {
                 start: clock - 20,
                 stop: clock - 10,
-                title: "x".repeat(MAX_ROW_BYTES),
+                title: "x".repeat(MAX_ROW_BYTES).into(),
                 ..Default::default()
             }],
         );
@@ -1371,7 +1371,7 @@ mod tests {
             .unwrap();
         assert_eq!(stale["stale"], true);
         assert_eq!(stale["checked"], 4);
-        snapshot.programs.get_mut("ren").unwrap()[0].title.clear();
+        snapshot.programs.get_mut("ren").unwrap()[0].title = ottplay_core::xmltv::GuideText::default();
         let empty = snapshot
             .current(
                 current_input(rows(), ""),
@@ -1455,7 +1455,7 @@ mod tests {
                 .map(|i| current_channel(&i.to_string(), "ren", "РЕН ТВ", 0))
                 .collect()
         };
-        snapshot.programs.get_mut("ren").unwrap()[0].title = "a".repeat(16000);
+        snapshot.programs.get_mut("ren").unwrap()[0].title = "a".repeat(16000).into();
         let result = snapshot
             .current(
                 current_input(channels(), ""),
@@ -1465,7 +1465,7 @@ mod tests {
             .unwrap();
         assert_eq!(result["programs"].as_array().unwrap().len(), 128);
         assert!(serde_json::to_vec(&result).unwrap().len() <= MAX_CURRENT_BYTES);
-        snapshot.programs.get_mut("ren").unwrap()[0].title = "a".repeat(16384);
+        snapshot.programs.get_mut("ren").unwrap()[0].title = "a".repeat(16384).into();
         let error = snapshot
             .current(
                 current_input(channels(), ""),
@@ -1474,7 +1474,7 @@ mod tests {
             )
             .unwrap_err();
         assert!(error.is::<CurrentResponseLimit>());
-        snapshot.programs.get_mut("ren").unwrap()[0].title = "\u{1}".repeat(3000);
+        snapshot.programs.get_mut("ren").unwrap()[0].title = "\u{1}".repeat(3000).into();
         let error = snapshot
             .current(
                 current_input(channels(), ""),
@@ -1533,7 +1533,7 @@ mod tests {
         let program = &mut oversized.programs.get_mut("ren").unwrap()[0];
         program.start = start;
         program.stop = end;
-        program.title = "a".repeat(16384);
+        program.title = "a".repeat(16384).into();
         state.publish(oversized).await;
         let mut body = current_body();
         body["channels"] = json!((0..128)
@@ -2132,7 +2132,7 @@ mod tests {
         s.programs.insert(
             "ren".into(),
             vec![xmltv::Programme {
-                title: "😀".repeat(MAX_ROW_BYTES / 4),
+                title: "😀".repeat(MAX_ROW_BYTES / 4).into(),
                 ..row
             }],
         );

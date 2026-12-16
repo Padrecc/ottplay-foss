@@ -1,7 +1,7 @@
 //! Native compatibility backend for the server's shared `rust` record profile.
 //! QuickXML still owns tokenization and decoding. Calendar/record changes must
 //! remain equivalent to the pinned shared core, checked by differential tests.
-use super::{attr, Channel, Channels, Programme, Programs};
+use super::{attr, text::Interner, Channel, Channels, Programme, Programs};
 use quick_xml::events::BytesStart;
 
 #[derive(Clone, Copy)]
@@ -17,6 +17,7 @@ pub(super) struct ServerRecords {
     programme: Option<(String, Programme)>,
     field: Option<Field>,
     text: String,
+    interner: Interner,
 }
 
 impl ServerRecords {
@@ -69,7 +70,7 @@ impl ServerRecords {
                     if let Some(channel) = &mut self.channel {
                         channel.icon = icon;
                     } else if let Some((_, programme)) = &mut self.programme {
-                        programme.icon = icon;
+                        programme.icon = self.interner.intern(&icon);
                     }
                 }
             }
@@ -104,14 +105,16 @@ impl ServerRecords {
                             channel.names.push(value.into());
                         }
                     }
+                    // Titles and descriptions repeat heavily across a public
+                    // guide, so identical text is stored once per ingest.
                     Some(Field::Title) => {
                         if let Some((_, programme)) = &mut self.programme {
-                            programme.title = value.into();
+                            programme.title = self.interner.intern(value);
                         }
                     }
                     Some(Field::Description) => {
                         if let Some((_, programme)) = &mut self.programme {
-                            programme.desc = value.into();
+                            programme.desc = self.interner.intern(value);
                         }
                     }
                     None => {}

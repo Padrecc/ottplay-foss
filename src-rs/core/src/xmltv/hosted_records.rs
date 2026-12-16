@@ -1,7 +1,7 @@
 //! Fast record boundary for the hosted worker's `node-streaming` profile.
 //! QuickXML tokenization is shared with the other profiles. Differential tests
 //! use the pinned WebXmltvRecords implementation as the semantic reference.
-use super::{attr, Channel, Channels, Programme, Programs};
+use super::{attr, text::Interner, Channel, Channels, Programme, Programs};
 use quick_xml::events::BytesStart;
 
 pub(super) fn web_space(c: char) -> bool {
@@ -48,6 +48,7 @@ pub(super) struct HostedRecords {
     text_units: usize,
     programmes_started: bool,
     count: usize,
+    interner: Interner,
 }
 
 impl HostedRecords {
@@ -151,17 +152,18 @@ impl HostedRecords {
                         channel.names.push(value.to_string());
                     }
                 }
+                // Identical titles and descriptions are stored once per ingest.
                 Some("title") => {
                     if let Some((_, programme)) = &mut self.programme {
                         if programme.title.is_empty() {
-                            programme.title = value.to_string();
+                            programme.title = self.interner.intern(value);
                         }
                     }
                 }
                 Some("desc") => {
                     if let Some((_, programme)) = &mut self.programme {
                         if programme.desc.is_empty() {
-                            programme.desc = value.to_string();
+                            programme.desc = self.interner.intern(value);
                         }
                     }
                 }

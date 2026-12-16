@@ -118,6 +118,14 @@ jobs:
       - name: Exercise updater ZIP extraction on Windows
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.windows_video_geometry_only != true }}
         run: cargo test --locked --manifest-path tests/updater-zip-regression/Cargo.toml
+      # The MSI target refuses a semver placeholder: its optional pre-release
+      # identifier must be numeric-only, and the committed tree carries
+      # `0.0.0-state` until a frozen release plan stamps it. A validation build
+      # has no plan, so it carries the authored number instead. This must run
+      # before the bundles are compiled, never as a hand-edited version here.
+      - name: Materialize the authored version before bundling
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.windows_video_geometry_only != true }}
+        run: python scripts/version_state.py materialize --root .
       - name: Bundle MSI and NSIS without signing or publishing
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.windows_video_geometry_only != true }}
         working-directory: src-tauri

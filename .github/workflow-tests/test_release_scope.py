@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -24,6 +25,46 @@ def scope_classifier(workflow: dict):
     return classifiers[0]
 
 
+def forwarded_arguments(classifier: dict) -> list[str]:
+    """The argv the step's own shell says it forwards, in the order it names them.
+
+    Reading the flags out of the command means a render that declares one more
+    input is described by this test instead of hiding from it; the values still
+    come from the step's configuration, so a shell that drops or mangles one is
+    caught when the command is executed below.
+    """
+    environment = classifier.get("env") or {}
+    forwarded = []
+    for flag, variable in re.findall(
+        r"--([a-z0-9-]+)-json\s+\"?\$\{?([A-Z_]+)\}?\"?", classifier.get("run", "")
+    ):
+        implied = flag.upper().replace("-", "_")
+        if variable != implied:
+            raise ValueError(
+                "Classifier shell must forward the exact configured arguments: "
+                f"{variable} cannot be forwarded as --{flag}-json"
+            )
+        if variable not in environment:
+            raise ValueError(
+                "Classifier shell must forward the exact configured arguments: "
+                f"{variable} is not configured by the step"
+            )
+        forwarded += [f"--{flag}-json", environment[variable]]
+    missing = sorted(
+        name for name in environment if name.endswith("_PATHS") and name not in
+        {flag.upper().replace("-", "_") for flag, _ in re.findall(
+            r"--([a-z0-9-]+)-json\s+\"?\$\{?([A-Z_]+)\}?\"?", classifier.get("run", "")
+        )}
+    )
+    if missing:
+        raise ValueError(
+            "Classifier shell must forward the exact configured arguments: " + ", ".join(missing)
+        )
+    if not forwarded:
+        raise ValueError("Classifier step forwards no configured arguments")
+    return forwarded
+
+
 def require_classifier_arguments(classifier: dict, force_full: str):
     """Execute the workflow shell with only a recording python3 on PATH."""
     shell = shutil.which("bash")
@@ -36,13 +77,12 @@ def require_classifier_arguments(classifier: dict, force_full: str):
         recorder = root / "python3"
         recorder.write_text('#!/bin/sh\nprintf "%s\\0" "$@" >> "$CAPTURE_ARGS"\n')
         recorder.chmod(0o700)
-        environment = {
-            "PATH": str(root),
-            "CAPTURE_ARGS": str(captured),
-            "FORCE_FULL": force_full,
-            "DOCUMENTATION_PATHS": configured["DOCUMENTATION_PATHS"],
-            "REQUIRED_PATHS": configured["REQUIRED_PATHS"],
-        }
+        # Forward whatever the classifier is configured with: the render owns the
+        # variable set, so a test that named it would describe the old render.
+        environment = {"PATH": str(root), "CAPTURE_ARGS": str(captured), "FORCE_FULL": force_full}
+        environment.update(
+            {name: value for name, value in configured.items() if name != "FORCE_FULL"}
+        )
         subprocess.run(
             [shell, "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", classifier["run"]],
             cwd=root,
@@ -56,10 +96,7 @@ def require_classifier_arguments(classifier: dict, force_full: str):
     expected = ["scripts/change_scope.py"]
     if force_full == "true":
         expected.append("--force")
-    expected += [
-        "--documentation-paths-json", configured["DOCUMENTATION_PATHS"],
-        "--required-paths-json", configured["REQUIRED_PATHS"],
-    ]
+    expected += forwarded_arguments(classifier)
     if not raw.endswith(b"\0") or actual != expected:
         raise ValueError("Classifier shell must forward the exact configured arguments")
     return actual

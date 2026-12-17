@@ -52,7 +52,7 @@ COPY plugins ./plugins
 RUN cargo build --locked --release --bin ottplay-server
 
 # Musl runtime (no glibc). ca-certificates for outbound HTTPS (EPG / M3U).
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS server-runtime
+FROM alpine:3.25@sha256:5cae533270ab7301a6d13ec3c452b0c9e5b5072dd042cd66a03b3d870b7ee0f1 AS server-runtime
 RUN apk add --no-cache ca-certificates \
  && adduser -D -H -u 65532 -g nonroot nonroot
 WORKDIR /app

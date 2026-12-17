@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "venus-os-ci-toolkit/scripts/install_release.py",
-  "revision": "362851f6f45551bbe959027225baa16e252893a8",
+  "revision": "6340be591c49134cf3dbf4d00959ef54c6edb6eb",
   "files": {
     ".github/gh/LICENSE": "6da4adc42392c8485e40b4251c7e332fc3352df1947c9ffade71dd60b14a7a4f",
     ".github/gh/release.json": "27a84cf0ffca99b7631c0584ea2cba87a88f37f58f6078a928337578110997e9",
@@ -9,7 +9,7 @@
     ".github/release-tests/test_apply_release_plan.py": "a6b98b3d643d07fb8ad2228d20e0a084fc9844d9601cc7581d6c0d12a334ad24",
     ".github/release-tests/test_assemble_native_container.py": "854094865e287385c75d89cb1848e06e4023d57b9fd082367bdd5e15608fa5ac",
     ".github/release-tests/test_asset_streaming.py": "963c30bd3fedf2f9d03382e91f7da910f465a1a7b278b426013ee63fde49942e",
-    ".github/release-tests/test_async_process.py": "4d3650d17ee6d063549fc10e605fabe00f351dbb8b96a973a91959957b5cbf11",
+    ".github/release-tests/test_async_process.py": "3164d840be8f3204afb49d351b0798c4511a864ebfd707df6a81d021557b6444",
     ".github/release-tests/test_change_scope.py": "57251f7a4a90cbc1ce1a83fe03deada5e75bfd8c1dcd40adec83c8ef24e56c53",
     ".github/release-tests/test_checkout_release_notes.py": "9fcb03598d870f1886ce1966176d6ca4e4f7229305225a396de937076dc9b7a2",
     ".github/release-tests/test_cli_version_paths.py": "399bf4ec12ac044d32a0c499d9d7e05e0134ec73fb2e3c4381c8addce905542e",
@@ -38,7 +38,7 @@
     ".github/requirements-workflow-contracts.txt": "e703144716a72ea91b993b49f9741535dab4c90ee55a69009852da4f70477506",
     ".github/workflow-tests/test_workflow_yaml_contracts.py": "1bf3e07f705fb07d9ec83b1050da4b24f80866e9ec0b770cc7c0c73249346f60",
     ".github/workflows/quality-gate.yml": "262848b1b2b45f244464685aa4622f3d4c886fb12259f9bd3cc4a32330392e3c",
-    ".github/workflows/release-pipeline.yml": "984ed1a12386979c57b1858cea4581bbd8396f063264b5e876dc61d1d53e18eb",
+    ".github/workflows/release-pipeline.yml": "b100a0368f7597a96de320e90742f96c58b8da95b89cb9493eb3c469507b8ee7",
     ".github/workflows/release-quality-gate.yml": "bdcdce4d023638a89cbf8bde7a31da0d2a891b2d72d3a1e02db4e0a8fa14f4a7",
     ".sonarcloud.properties": "4cb4c69cf738202b1f82803f5ec7374f69d67e52177dcb0a2652d8249fee68fc",
     "RELEASING.md": "2fddd3981b52f5e2c78319b8debd05939940ac1ffd94504c8941437d112858a8",

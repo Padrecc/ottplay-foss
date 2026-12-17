@@ -236,7 +236,7 @@
         "field": "buildNumber"
       }
     ],
-    "toolkit_revision": "8b4c4f833d000c53f00ab426e598672c2fab339a"
+    "toolkit_revision": "362851f6f45551bbe959027225baa16e252893a8"
   },
   "asset_restrictions": [
     {
@@ -283,9 +283,9 @@
   },
   "release_notes": "CHANGELOG.md",
   "fuzzing": {
-    "toolkit_ref": "8b4c4f833d000c53f00ab426e598672c2fab339a"
+    "toolkit_ref": "362851f6f45551bbe959027225baa16e252893a8"
   },
-  "toolkit_revision": "8b4c4f833d000c53f00ab426e598672c2fab339a",
+  "toolkit_revision": "362851f6f45551bbe959027225baa16e252893a8",
   "release_concurrency": {
     "queue": "max"
   },

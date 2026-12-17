@@ -651,7 +651,7 @@ jobs:
 
   browser-compatibility:
     needs: build
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@8b4c4f833d000c53f00ab426e598672c2fab339a
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@362851f6f45551bbe959027225baa16e252893a8
     permissions:
       contents: read
       actions: read
@@ -683,7 +683,7 @@ jobs:
       max-parallel: 1
       matrix:
         phase: [ append-active, append-completed ]
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@8b4c4f833d000c53f00ab426e598672c2fab339a
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/typescript-ci.yml@362851f6f45551bbe959027225baa16e252893a8
     permissions:
       contents: read
       actions: read

@@ -59,9 +59,14 @@ vendor filenames.
   files under `third_party` retain their relative paths in that directory.
 - **Capacitor core, Android, iOS and CLI/template 8.6.3:** MIT;
   [official release license](https://github.com/ionic-team/capacitor/blob/8.6.3/LICENSE).
-- **Capacitor App 8.1.1:** MIT, with its separate Ionic copyright.
-  [Complete license](licenses/android/Capacitor-App-8.1.1-LICENSE.txt), copied
-  unchanged from the installed package and checked against its
+- **Capacitor App 8.1.2:** MIT, with its separate Ionic copyright.
+  [Complete license](licenses/android/Capacitor-App-8.1.2-LICENSE.txt), copied
+  unchanged from the published package
+  ([tarball](https://registry.npmjs.org/@capacitor/app/-/app-8.1.2.tgz),
+  sha512 `uKBlsrXH0IdvUn69e/KKYbZ32A06pcrUdG8LWuZ/6y33YMXZXLEEdNSwl+jKS/SrsTWqnePs8EqSWaiQM3mUGA==`).
+  The text is byte-identical to the retained 8.1.1 copy
+  (sha256 `e8f989836e88732576472006444b65fd3d7d3c2455becdaaa4d82cd0dd43110f`), which
+  was checked against its
   [release commit](https://github.com/ionic-team/capacitor-plugins/blob/0bfde98313dbd0312224c0a4896648b9fa6d57c3/app/LICENSE).
 - **Apache Cordova Android 14.0.1:** Apache 2.0, included through Capacitor Android.
   The [original NOTICE](licenses/android/Cordova-14.0.1-NOTICE.txt) is copied from

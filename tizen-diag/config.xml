@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://github.com/open-ott-play/ottplay-foss-diag" version="1.0.0" viewmodes="maximized">
+    <tizen:application id="OttPlayDiag.Probe" package="OttPlayDiag" required_version="5.5"/>
+    <content src="index.html"/>
+    <icon src="icon.png"/>
+    <name>OTT-play DIAG</name>
+    <description>Local diagnostic probe for Samsung remote keys. Not for distribution.</description>
+    <feature name="http://tizen.org/feature/screen.size.all"/>
+    <tizen:profile name="tv-samsung"/>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.audio"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <access origin="*" subdomains="true"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

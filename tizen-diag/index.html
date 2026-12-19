@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>OTT-play DIAG</title>
+<style>
+html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; background: #101418; color: #e8e8e8; font-family: sans-serif; overflow: hidden; }
+#head { height: 90px; padding: 10px 24px; box-sizing: border-box; background: #1c2630; font-size: 26px; line-height: 34px; }
+#menu { position: absolute; left: 0; top: 90px; width: 640px; bottom: 0; padding: 12px; box-sizing: border-box; background: #151b22; font-size: 28px; }
+#menu div { padding: 10px 14px; margin-bottom: 6px; border-radius: 6px; }
+#menu div.sel { background: #2f6fed; color: #fff; }
+#log { position: absolute; left: 640px; top: 90px; right: 0; bottom: 0; padding: 12px 18px; box-sizing: border-box; font-family: monospace; font-size: 22px; line-height: 27px; overflow: hidden; }
+#log div { white-space: pre-wrap; word-break: break-all; }
+#log div.dn { color: #7fe08a; }
+#log div.up { color: #f0c36a; }
+#log div.ev { color: #7fc7ff; }
+#log div.err { color: #ff7b7b; }
+</style>
+</head>
+<body>
+<div id="head"></div>
+<div id="menu"></div>
+<div id="log"></div>
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+<script src="probe.js"></script>
+</body>
+</html>

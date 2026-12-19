@@ -285,11 +285,11 @@ def android(work):
 def ios(work):
     (work / "Capacitor.swift").write_text(CAP_SWIFT)
     ios_sdk = subprocess.check_output(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"], text=True).strip()
-    target = ["-sdk", ios_sdk, "-target", "arm64-apple-ios15.0", "-swift-version", "5"]
+    target = ["-sdk", ios_sdk, "-target", "arm64-apple-ios16.0", "-swift-version", "5"]
     run("swiftc", *target, "-emit-module", "-module-name", "Capacitor", work / "Capacitor.swift",
         "-emit-module-path", work / "Capacitor.swiftmodule")
     run("swiftc", *target, "-warnings-as-errors", "-I", work, "-typecheck", IOS_SOURCE)
-    print("PASS complete Swift plugin typechecks against iOS SDK (deployment target 15)", flush=True)
+    print("PASS complete Swift plugin typechecks against iOS SDK (deployment target 16)", flush=True)
     (work / "UIKit.swift").write_text(UIKIT_SWIFT)
     run("swiftc", "-swift-version", "5", "-emit-library", "-emit-module", "-module-name", "UIKit",
         work / "UIKit.swift", "-o", work / "libUIKit.dylib", cwd=work)

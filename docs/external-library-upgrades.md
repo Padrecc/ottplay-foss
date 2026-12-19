@@ -7,7 +7,7 @@ version at runtime.
 
 ## Current runtime and ownership
 
-- Every profile uses the exact npm-locked hls.js **1.7.4** UMD distribution.
+- Every profile uses the exact npm-locked hls.js **1.7.5** UMD distribution.
   `js/hls.min.js` is upstream's unchanged `dist/hls.min.js`. Its standalone
   worker is upstream's `dist/hls.worker.js` with a small ES5 loader prepended.
   The loader synchronously imports the sibling compatibility runtime and

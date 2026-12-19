@@ -367,6 +367,8 @@ for (const [name, code] of Object.entries(adapters)) {
         "Guide",
         "Menu",
         "Tools",
+        "TTXMIX",
+        "Caption",
     ])
         assert(f.registered.includes(key), name + " registers " + key);
 
@@ -388,6 +390,32 @@ for (const [name, code] of Object.entries(adapters)) {
     f.w.isListVisible = false;
     f.key(10135);
     assert.equal(f.calls.at(-1), "menu", "Tools opens the main menu");
+
+    // Smart Remote long presses are ignored in normal number-key mode.
+    f.storage.sNoNumbersKeys = "0";
+    const beforeLongPress = f.calls.length;
+    f.key(10200);
+    f.key(10221);
+    assert.equal(f.calls.length, beforeLongPress);
+    // With "Remote (no number buttons)", long-press 123 sends TOOLS and
+    // long-press Mute opens the audio track selection.
+    f.storage.sNoNumbersKeys = "1";
+    assert.equal(f.w.stbEventToKeyCode({ keyCode: 10200 }), 10135);
+    assert.equal(f.w.stbEventToKeyCode({ key: "XF86TTXMIX" }), 10135);
+    assert.equal(f.w.stbEventToKeyCode({ keyCode: 10221 }), 10195);
+    assert.equal(f.w.stbEventToKeyCode({ key: "XF86Caption" }), 10195);
+    f.key(10200);
+    assert.equal(f.calls.at(-1), "menu", "long press 123 sends TOOLS");
+    const previousAudio = f.w.stbToggleAudioTrack;
+    f.w.stbToggleAudioTrack = () => f.calls.push("audio");
+    f.key(10221);
+    assert.equal(
+        f.calls.at(-1),
+        "audio",
+        "long press Mute opens audio track selection"
+    );
+    f.w.stbToggleAudioTrack = previousAudio;
+    f.storage.sNoNumbersKeys = "0";
 
     f.w.liveStop = () => f.calls.push("live-toggle");
     assert.equal(
@@ -420,6 +448,20 @@ for (const [name, code] of Object.entries(adapters)) {
     };
     f.key(10252);
     assert.deepEqual(f.calls.at(-1), ["list-key", 415]);
+    f.storage.sNoNumbersKeys = "1";
+    f.key(10200);
+    assert.deepEqual(
+        f.calls.at(-1),
+        ["list-key", 10135],
+        "long press 123 reaches channel lists as TOOLS"
+    );
+    f.key(10221);
+    assert.deepEqual(
+        f.calls.at(-1),
+        ["list-key", 10195],
+        "long press Mute reaches lists as AUDIO"
+    );
+    f.storage.sNoNumbersKeys = "0";
 
     for (const mode of [
         "absent",

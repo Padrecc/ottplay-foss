@@ -120,6 +120,21 @@ Check the actual TV after installation:
 - Check audio/subtitle selection only where the source and active engine expose it.
 - Verify network recovery without losing the profile.
 
+### Smart Remote without TOOLS or number keys
+
+On Samsung Smart Remotes that have no `TOOLS` or number keys, enable
+**Settings → Remote (no number buttons)**. The player registers Samsung's
+`TTXMIX` and `Caption` keys so that, in this mode:
+
+- long press of `123` sends `TOOLS` (channel actions in lists and the player
+  menu);
+- long press of the volume rocker centre (Mute) opens the audio track
+  selection.
+
+Short presses of `123` and Mute keep Samsung's keypad and mute behaviour, and
+`VolumeMute` stays unregistered so Samsung keeps its mute display and TV
+volume control.
+
 ### TV volume control
 
 **Settings → Use TV volume control** is shown only on Samsung Tizen and is

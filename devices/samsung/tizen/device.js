@@ -66,6 +66,43 @@ function tizenInputDevice() {
         return null;
     }
 }
+// The Samsung Smart Remote without TOOLS and number keys reports the long
+// press of "123" as XF86TTXMIX (10200) and the long press of Mute as
+// XF86Caption (10221) after TTXMIX and Caption are registered. With
+// "Remote (no number buttons)" enabled, map them to TOOLS and AUDIO.
+var tizenLongPressToolsKey = 10200;
+var tizenLongPressAudioKey = 10221;
+// The setting is persisted before the settings registry is loaded, so read the
+// stored value first and fall back to the window global during tests/hosted use.
+function tizenNoNumberKeysEnabled() {
+    var host = window;
+    try {
+        if (typeof host.stbGetItem === "function") {
+            var stored = host.stbGetItem("sNoNumbersKeys");
+            if (stored !== undefined && stored !== null && stored !== "")
+                return String(stored) === "1";
+        }
+    } catch (e) {}
+    try {
+        return !!host.sNoNumbersKeys;
+    } catch (e) {
+        return false;
+    }
+}
+var baseTizenEventToKeyCode = window.stbEventToKeyCode;
+window.stbEventToKeyCode = function (event) {
+    if (event && tizenNoNumberKeysEnabled()) {
+        var code = event.keyCode || event.which || 0;
+        var key = event.key || "";
+        if (code === tizenLongPressToolsKey || key === "XF86TTXMIX")
+            return keys.TOOLS;
+        if (code === tizenLongPressAudioKey || key === "XF86Caption")
+            return keys.AUDIO;
+    }
+    return typeof baseTizenEventToKeyCode === "function"
+        ? baseTizenEventToKeyCode.call(this, event)
+        : (event && (event.keyCode || event.which)) || 0;
+};
 // Samsung's TV audio API (tizen.tvaudiocontrol, or webapis.audiocontrol where
 // a firmware exposes it), or null when the platform does not provide it.
 function tizenAudioControl() {
@@ -172,6 +209,8 @@ function registerTizenRemoteKeys() {
         "PictureSize",
         "MTS",
         "Guide",
+        "TTXMIX",
+        "Caption",
     ];
     for (var i = 0; i < names.length; i++) {
         if (nativeVolume && tizenVolumeKeys.indexOf(names[i]) !== -1) continue;

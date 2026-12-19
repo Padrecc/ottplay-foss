@@ -85,6 +85,48 @@ function tizenInputDevice(): any {
     }
 }
 
+// The Samsung Smart Remote without TOOLS and number keys reports the long
+// press of "123" as XF86TTXMIX (10200) and the long press of Mute as
+// XF86Caption (10221) after TTXMIX and Caption are registered. With
+// "Remote (no number buttons)" enabled, map them to TOOLS and AUDIO.
+var tizenLongPressToolsKey = 10200;
+var tizenLongPressAudioKey = 10221;
+
+// The setting is persisted before the settings registry is loaded, so read the
+// stored value first and fall back to the window global during tests/hosted use.
+function tizenNoNumberKeysEnabled(): boolean {
+    var host = window as any;
+    try {
+        if (typeof host.stbGetItem === "function") {
+            var stored = host.stbGetItem("sNoNumbersKeys");
+            if (stored !== undefined && stored !== null && stored !== "")
+                return String(stored) === "1";
+        }
+    } catch {
+        // Fall back to the runtime global below.
+    }
+    try {
+        return !!host.sNoNumbersKeys;
+    } catch {
+        return false;
+    }
+}
+
+var baseTizenEventToKeyCode = (window as any).stbEventToKeyCode;
+(window as any).stbEventToKeyCode = function (event: any): number {
+    if (event && tizenNoNumberKeysEnabled()) {
+        var code = event.keyCode || event.which || 0;
+        var key = event.key || "";
+        if (code === tizenLongPressToolsKey || key === "XF86TTXMIX")
+            return tizenKeys.TOOLS;
+        if (code === tizenLongPressAudioKey || key === "XF86Caption")
+            return tizenKeys.AUDIO;
+    }
+    return typeof baseTizenEventToKeyCode === "function"
+        ? baseTizenEventToKeyCode.call(this, event)
+        : (event && (event.keyCode || event.which)) || 0;
+};
+
 // Samsung's TV audio API (tizen.tvaudiocontrol, or webapis.audiocontrol where
 // a firmware exposes it), or null when the platform does not provide it.
 function tizenAudioControl(): any {
@@ -206,6 +248,8 @@ function registerTizenRemoteKeys(): void {
         "PictureSize",
         "MTS",
         "Guide",
+        "TTXMIX",
+        "Caption",
     ];
     for (var i = 0; i < names.length; i++) {
         if (nativeVolume && tizenVolumeKeys.indexOf(names[i]) !== -1) continue;

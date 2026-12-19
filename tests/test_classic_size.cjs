@@ -127,7 +127,7 @@ const latestOptionalBundles = CLASSIC_OPTIONAL_BUNDLES;
     // This receipt predates the live start allowance: compare against the
     // ledger without that one allowance, never a live cap.
     const beforeLiveStart = projectCapsWithoutAllowances(
-        ["LIVE_START_SINGLE_ALLOWANCE"],
+        ["LIVE_START_SINGLE_ALLOWANCE", "LIVE_PLAYLIST_RESET_ALLOWANCE"],
         true
     );
     const caps = {
@@ -206,7 +206,10 @@ function projectCapsWithoutAllowances(names, preserveDropPreferences = false) {
                   ? "Object.freeze({entry:Object.freeze({bytes:0,gzipBytes:0}),optional:Object.freeze({bytes:0,gzipBytes:0})})"
                   : name === "EDEM_PROVIDER_SETTINGS_ALLOWANCE"
                     ? "Object.freeze({entry:Object.freeze({bytes:0,gzipBytes:0}),settings:Object.freeze({bytes:0,gzipBytes:0})})"
-                    : name === "LIVE_START_SINGLE_ALLOWANCE"
+                    : [
+                            "LIVE_START_SINGLE_ALLOWANCE",
+                            "LIVE_PLAYLIST_RESET_ALLOWANCE",
+                        ].includes(name)
                       ? "Object.freeze({entry:Object.freeze({bytes:0,gzipBytes:0})})"
                       : name === "TIZEN_TV_VOLUME_ALLOWANCE"
                         ? "Object.freeze({appearance:Object.freeze({bytes:0,gzipBytes:0}),entry:Object.freeze({bytes:0,gzipBytes:0}),modernInterface:Object.freeze({bytes:0,gzipBytes:0})})"
@@ -254,6 +257,8 @@ function capsWithoutAllowances(names) {
         "TIZEN_TV_VOLUME_ALLOWANCE",
         // Every receipt above predates the single live start allowance.
         "LIVE_START_SINGLE_ALLOWANCE",
+        // Every receipt above predates the live playlist reset allowance.
+        "LIVE_PLAYLIST_RESET_ALLOWANCE",
         ...names,
     ]);
 }
@@ -382,6 +387,7 @@ function capsWithoutAllowances(names) {
         "TIZEN_TV_VOLUME_ALLOWANCE",
         // This receipt also predates the single live start allowance.
         "LIVE_START_SINGLE_ALLOWANCE",
+        "LIVE_PLAYLIST_RESET_ALLOWANCE",
     ];
     const actual = projectCapsWithoutAllowances(names);
     const before = capsWithoutAllowances(names);
@@ -558,6 +564,7 @@ function capsWithoutAllowances(names) {
             "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
             "TIZEN_TV_VOLUME_ALLOWANCE",
             "LIVE_START_SINGLE_ALLOWANCE",
+            "LIVE_PLAYLIST_RESET_ALLOWANCE",
         ],
         true
     );
@@ -567,6 +574,7 @@ function capsWithoutAllowances(names) {
             "EMBED_INSTANCE_ENTRY_ALLOWANCE",
             "TIZEN_TV_VOLUME_ALLOWANCE",
             "LIVE_START_SINGLE_ALLOWANCE",
+            "LIVE_PLAYLIST_RESET_ALLOWANCE",
         ],
         true
     );

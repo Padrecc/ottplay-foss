@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.1.78] - 2026-12-17
+
+### Changes
+
+- Fix live channels stopping every few minutes when the provider restarts its
+  stream. When hls.js rejects a live playlist update because the stream reset
+  its media sequence, stopped advancing or became empty, the player now
+  recreates the engine at the live edge within a bounded retry budget instead
+  of leaving playback idle. Archive playback keeps its existing resume
+  behaviour, and the retry budget renews after a healthy playback window.
+- Refresh the bundled hls.js runtime to 1.7.5 to match the locked dependency.
+
+### Upgrade
+
+- No settings or storage migration is required. The live reset recovery works
+  with the default settings and needs no live recovery configuration.
+
+### Security
+
+- No new transport, permission or credential surface. The change only adjusts
+  local playback retry state and refreshes the bundled hls.js release.
+
 ## [1.1.77] - 2026-12-14
 
 ### Changes

@@ -1470,10 +1470,37 @@ function createCoreStreamAttempt(
         attempts = 0,
         retries = 0,
         liveRecoveries = 0,
+        liveResets = 0,
+        livePlayed = 0,
         parseRetried = false,
         decodeRetried = false;
     var retryIntent: (() => boolean) | null = null;
     var droppedNetworkFailure = false;
+    var livePosition: number | null = null;
+    // A live provider restart resets the media sequence; keep the budget per
+    // incident and renew it only after the source played a healthy window.
+    // Elapsed time is not health: only an advancing decoder counts, and a new
+    // engine timeline re-baselines instead of subtracting.
+    function sampleLivePlayback(): void {
+        if (!video || video.readyState === 0 || !isFinite(video.currentTime))
+            return;
+        var position = video.currentTime;
+        if (livePosition !== null && position >= livePosition)
+            livePlayed += position - livePosition;
+        livePosition = position;
+    }
+    if (video && typeof video.addEventListener === "function")
+        video.addEventListener("timeupdate", sampleLivePlayback);
+    function admitLiveReset(): boolean {
+        sampleLivePlayback();
+        if (livePlayed >= 30) {
+            liveResets = 0;
+            livePlayed = 0;
+        }
+        if (liveResets >= 3) return false;
+        liveResets++;
+        return true;
+    }
     // Intent changes cancel this retry without retiring the playback watcher.
     function intentCurrent(): boolean {
         if (!retryIntent || retryIntent()) return true;
@@ -1564,6 +1591,8 @@ function createCoreStreamAttempt(
         dispose: function () {
             disposed = true;
             clear();
+            if (video && typeof video.removeEventListener === "function")
+                video.removeEventListener("timeupdate", sampleLivePlayback);
         },
         droppedHttp: function () {
             return !!droppedHttp && droppedHttp() && active();
@@ -1572,8 +1601,9 @@ function createCoreStreamAttempt(
             if (ended || !loading()) return;
             var denied = status === 401 || status === 403 || kind === "auth";
             var parsing = kind === "parse";
+            var liveReset = kind === "live-reset";
             var recoverable =
-                kind === "network" || kind === "decode" || parsing;
+                kind === "network" || kind === "decode" || parsing || liveReset;
             // Parallel requests may report denial/DRM after a transient failure.
             // Terminal errors cancel that scheduled retry and any future attempts.
             if (pending && !denied && recoverable) return;
@@ -1595,6 +1625,12 @@ function createCoreStreamAttempt(
             if (droppedHttp && !denied && transient && kind === "network") {
                 droppedNetworkFailure = true;
                 retries++;
+            } else if (!denied && liveReset && admitLiveReset()) {
+                // A live encoder restart can rewind the media sequence, and a
+                // frozen or emptied live playlist is the same event from the
+                // other side. hls.js cannot merge the new timeline over its
+                // old level details, so the engine is recreated at the live
+                // edge instead of retrying the stale one.
             } else if (
                 !denied &&
                 transient &&
@@ -2381,6 +2417,11 @@ function startCorePlayback(
             hlsConfig.liveSyncDurationCount = coreLiveSyncCount(liveShown);
             hlsConfig.liveMaxLatencyDurationCount = 4;
         }
+        // hls.js reports a live playlist that stopped advancing only when this
+        // threshold is finite; its default Infinity never fires, so a frozen
+        // playlist would keep reloading the same stale level details.
+        if (coreLive && !_isArchive)
+            hlsConfig.liveMaxUnchangedPlaylistRefresh = 4;
         hlsInstance = new Hls(coreHlsConfig(hlsConfig, originalUrl));
         hlsInstance.__ottPerfErrors = true;
         initialHlsBufferPolicy = snapshotInitialHlsBufferPolicy(hlsInstance);
@@ -2433,6 +2474,23 @@ function startCorePlayback(
             // Record while this owner still exists: failure can dispose it synchronously.
             reportCorePerformance(undefined, data);
             if (!currentHls()) return;
+            var det = String((data && data.details) || "");
+            // A live provider may restart its encoder: the playlist freezes,
+            // empties or rewinds its media sequence. hls.js reports a frozen
+            // live playlist non-fatally and never promotes it, so this must
+            // run before the fatal-only routing below. A frozen alternate
+            // rendition must not tear down healthy main video.
+            var trackPlaylist =
+                data.parent === "audio" || data.parent === "subtitle";
+            if (
+                det === "playlistUnchangedError" &&
+                coreLive &&
+                !_isArchive &&
+                !trackPlaylist
+            ) {
+                failHls("live-reset");
+                return;
+            }
             if (data.fatal) {
                 countCoreAttempt(session, "fatalErrors");
                 if (!currentHls()) return;
@@ -2548,11 +2606,22 @@ function startCorePlayback(
                     // levelParsingError / manifest parse are not transient —
                     // startLoad() would loop forever (no-EPG archive bad URL,
                     // purged segments, proxy HTML error pages).
-                    var det = String((data && data.details) || "");
-                    // startLoad resumes level/fragment controllers, but cannot
-                    // fetch a manifest that never loaded. Let the bounded outer
-                    // source retry create a fresh loader instead of waiting forever.
+                    // A live provider may restart its encoder: the playlist's
+                    // media sequence jumps and hls.js rejects the merge, or a
+                    // live playlist empties. startLoad() keeps the stale level
+                    // details and fails again, so let the bounded outer retry
+                    // recreate the engine at the live edge.
                     if (
+                        coreLive &&
+                        !_isArchive &&
+                        (det === "levelParsingError" ||
+                            det === "levelEmptyError")
+                    ) {
+                        failHls("live-reset", httpStatus);
+                    } else if (
+                        // startLoad resumes level/fragment controllers, but cannot
+                        // fetch a manifest that never loaded. Let the bounded outer
+                        // source retry create a fresh loader instead of waiting forever.
                         det === "manifestLoadError" ||
                         det === "manifestLoadTimeOut" ||
                         !recovery.network(det)

@@ -2300,7 +2300,8 @@ for (const details of [
             };
             w.clearTimeout = (id) => timers.delete(id);
             w.playerMode = 1;
-            w.stbPlay("https://source.invalid/live.m3u8");
+            // Archive playback has no live encoder resets to recover from.
+            w.stbPlay("https://source.invalid/archive.m3u8", 37);
             for (let attempt = 0; attempt < details.length; attempt++) {
                 const player = players.at(-1);
                 // A successful manifest must not replenish the request's budget.
@@ -4126,6 +4127,171 @@ for (const change of [
     );
 }
 
+function liveResetFixture() {
+    const { w, players } = fixture();
+    const timers = new Map();
+    let sequence = 0;
+    w.setTimeout = (callback) => {
+        timers.set(++sequence, callback);
+        return sequence;
+    };
+    w.clearTimeout = (id) => timers.delete(id);
+    w.playerMode = 1;
+    return { players, timers, w };
+}
+function liveResetError(players, details, fatal = true, parent) {
+    players.at(-1).events.error(null, {
+        details,
+        fatal,
+        level: 0,
+        parent,
+        type: "network",
+    });
+}
+function nextRetry(timers) {
+    const [id, retry] = timers.entries().next().value;
+    timers.delete(id);
+    return retry;
+}
+for (const detail of [
+    "levelParsingError",
+    "playlistUnchangedError",
+    "levelEmptyError",
+]) {
+    test(
+        "live HLS " +
+            detail +
+            " recreates the engine at the live edge within a bounded budget",
+        () => {
+            const { w, players, timers } = liveResetFixture();
+            w.stbPlay("https://source.invalid/live.m3u8");
+            // hls.js never promotes an unchanged live playlist to fatal; the
+            // reset must also run for the real event.
+            const fatal = detail !== "playlistUnchangedError";
+            for (let attempt = 0; attempt < 3; attempt++) {
+                const player = players.at(-1);
+                liveResetError(players, detail, fatal);
+                assert.equal(player.destroyCalls, 1);
+                assert.equal(
+                    player.startLoads.length,
+                    0,
+                    "the stale engine cannot be resumed in place"
+                );
+                assert.equal(timers.size, 1);
+                nextRetry(timers)();
+                const replacement = players.at(-1);
+                assert.equal(players.length, attempt + 2);
+                assert.equal(replacement, players[attempt + 1]);
+                assert.equal(
+                    replacement.url,
+                    "https://source.invalid/live.m3u8"
+                );
+                assert.ok(
+                    !(replacement.config.startPosition > 0),
+                    "the new engine starts from the live edge"
+                );
+                assert.equal(w.__ottStreamPolicy.snapshot().state, "retrying");
+            }
+            const exhausted = players.at(-1);
+            liveResetError(players, detail, fatal);
+            assert.equal(exhausted.destroyCalls, 1);
+            assert.equal(timers.size, 0, "the live reset budget is finite");
+            assert.equal(w.__ottStreamPolicy.snapshot().state, "failed");
+            w.stbStop();
+        }
+    );
+}
+test("live reset budget renews after a healthy window", () => {
+    const { w, players, timers } = liveResetFixture();
+    w.stbPlay("https://source.invalid/live.m3u8");
+    // The player samples the media element, so playback is observed progress.
+    function play(seconds) {
+        w.video.readyState = 4;
+        w.video.currentTime = seconds;
+        for (const callback of w.video.listeners.timeupdate || []) callback();
+    }
+    function failAndRetry() {
+        liveResetError(players, "levelParsingError");
+        nextRetry(timers)();
+    }
+    // No baseline before the resets: every engine died at readyState 0.
+    for (let attempt = 0; attempt < 3; attempt++) failAndRetry();
+    assert.equal(players.length, 4);
+    for (const seconds of [0, 11, 21, 31]) play(seconds);
+    failAndRetry();
+    assert.equal(
+        players.length,
+        5,
+        "a stream that played a healthy window earns a new reset budget"
+    );
+    w.stbStop();
+});
+test("live reset budget does not renew without playback", () => {
+    const { w, players, timers } = liveResetFixture();
+    w.stbPlay("https://source.invalid/live.m3u8");
+    function failAndRetry() {
+        liveResetError(players, "levelParsingError");
+        nextRetry(timers)();
+    }
+    for (let attempt = 0; attempt < 3; attempt++) failAndRetry();
+    assert.equal(players.length, 4);
+    // The engine was destroyed after every reset, so no playback was observed.
+    liveResetError(players, "levelParsingError");
+    assert.equal(players.length, 4, "elapsed time alone is not health");
+    assert.equal(w.__ottStreamPolicy.snapshot().state, "failed");
+    w.stbStop();
+});
+test("frozen alternate rendition keeps the main engine", () => {
+    const { w, players, timers } = liveResetFixture();
+    w.stbPlay("https://source.invalid/live.m3u8");
+    liveResetError(players, "playlistUnchangedError", false, "audio");
+    assert.equal(players[0].destroyCalls, 0);
+    assert.equal(players.length, 1);
+    assert.equal(timers.size, 0);
+    w.stbStop();
+});
+test("live HLS playlist reset is not applied to archive playback", () => {
+    const { w, players, timers } = liveResetFixture();
+    w.stbPlay("https://source.invalid/archive.m3u8", 37);
+    liveResetError(players, "levelParsingError");
+    assert.equal(players[0].destroyCalls, 1);
+    // Archive parse recovery keeps its single retry and the resume position.
+    assert.equal(timers.size, 1);
+    nextRetry(timers)();
+    assert.equal(players.length, 2);
+    assert.equal(players[1].config.startPosition, 37);
+    w.stbStop();
+});
+test("live HLS bounds how long a frozen playlist is reloaded", () => {
+    const { w, players } = liveResetFixture();
+    w.stbPlay("https://source.invalid/live.m3u8");
+    // The hls.js default is Infinity, which never reports the freeze.
+    assert.equal(players[0].config.liveMaxUnchangedPlaylistRefresh, 4);
+    w.stbStop();
+});
+test("archive HLS keeps the library unchanged-playlist default", () => {
+    const { w, players } = liveResetFixture();
+    w.stbPlay("https://source.invalid/archive.m3u8", 37);
+    assert.equal(players[0].config.liveMaxUnchangedPlaylistRefresh, undefined);
+    w.stbStop();
+});
+test("non-fatal live network errors keep the current engine", () => {
+    const { w, players, timers } = liveResetFixture();
+    w.stbPlay("https://source.invalid/live.m3u8");
+    liveResetError(players, "levelLoadError", false);
+    assert.equal(players[0].destroyCalls, 0);
+    assert.equal(players.length, 1);
+    assert.equal(timers.size, 0);
+    w.stbStop();
+});
+test("frozen playlist does not reset archive playback", () => {
+    const { w, players } = liveResetFixture();
+    w.stbPlay("https://source.invalid/archive.m3u8", 37);
+    liveResetError(players, "playlistUnchangedError", false);
+    assert.equal(players[0].destroyCalls, 0);
+    assert.equal(players.length, 1);
+    w.stbStop();
+});
 (async () => {
     let failures = 0;
     for (const [name, fn] of cases) {

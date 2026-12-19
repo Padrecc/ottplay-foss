@@ -743,6 +743,15 @@ const EDEM_PROVIDER_SETTINGS_ALLOWANCE = Object.freeze({
 const LIVE_START_SINGLE_ALLOWANCE = Object.freeze({
     entry: Object.freeze({ bytes: 2432, gzipBytes: 741 }),
 });
+// Live playlist reset: a provider encoder restart rewinds the media sequence,
+// freezes or empties the live playlist, and hls.js cannot merge the new
+// timeline. Recreate the live engine at the live edge within a bounded budget,
+// including the non-fatal unchanged-playlist report hls.js never promotes,
+// the track-playlist guard and the playback-observed reset budget.
+// Measured entry 1237794/378289 raw/gzip with the reset routing in place.
+const LIVE_PLAYLIST_RESET_ALLOWANCE = Object.freeze({
+    entry: Object.freeze({ bytes: 480, gzipBytes: 32 }),
+});
 // Native-only Torrent provider: measured HEAD/source-archive comparison on Node26.
 // Catalog/editor is a lazy provider asset; shared entry adds only capability and
 // registry plumbing. Retired companion UI savings are deducted once, and the
@@ -1059,6 +1068,7 @@ const BUDGET = Object.freeze({
         MIXED_GLOBAL_FAVORITES_ENTRY_ALLOWANCE.bytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.bytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.bytes +
+        LIVE_PLAYLIST_RESET_ALLOWANCE.entry.bytes +
         1062760 +
         LOCAL_STALL_RECOVERY_ALLOWANCE.bytes +
         LOCAL_COMMAND_SESSION_ALLOWANCE.bytes +
@@ -1122,7 +1132,8 @@ const BUDGET = Object.freeze({
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.gzipBytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes +
-        LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes,
+        LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes +
+        LIVE_PLAYLIST_RESET_ALLOWANCE.entry.gzipBytes,
 });
 // The SJCL repair changes only the entry; retain the previous per-provider caps.
 const PROVIDER_BUDGET = Object.freeze({ bytes: 863400, gzipBytes: 268490 });
@@ -1355,6 +1366,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         1205560 +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.bytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.bytes +
+        LIVE_PLAYLIST_RESET_ALLOWANCE.entry.bytes +
         LOCAL_STALL_RECOVERY_ALLOWANCE.bytes +
         LOCAL_COMMAND_SESSION_ALLOWANCE.bytes +
         LOCAL_STARTUP_PREVIEW_ALLOWANCE.bytes +
@@ -1433,7 +1445,8 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
         STATS_FOR_NERDS_ENTRY_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes +
-        LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes,
+        LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes +
+        LIVE_PLAYLIST_RESET_ALLOWANCE.entry.gzipBytes,
 });
 const OPTIONAL_BUDGET = Object.freeze({ bytes: 7800, gzipBytes: 3300 });
 // Optional hosted transport and remote settings retain independent feature caps.
@@ -1736,7 +1749,8 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         PLAYER_PRESENCE_TRANSPORT_ALLOWANCE.bytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.bytes +
-        LIVE_START_SINGLE_ALLOWANCE.entry.bytes,
+        LIVE_START_SINGLE_ALLOWANCE.entry.bytes +
+        LIVE_PLAYLIST_RESET_ALLOWANCE.entry.bytes,
     gzipBytes:
         STATS_FOR_NERDS_ENTRY_ALLOWANCE.gzipBytes +
         MODERN_VPORTAL_ARTWORK_OPTIONAL_ALLOWANCE.gzipBytes +
@@ -1852,7 +1866,8 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_TRANSPORT_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes +
-        LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes,
+        LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes +
+        LIVE_PLAYLIST_RESET_ALLOWANCE.entry.gzipBytes,
 });
 // Reviewed net-new AVI/MKV behavior only. This does not allocate the relocated
 // Local UI or command runner a second copy of their existing payload allowance.

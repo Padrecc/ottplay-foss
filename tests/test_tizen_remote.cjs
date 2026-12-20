@@ -253,6 +253,9 @@ function fixture(code, nativeMode = "working", options = {}) {
             unregisterKey(name) {
                 unregistered.push(name);
             },
+            ...(options.supportedKeys && {
+                getSupportedKeys: () => options.supportedKeys,
+            }),
         };
         w.tizen = { tvinputdevice: input };
         if (options.audio) {
@@ -495,11 +498,11 @@ for (const [name, code] of Object.entries(adapters)) {
     longPress.registered.length = 0;
     longPress.w.stbSetItem("sNoNumbersKeys", "0");
     longPress.w.applyNoNumbersKeys();
-    assert.deepEqual(longPress.unregistered, ["TTXMIX", "Caption"]);
+    assert.deepEqual(longPress.unregistered, ["TTXMIX", "Teletext", "Caption"]);
     assert.deepEqual(longPress.registered, []);
     longPress.w.stbSetItem("sNoNumbersKeys", "1");
     longPress.w.applyNoNumbersKeys();
-    assert.deepEqual(longPress.registered, ["TTXMIX", "Caption"]);
+    assert.deepEqual(longPress.registered, ["TTXMIX", "Teletext", "Caption"]);
     longPress.close();
     // Named-only browser media events use the configured Tizen key codes.
     const media = fixture(code, "working");
@@ -517,6 +520,29 @@ for (const [name, code] of Object.entries(adapters)) {
     );
     assert.equal(media.w.stbEventToKeyCode({ key: "p", keyCode: 80 }), 80);
     media.close();
+    // The registerable name of each long-press code comes from the TV, because
+    // firmware names it differently; the fixed names are only a fallback.
+    const named = fixture(code, "working", {
+        storage: { sNoNumbersKeys: "1" },
+        supportedKeys: [
+            { code: 10200, name: "TeletextFirmware" },
+            { code: 10221, name: "Caption" },
+            { code: 10009, name: "Back" },
+        ],
+    });
+    named.w.stbInit();
+    assert(named.registered.includes("TeletextFirmware"), name + " TV name");
+    assert(!named.registered.includes("TTXMIX"), name + " no fixed name");
+    assert(named.registered.includes("Caption"), name + " Caption");
+    assert(!named.registered.includes("Back"), name + " unrelated key");
+    // Disabling still releases the firmware alias if lookup later fails.
+    named.w.stbSetItem("sNoNumbersKeys", "0");
+    named.w.tizen.tvinputdevice.getSupportedKeys = () => {
+        throw new Error("Supported keys unavailable");
+    };
+    named.w.applyNoNumbersKeys();
+    assert.deepEqual(named.unregistered, ["TeletextFirmware", "Caption"]);
+    named.close();
     // Applying the setting without the TV input API must not throw.
     const noInput = fixture(code, "absent");
     assert.doesNotThrow(() => noInput.w.applyNoNumbersKeys());

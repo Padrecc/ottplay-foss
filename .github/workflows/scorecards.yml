@@ -52,7 +52,11 @@ jobs:
         run: go build -mod=readonly -trimpath -o "$RUNNER_TEMP/scorecard-scan" .
       - name: Require a complete Scorecard analysis
         env:
-          GITHUB_AUTH_TOKEN: ${{ secrets.SCORECARD_TOKEN || github.token }}
+          # The default Actions token cannot read GraphQL check-suite metadata
+          # for third-party apps owned by an organization with an IP allow list
+          # (for example Devin), which makes the SAST and CI-Tests checks fail.
+          # Prefer a dedicated PAT and keep the Actions token as the fallback.
+          GITHUB_AUTH_TOKEN: ${{ secrets.SCORECARD_TOKEN || secrets.BOT_PAT || github.token }}
         run: >-
           "$RUNNER_TEMP/scorecard-scan"
           -repo "$GITHUB_REPOSITORY"

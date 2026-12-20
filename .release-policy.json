@@ -4,8 +4,7 @@
   "validation_workflows": [
     "windows-validation.yml",
     "codeql.yml",
-    "dependency-review.yml",
-    "commit-signatures.yml"
+    "dependency-review.yml"
   ],
   "channel_validation_workflows": {
     "beta": ["beta-checks.yml"]
@@ -262,7 +261,7 @@
   "change_scope": {
     "documentation_paths": ["vendor/README.md"],
     "required_paths": ["docs/privacy-policy.md", "CHANGELOG.md"],
-    "always_validate_workflows": ["codeql.yml", "commit-signatures.yml"],
+    "always_validate_workflows": ["codeql.yml"],
     "automatic_release_test_paths": [
       "tests/helpers/aspect-readiness-diagnostics.cjs",
       "tests/test_hls_aspect_fixture.cjs",

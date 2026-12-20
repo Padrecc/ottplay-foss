@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "scope": "Samsung Tizen long-press keys: the adapter registers TTXMIX and Caption only while the \"Remote (no number buttons)\" setting is on, releases them when it is off and re-applies the setting live. One startup array, two guards and the settings effect name ship in the entry asset; nothing else moves.",
+  "version": "1.1.78",
+  "toolchain": {
+    "node": "24.24.0",
+    "zlib": "1.3.1",
+    "gzipLevel": 9,
+    "ciNode": "22",
+    "ciNote": "Run 50591107699 on CI rendered dist/player.js 40 raw bytes larger than this measurement (1237871 against 1237831), which the entry allowance covers."
+  },
+  "baselineRevision": "82277029fcfddc7217ee1112b1415f5d250242da",
+  "measuredOn": "2026-12-20",
+  "allowance": {
+    "entry": {
+      "bytes": 128,
+      "gzipBytes": 64
+    }
+  },
+  "measurements": {
+    "entry": {
+      "path": "dist/player.js",
+      "candidate": {
+        "bytes": 1237831,
+        "gzipBytes": 378295,
+        "budgetName": "BUDGET"
+      },
+      "budgetBefore": {
+        "bytes": 1237853,
+        "gzipBytes": 380338
+      },
+      "budgetAfter": {
+        "bytes": 1237981,
+        "gzipBytes": 380402
+      }
+    },
+    "complete": {
+      "path": "dist/player.js",
+      "candidate": {
+        "bytes": 1981134,
+        "gzipBytes": 612631,
+        "budgetName": "TOTAL_BUDGET"
+      },
+      "budgetBefore": {
+        "bytes": 1981382,
+        "gzipBytes": 615286
+      },
+      "budgetAfter": {
+        "bytes": 1981510,
+        "gzipBytes": 615350
+      }
+    }
+  },
+  "checks": [
+    "npm run build (classic size gate: entry, legacy-total, complete and optional caps)",
+    "node tests/test_classic_size.cjs",
+    "node tests/test_tizen_remote.cjs"
+  ]
+}

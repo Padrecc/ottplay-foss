@@ -72,6 +72,9 @@ function tizenInputDevice() {
 // "Remote (no number buttons)" enabled, map them to TOOLS and AUDIO.
 var tizenLongPressToolsKey = 10200;
 var tizenLongPressAudioKey = 10221;
+// Registered only while the setting is on, so the TV keeps handling these
+// long presses itself otherwise.
+var tizenLongPressKeyNames = ["TTXMIX", "Caption"];
 // The setting is persisted before the settings registry is loaded, so read the
 // stored value first and fall back to the window global during tests/hosted use.
 function tizenNoNumberKeysEnabled() {
@@ -165,6 +168,18 @@ function tizenNotifyPlayerState() {
         if (window.__ottPlayerState) window.__ottPlayerState.changed();
     } catch (e) {}
 }
+// Register the long-press keys while the setting is on and release them when
+// it is off.
+function tizenSyncLongPressKeys(input) {
+    var wanted = tizenNoNumberKeysEnabled();
+    for (var i = 0; i < tizenLongPressKeyNames.length; i++) {
+        try {
+            if (wanted) input.registerKey(tizenLongPressKeyNames[i]);
+            else if (typeof input.unregisterKey === "function")
+                input.unregisterKey(tizenLongPressKeyNames[i]);
+        } catch (e) {}
+    }
+}
 function registerTizenRemoteKeys() {
     var input = tizenInputDevice();
     if (!input) return;
@@ -209,8 +224,6 @@ function registerTizenRemoteKeys() {
         "PictureSize",
         "MTS",
         "Guide",
-        "TTXMIX",
-        "Caption",
     ];
     for (var i = 0; i < names.length; i++) {
         if (nativeVolume && tizenVolumeKeys.indexOf(names[i]) !== -1) continue;
@@ -221,6 +234,7 @@ function registerTizenRemoteKeys() {
             // or prevent registration of the remaining supported keys.
         }
     }
+    if (tizenNoNumberKeysEnabled()) tizenSyncLongPressKeys(input);
 }
 // Capture the existing initializer before assigning the device wrapper.
 var _baseStbInit = typeof stbInit === "function" ? stbInit : function () {};
@@ -332,4 +346,9 @@ window.applyTvVolumeControl = function () {
             } else input.registerKey(tizenVolumeKeys[i]);
         } catch (e) {}
     }
+};
+// Settings effect: register or release the long-press keys.
+window.applyNoNumbersKeys = function () {
+    var input = tizenInputDevice();
+    if (input) tizenSyncLongPressKeys(input);
 };

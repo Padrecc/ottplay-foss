@@ -91,6 +91,9 @@ function tizenInputDevice(): any {
 // "Remote (no number buttons)" enabled, map them to TOOLS and AUDIO.
 var tizenLongPressToolsKey = 10200;
 var tizenLongPressAudioKey = 10221;
+// Registered only while the setting is on, so the TV keeps handling these
+// long presses itself otherwise.
+var tizenLongPressKeyNames = ["TTXMIX", "Caption"];
 
 // The setting is persisted before the settings registry is loaded, so read the
 // stored value first and fall back to the window global during tests/hosted use.
@@ -204,6 +207,21 @@ function notifyPlayerState(): void {
     }
 }
 
+// Register the long-press keys while the setting is on and release them when
+// it is off.
+function syncLongPressKeys(input: any): void {
+    var wanted = tizenNoNumberKeysEnabled();
+    for (var i = 0; i < tizenLongPressKeyNames.length; i++) {
+        try {
+            if (wanted) input.registerKey(tizenLongPressKeyNames[i]);
+            else if (typeof input.unregisterKey === "function")
+                input.unregisterKey(tizenLongPressKeyNames[i]);
+        } catch {
+            // ponytail: the key may already be in the requested state
+        }
+    }
+}
+
 function registerTizenRemoteKeys(): void {
     var input = tizenInputDevice();
     if (!input) return;
@@ -248,8 +266,6 @@ function registerTizenRemoteKeys(): void {
         "PictureSize",
         "MTS",
         "Guide",
-        "TTXMIX",
-        "Caption",
     ];
     for (var i = 0; i < names.length; i++) {
         if (nativeVolume && tizenVolumeKeys.indexOf(names[i]) !== -1) continue;
@@ -260,6 +276,7 @@ function registerTizenRemoteKeys(): void {
             // containing application's tv.inputdevice privilege is unavailable.
         }
     }
+    if (tizenNoNumberKeysEnabled()) syncLongPressKeys(input);
 }
 
 // Hide Samsung launch splash — Tizen 5.5+ exposes setSplashEnabled on webapis.appcommon
@@ -436,3 +453,10 @@ function applyTvVolumeControl(): void {
 (window as any).stbTvMuted = stbTvMuted;
 (window as any).stbTvVolumeAvailable = stbTvVolumeAvailable;
 (window as any).applyTvVolumeControl = applyTvVolumeControl;
+
+// Settings effect: register or release the long-press keys.
+function applyNoNumbersKeys(): void {
+    const input = tizenInputDevice();
+    if (input) syncLongPressKeys(input);
+}
+(window as any).applyNoNumbersKeys = applyNoNumbersKeys;

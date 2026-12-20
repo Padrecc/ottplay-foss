@@ -817,7 +817,9 @@ export const settingsSchema: SettingDefinition[] = [
         durations: true,
     }),
     defineSetting("noColorKeys", "sNoColorKeys"),
-    defineSetting("noNumbersKeys", "sNoNumbersKeys"),
+    defineSetting("noNumbersKeys", "sNoNumbersKeys", { range: [0, 1] }, [
+        "applyNoNumbersKeys",
+    ]),
     defineSetting(
         "timezone",
         "sTimezone",

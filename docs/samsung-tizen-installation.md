@@ -123,17 +123,19 @@ Check the actual TV after installation:
 ### Smart Remote without TOOLS or number keys
 
 On Samsung Smart Remotes that have no `TOOLS` or number keys, enable
-**Settings → Remote (no number buttons)**. The player registers Samsung's
-`TTXMIX` and `Caption` keys so that, in this mode:
+**Settings → Remote (no number buttons)**. While it is on, the player registers
+Samsung's `TTXMIX` and `Caption` keys so that:
 
 - long press of `123` sends `TOOLS` (channel actions in lists and the player
   menu);
 - long press of the volume rocker centre (Mute) opens the audio track
   selection.
 
-Short presses of `123` and Mute keep Samsung's keypad and mute behaviour, and
-`VolumeMute` stays unregistered so Samsung keeps its mute display and TV
-volume control.
+The keys are registered and released as soon as the setting changes, so no
+restart is needed, and with the setting off the TV keeps handling these long
+presses itself. Short presses of `123` and Mute keep Samsung's keypad and mute
+behaviour, and `VolumeMute` stays unregistered so Samsung keeps its mute
+display and TV volume control.
 
 ### TV volume control
 

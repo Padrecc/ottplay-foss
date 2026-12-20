@@ -157,6 +157,7 @@ const latestOptionalBundles = CLASSIC_OPTIONAL_BUNDLES;
             "LIVE_START_SINGLE_ALLOWANCE",
             "LIVE_PLAYLIST_RESET_ALLOWANCE",
             "TIZEN_LONG_PRESS_ALLOWANCE",
+            "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
         ],
         true
     );
@@ -239,6 +240,7 @@ function projectCapsWithoutAllowances(names, preserveDropPreferences = false) {
                     : [
                             "LIVE_START_SINGLE_ALLOWANCE",
                             "LIVE_PLAYLIST_RESET_ALLOWANCE",
+                            "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
                         ].includes(name)
                       ? "Object.freeze({entry:Object.freeze({bytes:0,gzipBytes:0})})"
                       : name === "TIZEN_TV_VOLUME_ALLOWANCE"
@@ -292,6 +294,8 @@ function capsWithoutAllowances(names) {
         "LIVE_PLAYLIST_RESET_ALLOWANCE",
         // Every receipt above predates the Tizen long-press allowance.
         "TIZEN_LONG_PRESS_ALLOWANCE",
+        // Every receipt above predates the native editor media-save allowance.
+        "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
         ...names,
     ]);
 }
@@ -422,6 +426,7 @@ function capsWithoutAllowances(names) {
         // This receipt also predates the single live start allowance.
         "LIVE_START_SINGLE_ALLOWANCE",
         "LIVE_PLAYLIST_RESET_ALLOWANCE",
+        "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
     ];
     const actual = projectCapsWithoutAllowances(names);
     const before = capsWithoutAllowances(names);
@@ -600,6 +605,7 @@ function capsWithoutAllowances(names) {
             "TIZEN_LONG_PRESS_ALLOWANCE",
             "LIVE_START_SINGLE_ALLOWANCE",
             "LIVE_PLAYLIST_RESET_ALLOWANCE",
+            "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
         ],
         true
     );
@@ -611,6 +617,7 @@ function capsWithoutAllowances(names) {
             "TIZEN_LONG_PRESS_ALLOWANCE",
             "LIVE_START_SINGLE_ALLOWANCE",
             "LIVE_PLAYLIST_RESET_ALLOWANCE",
+            "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
         ],
         true
     );

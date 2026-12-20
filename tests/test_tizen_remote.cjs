@@ -504,6 +504,22 @@ for (const [name, code] of Object.entries(adapters)) {
     longPress.w.applyNoNumbersKeys();
     assert.deepEqual(longPress.registered, ["TTXMIX", "Teletext", "Caption"]);
     longPress.close();
+    // Named-only browser media events use the configured Tizen key codes.
+    const media = fixture(code, "working");
+    assert.equal(
+        media.w.stbEventToKeyCode({ key: "MediaPlay", keyCode: 0 }),
+        415
+    );
+    assert.equal(
+        media.w.stbEventToKeyCode({ key: "MediaPause", keyCode: 0 }),
+        19
+    );
+    assert.equal(
+        media.w.stbEventToKeyCode({ key: "MediaPlayPause", keyCode: 0 }),
+        10252
+    );
+    assert.equal(media.w.stbEventToKeyCode({ key: "p", keyCode: 80 }), 80);
+    media.close();
     // The registerable name of each long-press code comes from the TV, because
     // firmware names it differently; the fixed names are only a fallback.
     const named = fixture(code, "working", {

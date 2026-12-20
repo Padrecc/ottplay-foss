@@ -1417,6 +1417,116 @@ test("CJK TV editors use native composition and preserve exact Unicode on commit
     }
     assert.equal(saves.length, 3);
 });
+test("Play and Pause save the native editor from the input after system keyboard entry", ({
+    w,
+}) => {
+    configureSwopEditor(w, "TV");
+    const port = w.__ottClassicScreenPort;
+    const press = (target, keyCode, key) =>
+        w.keyHandler({
+            keyCode,
+            key,
+            preventDefault() {},
+            stopPropagation() {},
+            target,
+        });
+    for (const [keyCode, key] of [
+        [w.keys.PLAY, "MediaPlay"],
+        [w.keys.PAUSE, "MediaPause"],
+        [w.keys.PLAYPAUSE, "MediaPlayPause"],
+    ]) {
+        const saves = [];
+        w.editvar = "before";
+        w.setEdit = () => saves.push(w.editvar);
+        w.showEditKey2();
+        const owner = port.owner("editor");
+        const input = w.document.getElementById("editvar");
+        input.dispatchEvent(new w.CompositionEvent("compositionstart"));
+        input.value = "https://fixture.invalid/list.m3u";
+        input.dispatchEvent(
+            new w.CompositionEvent("compositionend", { data: input.value })
+        );
+        assert.equal(owner.model.nativeInputIme, true);
+        press(input, 13, "Enter");
+        assert.equal(owner.active(), true, "Enter on the input never saves");
+        press(input, keyCode, key);
+        assert.equal(owner.active(), false, key + " saves");
+        assert.deepEqual(saves, ["https://fixture.invalid/list.m3u"]);
+    }
+});
+test("Named-only media keys use the configured TV key codes in the native editor", ({
+    w,
+}) => {
+    configureSwopEditor(w, "TV");
+    w.eval(functions("src/core/index.ts", ["stbEventToKeyCode"]));
+    Object.assign(w.keys, { PLAY: 415, PAUSE: 19, PLAYPAUSE: 10252 });
+    const port = w.__ottClassicScreenPort;
+    const press = (target, key, keyCode) =>
+        w.keyHandler({
+            key,
+            keyCode,
+            preventDefault() {},
+            stopPropagation() {},
+            target,
+        });
+    for (const [key, configured] of [
+        ["MediaPlay", 415],
+        ["MediaPause", 19],
+        ["MediaPlayPause", 10252],
+    ]) {
+        assert.equal(w.stbEventToKeyCode({ key, keyCode: 0 }), configured);
+        const saves = [];
+        w.editvar = "before";
+        w.setEdit = () => saves.push(w.editvar);
+        w.showEditKey2();
+        const owner = port.owner("editor");
+        const input = w.document.getElementById("editvar");
+        input.dispatchEvent(new w.CompositionEvent("compositionstart"));
+        input.value = "https://fixture.invalid/" + key;
+        input.dispatchEvent(
+            new w.CompositionEvent("compositionend", { data: input.value })
+        );
+        press(input, key, 0);
+        assert.equal(owner.active(), false, key + " saves");
+        assert.deepEqual(saves, [input.value]);
+    }
+    // Typing the PC letter that shares the legacy code never saves.
+    w.showEditKey2();
+    const typedInput = w.document.getElementById("editvar");
+    press(typedInput, "p", 80);
+    assert.equal(port.owner("editor").active(), true, "typed p remains input");
+    w.editKey2(w.keys.RETURN);
+});
+test("Play key code typed as a character or during composition does not save the native editor", ({
+    w,
+}) => {
+    configureSwopEditor(w, "TV");
+    const port = w.__ottClassicScreenPort;
+    const saves = [];
+    w.editvar = "";
+    w.setEdit = () => saves.push(w.editvar);
+    w.showEditKey2();
+    const owner = port.owner("editor");
+    const input = w.document.getElementById("editvar");
+    const press = (keyCode, key) =>
+        w.keyHandler({
+            keyCode,
+            key,
+            preventDefault() {},
+            stopPropagation() {},
+            target: input,
+        });
+    // PC reports Play as keyCode 80, the same code as the letter "p".
+    press(w.keys.PLAY, "p");
+    assert.equal(owner.active(), true, "typing p is not a save request");
+    input.dispatchEvent(new w.CompositionEvent("compositionstart"));
+    press(w.keys.PLAY, "MediaPlay");
+    assert.equal(owner.active(), true, "composition owns Play/Pause");
+    input.dispatchEvent(new w.CompositionEvent("compositionend"));
+    press(w.keys.RETURN, "GoBack");
+    assert.equal(owner.active(), false);
+    assert.deepEqual(saves, [], "Back still cancels without saving");
+});
 function beginSwopEditor({ w, jobs }, mode, pendingSession = false) {
     configureSwopEditor(w, mode);
     const port = w.__ottClassicScreenPort;

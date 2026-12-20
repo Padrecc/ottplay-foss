@@ -184,6 +184,7 @@ def _verify_tracked_source(root: Path, policy: dict, plan: dict, version_plan) -
     # Release sync intentionally overlays version fields on HEAD. Permit only
     # that exact transformation, never arbitrary edits in those same files.
     _require((root / ".git").exists(), "Producer root must be a Git checkout")
+
     def git_diff(*arguments):
         return subprocess.check_output(["git", "diff", *arguments, "HEAD", "--"],
                                        cwd=root, timeout=30)
@@ -194,7 +195,46 @@ def _verify_tracked_source(root: Path, policy: dict, plan: dict, version_plan) -
     changed = set(git_diff("--name-only", "--no-renames", "-z").split(b"\0")) - {b""}
     declared = {os.fsencode(item["path"]) for item in policy["versioning"]["files"]}
     _require(changed <= declared, "Producer source has undeclared tracked changes")
-    version_plan.verify_checkout(root, policy, plan)
+
+    if policy.get("version_state") is None:
+        version_plan.verify_checkout(root, policy, plan)
+        return
+
+    # Official version logic is deliberately not an import-time dependency.
+    import version_state
+
+    _require(version_state.state_file(policy) is not None,
+             "A declared version_state requires an authored file")
+
+    # A single-source tree commits placeholders and receives the plan in the
+    # working tree, so only the committed blobs prove the authored base.
+    def committed(name):
+        return subprocess.check_output(
+            ["git", "-C", str(root), "cat-file", "--filters", f"--path={name}",
+             f"HEAD:{name}"],
+            timeout=30,
+        )
+
+    _require(version_state.read_authored(root, policy) == plan["base_version"],
+             "The authored version and the plan base disagree")
+    originals, staged = {}, {}
+    for item in policy["versioning"]["files"]:
+        name = item["path"]
+        if name not in originals:
+            originals[name] = committed(name)
+            staged[name] = originals[name]
+        if item.get("value", "package") not in {"build", "apple-build"}:
+            expected = version_state.placeholder(item)
+            checked, old = version_plan._edit(staged[name], item, expected)
+            _require(checked == staged[name] and len(old) >= 1
+                     and all(value == expected for value in old),
+                     f"Committed version input must carry the placeholder {expected}: {name}")
+        staged[name], _ = version_plan._edit(
+            staged[name], item, version_plan.projected_value(plan, item)
+        )
+    for name, raw in staged.items():
+        _require(version_plan._path(root, name).read_bytes() == raw,
+                 f"Undeclared changes in version input: {name}")
 
 
 def create_artifact_set(binary: Path, directory: Path, plan_path: Path) -> dict:

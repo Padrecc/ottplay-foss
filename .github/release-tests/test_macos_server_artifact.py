@@ -328,6 +328,75 @@ class MacOSServerArtifactTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Undeclared changes in version input"):
                 artifact._verify_tracked_source(root, policy, plan, version_plan)
 
+    def test_single_source_tree_proves_placeholders_and_the_planned_overlay(self):
+        # A version_state policy stamps the plan in the working tree, so the
+        # committed blobs prove an untouched input and the tree proves exactly
+        # the planned overlay, never an extra edit in the same file.
+        with mock.patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
+            import version_plan
+            import version_state
+        root, _raw, _official = self.producer_fixture()
+        (root / "android").mkdir()
+        committed = {
+            "HEAD:package.json": b'{"version":"0.0.0-state","name":"fixture"}\n',
+            "HEAD:android/version.json": b'{"versionName":"0.0.0-state","versionCode":1}\n',
+        }
+        stamped = {
+            "package.json": b'{"version":"1.2.3-beta.4","name":"fixture"}\n',
+            "android/version.json": b'{"versionName":"1.2.3-beta.4","versionCode":15000}\n',
+        }
+        policy = {
+            "version_state": {"file": "VERSION"},
+            "versioning": {"files": [
+                {"path": "package.json", "format": "json", "field": "version"},
+                {"path": "android/version.json", "format": "json", "field": "versionName"},
+                {"path": "android/version.json", "format": "json", "field": "versionCode",
+                 "value": "build"},
+            ]},
+        }
+        plan = {"source_sha": self.expected["source"], "base_version": "1.2.3",
+                "version": "1.2.3-beta.4", "channel": "beta", "sequence": 4,
+                "build_number": 15000, "promotion": "promote-bytes"}
+        (root / "VERSION").write_text("1.2.3\n", encoding="utf-8")
+        for name, raw in stamped.items():
+            (root / name).write_bytes(raw)
+
+        def git(released=None):
+            def check_output(command, **kwargs):
+                self.assertEqual(kwargs["timeout"], 30)
+                if command[:2] == ["git", "diff"]:
+                    return (b"android/version.json\0package.json\0"
+                            if command[2:5] == ["--name-only", "--no-renames", "-z"] else b"")
+                self.assertEqual(command[:2], ["git", "-C"])
+                self.assertIn(command[-1], committed)
+                if released is not None and command[-1] == "HEAD:package.json":
+                    return released
+                return committed[command[-1]]
+            return check_output
+
+        with mock.patch.object(artifact.subprocess, "check_output", side_effect=git()):
+            artifact._verify_tracked_source(root, policy, plan, version_plan)
+
+        # A released number in the commit is not a single-source input.
+        with mock.patch.object(
+                artifact.subprocess, "check_output",
+                side_effect=git(b'{"version":"1.2.3","name":"fixture"}\n')):
+            with self.assertRaisesRegex(ValueError, "Committed version input must carry the placeholder"):
+                artifact._verify_tracked_source(root, policy, plan, version_plan)
+
+        # The stamped tree may only differ from the commit in declared fields.
+        (root / "package.json").write_bytes(b'{"version":"1.2.3-beta.4","name":"rewritten"}\n')
+        with mock.patch.object(artifact.subprocess, "check_output", side_effect=git()):
+            with self.assertRaisesRegex(ValueError, "Undeclared changes in version input"):
+                artifact._verify_tracked_source(root, policy, plan, version_plan)
+        (root / "package.json").write_bytes(stamped["package.json"])
+
+        (root / "VERSION").write_text("1.2.4\n", encoding="utf-8")
+        with mock.patch.object(artifact.subprocess, "check_output", side_effect=git()):
+            with self.assertRaisesRegex(ValueError, "authored version and the plan base disagree"):
+                artifact._verify_tracked_source(root, policy, plan, version_plan)
+        self.assertEqual(version_state.read_authored(root, policy), "1.2.4")
+
     def test_policy_requires_record_version_and_workflow_validates_before_staging(self):
         policy = json.loads((ROOT / ".release-policy.json").read_text(encoding="utf-8"))
         self.assertIn({"path": artifact.RECORD_NAME, "format": "json", "value": "package",

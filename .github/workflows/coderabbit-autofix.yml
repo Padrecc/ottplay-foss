@@ -1,9 +1,8 @@
 name: CodeRabbit Autofix Requests
 
-# Disabled: CodeRabbit Autofix commits are authored by coderabbitai[bot] and are
-# not cryptographically signed. This repository requires a verified signature on
-# every reviewed commit (Quality gate / commit-signatures + main ruleset), so an
-# autofix commit would block the PR. Re-enable only with a signing-capable flow.
+# Disabled: CodeRabbit Autofix commits are authored by coderabbitai[bot]
+# without a reviewed approval flow. Re-enable only after the bot-generated
+# changes are reviewed and attributed before they can merge.
 on:
   workflow_dispatch:
     inputs:
@@ -27,4 +26,4 @@ jobs:
     if: false
     runs-on: ubuntu-latest
     steps:
-      - run: echo "CodeRabbit autofix is disabled because bot commits cannot satisfy required commit signatures."
+      - run: echo "CodeRabbit autofix is disabled pending a reviewed bot-commit approval flow."

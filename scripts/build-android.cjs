@@ -17,6 +17,28 @@ async function sync() {
     config.android.assetsDirAbs = staging;
     config.android.webDirAbs = path.join(staging, "public");
     await updateAndroid(config);
+    // Capacitor 9's Cordova-plugins template executes `cdvPluginPostBuildExtras`
+    // without defining it and this app ships no Cordova plugins; declare the
+    // empty list the template expects before Gradle evaluates the project.
+    const cordova = path.join(
+        root,
+        "android/capacitor-cordova-android-plugins/build.gradle"
+    );
+    if (fs.existsSync(cordova)) {
+        const source = fs.readFileSync(cordova, "utf8");
+        const loop = "for (def func : cdvPluginPostBuildExtras)";
+        if (
+            source.includes(loop) &&
+            !/cdvPluginPostBuildExtras\s*=/.test(source)
+        )
+            fs.writeFileSync(
+                cordova,
+                source.replace(
+                    loop,
+                    "ext.cdvPluginPostBuildExtras = []\n" + loop
+                )
+            );
+    }
 }
 
 async function main() {

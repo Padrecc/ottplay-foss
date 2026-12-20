@@ -91,6 +91,7 @@ let {
     OPTIONAL_BUDGETS,
     PROVIDER_BUDGET,
     TOTAL_BUDGET,
+    TIZEN_LONG_PRESS_ALLOWANCE,
     TIZEN_PACKAGE_BOOT_ALLOWANCE,
     TIZEN_TV_VOLUME_ALLOWANCE,
     LEGACY_TOTAL_BUDGET,
@@ -117,6 +118,31 @@ const latestCaps = Object.freeze({
     TOTAL_BUDGET,
 });
 const latestOptionalBundles = CLASSIC_OPTIONAL_BUNDLES;
+// The Tizen long-press receipt pins the one allowance the entry cap grew by.
+{
+    const evidence = require("../docs/evidence/tizen-long-press-size-20261220.json");
+    assert(Object.isFrozen(TIZEN_LONG_PRESS_ALLOWANCE));
+    assert.deepEqual(TIZEN_LONG_PRESS_ALLOWANCE, evidence.allowance);
+    assert.match(evidence.baselineRevision, /^[a-f0-9]{40}$/);
+    for (const metric of ["bytes", "gzipBytes"]) {
+        const entryGrowth =
+            evidence.measurements.entry.budgetAfter[metric] -
+            evidence.measurements.entry.budgetBefore[metric];
+        assert.equal(TIZEN_LONG_PRESS_ALLOWANCE.entry[metric], entryGrowth);
+        assert.equal(
+            entryGrowth,
+            evidence.measurements.complete.budgetAfter[metric] -
+                evidence.measurements.complete.budgetBefore[metric],
+            "the entry cost is counted once in the complete cap"
+        );
+        for (const scope of ["entry", "complete"])
+            assert(
+                evidence.measurements[scope].candidate[metric] <=
+                    evidence.measurements[scope].budgetAfter[metric],
+                scope + " covers the measured candidate"
+            );
+    }
+}
 // The Tizen TV volume receipt pins the exact caps on both sides of its one
 // allowance; every projected ledger above neutralizes it by name.
 {
@@ -130,6 +156,7 @@ const latestOptionalBundles = CLASSIC_OPTIONAL_BUNDLES;
         [
             "LIVE_START_SINGLE_ALLOWANCE",
             "LIVE_PLAYLIST_RESET_ALLOWANCE",
+            "TIZEN_LONG_PRESS_ALLOWANCE",
             "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
         ],
         true
@@ -260,10 +287,14 @@ function capsWithoutAllowances(names) {
         "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
         // Every receipt above predates the Tizen TV volume allowance.
         "TIZEN_TV_VOLUME_ALLOWANCE",
+        "TIZEN_LONG_PRESS_ALLOWANCE",
         // Every receipt above predates the single live start allowance.
         "LIVE_START_SINGLE_ALLOWANCE",
         // Every receipt above predates the live playlist reset allowance.
         "LIVE_PLAYLIST_RESET_ALLOWANCE",
+        // Every receipt above predates the Tizen long-press allowance.
+        "TIZEN_LONG_PRESS_ALLOWANCE",
+        // Every receipt above predates the native editor media-save allowance.
         "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
         ...names,
     ]);
@@ -391,6 +422,7 @@ function capsWithoutAllowances(names) {
         "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
         // The Tizen TV volume receipt postdates this one; it is checked below.
         "TIZEN_TV_VOLUME_ALLOWANCE",
+        "TIZEN_LONG_PRESS_ALLOWANCE",
         // This receipt also predates the single live start allowance.
         "LIVE_START_SINGLE_ALLOWANCE",
         "LIVE_PLAYLIST_RESET_ALLOWANCE",
@@ -570,6 +602,7 @@ function capsWithoutAllowances(names) {
         [
             "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
             "TIZEN_TV_VOLUME_ALLOWANCE",
+            "TIZEN_LONG_PRESS_ALLOWANCE",
             "LIVE_START_SINGLE_ALLOWANCE",
             "LIVE_PLAYLIST_RESET_ALLOWANCE",
             "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
@@ -581,6 +614,7 @@ function capsWithoutAllowances(names) {
             "STATS_FOR_NERDS_ENTRY_ALLOWANCE",
             "EMBED_INSTANCE_ENTRY_ALLOWANCE",
             "TIZEN_TV_VOLUME_ALLOWANCE",
+            "TIZEN_LONG_PRESS_ALLOWANCE",
             "LIVE_START_SINGLE_ALLOWANCE",
             "LIVE_PLAYLIST_RESET_ALLOWANCE",
             "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",

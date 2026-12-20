@@ -367,10 +367,13 @@ for (const [name, code] of Object.entries(adapters)) {
         "Guide",
         "Menu",
         "Tools",
-        "TTXMIX",
-        "Caption",
     ])
         assert(f.registered.includes(key), name + " registers " + key);
+    for (const key of ["TTXMIX", "Caption"])
+        assert(
+            !f.registered.includes(key),
+            name + " leaves " + key + " to the TV by default"
+        );
 
     // Reproduce the simulator failure using real language/first-run handlers,
     // sending the TV's documented numeric OK rather than reading keys.ENTER.
@@ -480,6 +483,45 @@ for (const [name, code] of Object.entries(adapters)) {
         assert.equal(broken.elements.listCaption.innerHTML, "First-run setup");
         broken.close();
     }
+    // The long-press keys are registered at startup only while the setting is
+    // on, and the setting registers or releases them without a restart.
+    const longPress = fixture(code, "working", {
+        storage: { sNoNumbersKeys: "1" },
+    });
+    longPress.w.stbInit();
+    for (const key of ["TTXMIX", "Caption"])
+        assert(longPress.registered.includes(key), name + " registers " + key);
+    assert.deepEqual(longPress.unregistered, []);
+    longPress.registered.length = 0;
+    longPress.w.stbSetItem("sNoNumbersKeys", "0");
+    longPress.w.applyNoNumbersKeys();
+    assert.deepEqual(longPress.unregistered, ["TTXMIX", "Caption"]);
+    assert.deepEqual(longPress.registered, []);
+    longPress.w.stbSetItem("sNoNumbersKeys", "1");
+    longPress.w.applyNoNumbersKeys();
+    assert.deepEqual(longPress.registered, ["TTXMIX", "Caption"]);
+    longPress.close();
+    // Named-only browser media events use the configured Tizen key codes.
+    const media = fixture(code, "working");
+    assert.equal(
+        media.w.stbEventToKeyCode({ key: "MediaPlay", keyCode: 0 }),
+        415
+    );
+    assert.equal(
+        media.w.stbEventToKeyCode({ key: "MediaPause", keyCode: 0 }),
+        19
+    );
+    assert.equal(
+        media.w.stbEventToKeyCode({ key: "MediaPlayPause", keyCode: 0 }),
+        10252
+    );
+    assert.equal(media.w.stbEventToKeyCode({ key: "p", keyCode: 80 }), 80);
+    media.close();
+    // Applying the setting without the TV input API must not throw.
+    const noInput = fixture(code, "absent");
+    assert.doesNotThrow(() => noInput.w.applyNoNumbersKeys());
+    noInput.close();
+
     // Without audiocontrol the adapter keeps the player's HTML5 behavior.
     assert.equal(f.w.stbNativeVolumeActive(), false, name + " no native API");
     assert.equal(f.w.stbTvVolumeAvailable(), false, "Setting is hidden");

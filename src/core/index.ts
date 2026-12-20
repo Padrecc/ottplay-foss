@@ -1253,6 +1253,21 @@ export function stbEventToKeyCode(event: any): number {
     // even when a browser reports the old colliding numeric code.
     if (key === "MediaStop" || code === "MediaStop")
         keyCode = deviceKeys.STOP || 178;
+    // Named Play/Pause keys identify their action even when the browser reports
+    // keyCode 0 (or a colliding PC code such as 80 for "p"). Use the configured
+    // device code so TV keys reach their own editor and playback handlers.
+    var mediaName = "";
+    if (key === "MediaPlayPause" || code === "MediaPlayPause")
+        mediaName = "PLAYPAUSE";
+    else if (key === "MediaPlay" || code === "MediaPlay") mediaName = "PLAY";
+    else if (key === "MediaPause" || code === "MediaPause") mediaName = "PAUSE";
+    if (mediaName) {
+        var mediaCode = deviceKeys[mediaName];
+        if (!mediaCode && mediaName === "PLAYPAUSE")
+            mediaCode = deviceKeys.PLAY;
+        if (mediaCode) keyCode = mediaCode;
+        else if (!keyCode) keyCode = 80;
+    }
     // Firefox uses 61/173 for these keyboard keys. Require keyboard identity:
     // bare 173 is also a remote-control mute code on some platforms.
     if (
@@ -1315,15 +1330,6 @@ export function stbEventToKeyCode(event: any): number {
             keyCode = 174; // keys.VOL_DOWN
         else if (key === "AudioVolumeUp" || code === "AudioVolumeUp")
             keyCode = 175; // keys.VOL_UP
-        else if (
-            key === "MediaPlayPause" ||
-            code === "MediaPlayPause" ||
-            key === "MediaPlay" ||
-            code === "MediaPlay" ||
-            key === "MediaPause" ||
-            code === "MediaPause"
-        )
-            keyCode = 80; // keys.PLAY / keys.PAUSE
         else if (key === "GoBack" || code === "GoBack" || key === "BrowserBack")
             keyCode = 27; // keys.EXIT (menu/back remotes; Android BACK parity)
         else if (key === "l" || key === "L" || code === "KeyL") keyCode = 76;

@@ -618,6 +618,16 @@ const TIZEN_TV_VOLUME_ALLOWANCE = Object.freeze({
     entry: Object.freeze({ bytes: 128, gzipBytes: 64 }),
     modernInterface: Object.freeze({ bytes: 160, gzipBytes: 96 }),
 });
+// The Tizen "Remote (no number buttons)" setting re-applies its long-press key
+// registration when it changes, which costs one startup array, two guards and
+// the settings effect name. Local Node 24 measures +37 raw/+6 gzip for the
+// feature and the CI runner renders the same entry ~40 raw bytes larger, so the
+// entry carries the measured cost plus bounded cross-runner variation. Count
+// the entry cost once in the entry, legacy-total and complete caps.
+// Evidence: docs/evidence/tizen-long-press-size-20261220.json.
+const TIZEN_LONG_PRESS_ALLOWANCE = Object.freeze({
+    entry: Object.freeze({ bytes: 128, gzipBytes: 64 }),
+});
 // Media companion dispatch/settings remain small at startup; session resolution,
 // file selection live in a separately bounded family; its retired UI is deducted below.
 // Paired Node22 measurements and explicit source/release reserves are recorded
@@ -754,11 +764,12 @@ const LIVE_PLAYLIST_RESET_ALLOWANCE = Object.freeze({
 });
 // Native text editor: Play/Pause/PlayPause saves like Enter on the Set control,
 // the key handler lets those media keys through a focused input without
-// treating typed characters as saves, and the Set control shows a focus ring
-// and a Play/Pause badge reusing existing strings. Measured entry
-// 1237834/379545 -> 1238010/379579 raw/gzip.
+// treating typed characters as saves, named media events map to configured TV
+// key codes, and the Set control shows a focus ring and a Play/Pause badge
+// reusing existing strings. Measured entry 1237871/378338 -> 1238149/378417
+// raw/gzip on the current main (Node/zlib level 9).
 const NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE = Object.freeze({
-    entry: Object.freeze({ bytes: 192, gzipBytes: 48 }),
+    entry: Object.freeze({ bytes: 288, gzipBytes: 96 }),
 });
 // Native-only Torrent provider: measured HEAD/source-archive comparison on Node26.
 // Catalog/editor is a lazy provider asset; shared entry adds only capability and
@@ -1066,6 +1077,7 @@ const BUDGET = Object.freeze({
         MEDIA_COMPANION_PREPARATION_ALLOWANCE.bytes +
         MODERN_INTERFACE_ENTRY_ALLOWANCE.bytes +
         TIZEN_TV_VOLUME_ALLOWANCE.entry.bytes +
+        TIZEN_LONG_PRESS_ALLOWANCE.entry.bytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.bytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.bytes +
         STB_PLAYER_ENTRY_ALLOWANCE.bytes +
@@ -1120,6 +1132,7 @@ const BUDGET = Object.freeze({
         MEDIA_COMPANION_PREPARATION_ALLOWANCE.gzipBytes +
         MODERN_INTERFACE_ENTRY_ALLOWANCE.gzipBytes +
         TIZEN_TV_VOLUME_ALLOWANCE.entry.gzipBytes +
+        TIZEN_LONG_PRESS_ALLOWANCE.entry.gzipBytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.gzipBytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.gzipBytes +
         STB_PLAYER_ENTRY_ALLOWANCE.gzipBytes +
@@ -1362,6 +1375,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         MEDIA_COMPANION_PREPARATION_ALLOWANCE.bytes +
         MODERN_INTERFACE_ENTRY_ALLOWANCE.bytes +
         TIZEN_TV_VOLUME_ALLOWANCE.entry.bytes +
+        TIZEN_LONG_PRESS_ALLOWANCE.entry.bytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.bytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.bytes +
         STB_PLAYER_ENTRY_ALLOWANCE.bytes +
@@ -1430,6 +1444,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         MEDIA_COMPANION_PREPARATION_ALLOWANCE.gzipBytes +
         MODERN_INTERFACE_ENTRY_ALLOWANCE.gzipBytes +
         TIZEN_TV_VOLUME_ALLOWANCE.entry.gzipBytes +
+        TIZEN_LONG_PRESS_ALLOWANCE.entry.gzipBytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.gzipBytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.gzipBytes +
         STB_PLAYER_ENTRY_ALLOWANCE.gzipBytes +
@@ -1726,6 +1741,7 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         ) +
         MODERN_INTERFACE_ENTRY_ALLOWANCE.bytes +
         TIZEN_TV_VOLUME_ALLOWANCE.entry.bytes +
+        TIZEN_LONG_PRESS_ALLOWANCE.entry.bytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.bytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.bytes +
         STB_PLAYER_ENTRY_ALLOWANCE.bytes +
@@ -1845,6 +1861,7 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         ) +
         MODERN_INTERFACE_ENTRY_ALLOWANCE.gzipBytes +
         TIZEN_TV_VOLUME_ALLOWANCE.entry.gzipBytes +
+        TIZEN_LONG_PRESS_ALLOWANCE.entry.gzipBytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.gzipBytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.gzipBytes +
         STB_PLAYER_ENTRY_ALLOWANCE.gzipBytes +
@@ -2138,6 +2155,7 @@ function saveBundleReport(root, optimizer, modules, measured, sets) {
         stbPlayerStalkerAllowance: STB_PLAYER_STALKER_ALLOWANCE,
         stbPlayerXtreamAllowance: STB_PLAYER_XTREAM_ALLOWANCE,
         timezoneLocalStartupAllowance: TIMEZONE_LOCAL_STARTUP_ALLOWANCE,
+        tizenLongPressAllowance: TIZEN_LONG_PRESS_ALLOWANCE,
         tizenPackageBootAllowance: TIZEN_PACKAGE_BOOT_ALLOWANCE,
         tizenTvVolumeAllowance: TIZEN_TV_VOLUME_ALLOWANCE,
         toolchain: { node: process.versions.node, zlib: process.versions.zlib },
@@ -2508,6 +2526,7 @@ function writeBuildBundleReport(
             stbPlayerStalkerAllowance: STB_PLAYER_STALKER_ALLOWANCE,
             stbPlayerXtreamAllowance: STB_PLAYER_XTREAM_ALLOWANCE,
             timezoneLocalStartupAllowance: TIMEZONE_LOCAL_STARTUP_ALLOWANCE,
+            tizenLongPressAllowance: TIZEN_LONG_PRESS_ALLOWANCE,
             tizenPackageBootAllowance: TIZEN_PACKAGE_BOOT_ALLOWANCE,
             tizenTvVolumeAllowance: TIZEN_TV_VOLUME_ALLOWANCE,
             toolchain: {
@@ -2651,6 +2670,7 @@ module.exports = {
     STB_PLAYER_XTREAM_ALLOWANCE,
     TIMEZONE_LOCAL_STARTUP_ALLOWANCE,
     TIZEN_PACKAGE_BOOT_ALLOWANCE,
+    TIZEN_LONG_PRESS_ALLOWANCE,
     TIZEN_TV_VOLUME_ALLOWANCE,
     TORRENT_DISCOVERY_ALLOWANCE,
     TORRENT_PROVIDER_ALLOWANCE,

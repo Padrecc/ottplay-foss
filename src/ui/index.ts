@@ -3870,8 +3870,7 @@ export function showEditKey2(
         metadataText(_("Remote text entry")) +
         "</button>";
     html += "<br/>" + hint(keys.EXIT || 27, strExit, "Cancel");
-    html +=
-        "<br/>" + hint(keys.ENTER || 13, strEnter, "Set", w.strPlayPause);
+    html += "<br/>" + hint(keys.ENTER || 13, strEnter, "Set", w.strPlayPause);
     $("#listEdit").show().html(html);
     var editEl = document.getElementById("editvar") as HTMLInputElement | null;
     var remoteButton = document.getElementById("editRemoteInput");

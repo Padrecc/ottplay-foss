@@ -3758,11 +3758,12 @@ export function editKey1(e: number): void {
 
 /**
  * Handle key events for the native HTML input editor (edit mode variant 2).
- * ENTER saves via `setEdit` then closes the editor; RETURN/EXIT discards and restores.
+ * ENTER, PLAY, PAUSE and PLAYPAUSE save via `setEdit` then close the editor; RETURN/EXIT
+ * discards and restores. After system keyboard entry ENTER saves only from the Set control.
  *
  * @param code - The numeric key code.
  * @returns void
- * @sideeffect Reads `#editvar` value on ENTER, calls `window.setEdit()`, then hides `#listEdit`
+ * @sideeffect Reads `#editvar` value on save, calls `window.setEdit()`, then hides `#listEdit`
  *             and calls `window.restoreListPanelState()` (same teardown as RETURN/EXIT).
  */
 export function editKey2(code: number): void {
@@ -3794,17 +3795,22 @@ export function editKey2(code: number): void {
         remote.click();
         return;
     }
-    if (code !== w.keys.ENTER && code !== w.keys.EXIT && code !== w.keys.RETURN)
-        return;
+    // Play/Pause saves wherever focus is: Enter on the input opens the TV's
+    // system keyboard instead of confirming, as in the on-screen keyboard's Ok.
+    var accept =
+        code === w.keys.ENTER ||
+        code === w.keys.PLAY ||
+        code === w.keys.PAUSE ||
+        code === w.keys.PLAYPAUSE;
+    if (!accept && code !== w.keys.EXIT && code !== w.keys.RETURN) return;
     if (
         code === w.keys.ENTER &&
         owner.model.nativeInputIme &&
         document.activeElement !== save
     )
         return;
-    if (code === w.keys.ENTER)
-        w.editvar = ($("#editvar").val() as string) || "";
-    port.finishEditor(code === w.keys.ENTER, function () {
+    if (accept) w.editvar = ($("#editvar").val() as string) || "";
+    port.finishEditor(accept, function () {
         $("#listEdit").hide();
         if (typeof w.restoreListPanelState === "function")
             w.restoreListPanelState();
@@ -3864,7 +3870,8 @@ export function showEditKey2(
         metadataText(_("Remote text entry")) +
         "</button>";
     html += "<br/>" + hint(keys.EXIT || 27, strExit, "Cancel");
-    html += "<br/>" + hint(keys.ENTER || 13, strEnter, "Set");
+    html +=
+        "<br/>" + hint(keys.ENTER || 13, strEnter, "Set", w.strPlayPause);
     $("#listEdit").show().html(html);
     var editEl = document.getElementById("editvar") as HTMLInputElement | null;
     var remoteButton = document.getElementById("editRemoteInput");

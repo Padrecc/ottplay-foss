@@ -591,9 +591,21 @@ export function keyHandler(event: KeyboardEvent): void {
         try {
             const inputKeyCode = event.keyCode || event.which;
             const cancelKeys = /^(Enter|Escape|GoBack|BrowserBack)$/;
+            // Some devices report Play/Pause with a printable code (PC: 80 is
+            // "p"), so a typed character is never a save request.
+            const typedCharacter =
+                typeof event.key === "string" && event.key.length === 1;
+            const isMediaSave =
+                !typedCharacter &&
+                (/^Media(PlayPause|Play|Pause)$/.test(event.key) ||
+                    (!!inputKeyCode &&
+                        (inputKeyCode === keys.PLAY ||
+                            inputKeyCode === keys.PAUSE ||
+                            inputKeyCode === keys.PLAYPAUSE)));
             const isAcceptOrCancel =
                 inputKeyCode === 13 ||
                 inputKeyCode === 27 ||
+                isMediaSave ||
                 (inputKeyCode &&
                     inputKeyCode !== 8 &&
                     inputKeyCode === keys.RETURN) ||

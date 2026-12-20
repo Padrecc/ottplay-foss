@@ -532,7 +532,8 @@ body {
     border: 1px solid currentColor;
     border-radius: 6px;
 }
-#listEdit #editRemoteInput:focus {
+#listEdit #editRemoteInput:focus,
+#listEdit [role="button"]:focus {
     outline: 2px solid currentColor;
     outline-offset: 3px;
 }

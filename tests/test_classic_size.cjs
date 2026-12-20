@@ -127,7 +127,11 @@ const latestOptionalBundles = CLASSIC_OPTIONAL_BUNDLES;
     // This receipt predates the live start allowance: compare against the
     // ledger without that one allowance, never a live cap.
     const beforeLiveStart = projectCapsWithoutAllowances(
-        ["LIVE_START_SINGLE_ALLOWANCE", "LIVE_PLAYLIST_RESET_ALLOWANCE"],
+        [
+            "LIVE_START_SINGLE_ALLOWANCE",
+            "LIVE_PLAYLIST_RESET_ALLOWANCE",
+            "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
+        ],
         true
     );
     const caps = {
@@ -209,6 +213,7 @@ function projectCapsWithoutAllowances(names, preserveDropPreferences = false) {
                     : [
                             "LIVE_START_SINGLE_ALLOWANCE",
                             "LIVE_PLAYLIST_RESET_ALLOWANCE",
+                            "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
                         ].includes(name)
                       ? "Object.freeze({entry:Object.freeze({bytes:0,gzipBytes:0})})"
                       : name === "TIZEN_TV_VOLUME_ALLOWANCE"
@@ -259,6 +264,7 @@ function capsWithoutAllowances(names) {
         "LIVE_START_SINGLE_ALLOWANCE",
         // Every receipt above predates the live playlist reset allowance.
         "LIVE_PLAYLIST_RESET_ALLOWANCE",
+        "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
         ...names,
     ]);
 }
@@ -388,6 +394,7 @@ function capsWithoutAllowances(names) {
         // This receipt also predates the single live start allowance.
         "LIVE_START_SINGLE_ALLOWANCE",
         "LIVE_PLAYLIST_RESET_ALLOWANCE",
+        "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
     ];
     const actual = projectCapsWithoutAllowances(names);
     const before = capsWithoutAllowances(names);
@@ -565,6 +572,7 @@ function capsWithoutAllowances(names) {
             "TIZEN_TV_VOLUME_ALLOWANCE",
             "LIVE_START_SINGLE_ALLOWANCE",
             "LIVE_PLAYLIST_RESET_ALLOWANCE",
+            "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
         ],
         true
     );
@@ -575,6 +583,7 @@ function capsWithoutAllowances(names) {
             "TIZEN_TV_VOLUME_ALLOWANCE",
             "LIVE_START_SINGLE_ALLOWANCE",
             "LIVE_PLAYLIST_RESET_ALLOWANCE",
+            "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
         ],
         true
     );

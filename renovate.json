@@ -54,6 +54,13 @@
       "allowedVersions": "/^1\\.7\\.1$/"
     },
     {
+      "description": "Keep the API 22 flavor on CoordinatorLayout 1.3.0; 1.4 requires API 24. Review the AAR manifests before changing this compatibility boundary.",
+      "matchManagers": ["gradle"],
+      "matchFileNames": ["android/compat/variables.gradle"],
+      "matchPackageNames": ["androidx.coordinatorlayout:coordinatorlayout"],
+      "allowedVersions": "/^1\\.3\\.0$/"
+    },
+    {
       "matchManagers": ["npm"],
       "matchFileNames": ["/^[^/]+$/"],
       "matchPackageNames": ["*"],

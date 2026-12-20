@@ -184,12 +184,20 @@ function classicArchiveRuntime(): any {
             context: ArchiveContext,
             model: ArchiveView
         ): ArchiveContext | null {
-            if (!enter(context, model)) return null;
+            // The live decoder handle is bound to the live playback generation.
+            // enter() opens an archive generation, after which the handle is
+            // stale and its pause() is ignored. Pause first, then re-target.
+            if (w.stbPause) w.stbPause();
+            // Never present a pause the decoder did not accept.
+            if (w.stbIsPlaying && w.stbIsPlaying()) return null;
+            if (!enter(context, model)) {
+                if (w.stbResume) w.stbResume();
+                return null;
+            }
             playback.command({ type: "pause" });
             info(2);
             if (typeof w.showShift === "function")
                 w.showShift(w._ ? w._("Pause") : "Pause");
-            if (typeof w.stbPause === "function") w.stbPause();
             return classicArchiveCapture();
         },
         publish: function (model: ArchiveView): any {

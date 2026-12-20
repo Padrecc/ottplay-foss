@@ -388,7 +388,7 @@ function coreLiveSyncCount(shown: number): number {
 /** hls.js startLoad position for an in-place live recovery. */
 function coreRecoveryStartPosition(shown: number): number {
     // Argument-less startLoad() re-applies the live sync position.
-    return shown && isFinite(shown) && shown > 0 ? shown : -1;
+    return shown && Number.isFinite(shown) && shown > 0 ? shown : -1;
 }
 
 /** Buffered seconds ahead of the current cursor for the active media element. */
@@ -1488,7 +1488,11 @@ function createCoreStreamAttempt(
     // Elapsed time is not health: only an advancing decoder counts, and a new
     // engine timeline re-baselines instead of subtracting.
     function sampleLivePlayback(): void {
-        if (!video || video.readyState === 0 || !isFinite(video.currentTime))
+        if (
+            !video ||
+            video.readyState === 0 ||
+            !Number.isFinite(video.currentTime)
+        )
             return;
         var position = video.currentTime;
         if (livePosition !== null && position >= livePosition)

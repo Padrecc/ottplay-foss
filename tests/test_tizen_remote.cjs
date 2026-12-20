@@ -509,16 +509,23 @@ for (const [name, code] of Object.entries(adapters)) {
     const named = fixture(code, "working", {
         storage: { sNoNumbersKeys: "1" },
         supportedKeys: [
-            { code: 10200, name: "Teletext" },
+            { code: 10200, name: "TeletextFirmware" },
             { code: 10221, name: "Caption" },
             { code: 10009, name: "Back" },
         ],
     });
     named.w.stbInit();
-    assert(named.registered.includes("Teletext"), name + " TV name");
+    assert(named.registered.includes("TeletextFirmware"), name + " TV name");
     assert(!named.registered.includes("TTXMIX"), name + " no fixed name");
     assert(named.registered.includes("Caption"), name + " Caption");
     assert(!named.registered.includes("Back"), name + " unrelated key");
+    // Disabling still releases the firmware alias if lookup later fails.
+    named.w.stbSetItem("sNoNumbersKeys", "0");
+    named.w.tizen.tvinputdevice.getSupportedKeys = () => {
+        throw new Error("Supported keys unavailable");
+    };
+    named.w.applyNoNumbersKeys();
+    assert.deepEqual(named.unregistered, ["TeletextFirmware", "Caption"]);
     named.close();
     // Applying the setting without the TV input API must not throw.
     const noInput = fixture(code, "absent");

@@ -99,6 +99,9 @@ var tizenLongPressKeys = [
     { code: tizenLongPressToolsKey, names: ["TTXMIX", "Teletext"] },
     { code: tizenLongPressAudioKey, names: ["Caption"] },
 ];
+// Names actually accepted by registerKey, so disabling still releases a
+// firmware alias even if getSupportedKeys() later fails.
+var tizenRegisteredLongPressNames: string[] = [];
 function tizenLongPressNames(
     input: any,
     entry: { code: number; names: string[] }
@@ -235,18 +238,39 @@ function notifyPlayerState(): void {
 // it is off.
 function syncLongPressKeys(input: any): void {
     var wanted = tizenNoNumberKeysEnabled();
-    for (var i = 0; i < tizenLongPressKeys.length; i++) {
-        var names = tizenLongPressNames(input, tizenLongPressKeys[i]);
-        for (var j = 0; j < names.length; j++) {
-            try {
-                if (wanted) input.registerKey(names[j]);
-                else if (typeof input.unregisterKey === "function")
-                    input.unregisterKey(names[j]);
-            } catch {
-                // ponytail: the key may already be in the requested state
+    var i: number;
+    var j: number;
+    if (wanted) {
+        for (i = 0; i < tizenLongPressKeys.length; i++) {
+            var names = tizenLongPressNames(input, tizenLongPressKeys[i]);
+            for (j = 0; j < names.length; j++) {
+                try {
+                    input.registerKey(names[j]);
+                    if (tizenRegisteredLongPressNames.indexOf(names[j]) === -1)
+                        tizenRegisteredLongPressNames.push(names[j]);
+                } catch {
+                    // ponytail: the key may already be in the requested state
+                }
             }
         }
+        return;
     }
+    if (typeof input.unregisterKey !== "function") return;
+    var release = tizenRegisteredLongPressNames.slice();
+    if (!release.length) {
+        for (i = 0; i < tizenLongPressKeys.length; i++) {
+            var fallback = tizenLongPressNames(input, tizenLongPressKeys[i]);
+            for (j = 0; j < fallback.length; j++) release.push(fallback[j]);
+        }
+    }
+    for (i = 0; i < release.length; i++) {
+        try {
+            input.unregisterKey(release[i]);
+        } catch {
+            // ponytail: the key may already be in the requested state
+        }
+    }
+    tizenRegisteredLongPressNames.length = 0;
 }
 
 function registerTizenRemoteKeys(): void {

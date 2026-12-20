@@ -80,6 +80,9 @@ var tizenLongPressKeys = [
     { code: tizenLongPressToolsKey, names: ["TTXMIX", "Teletext"] },
     { code: tizenLongPressAudioKey, names: ["Caption"] },
 ];
+// Names actually accepted by registerKey, so disabling still releases a
+// firmware alias even if getSupportedKeys() later fails.
+var tizenRegisteredLongPressNames = [];
 function tizenLongPressNames(input, entry) {
     try {
         var supported =
@@ -191,16 +194,35 @@ function tizenNotifyPlayerState() {
 // it is off.
 function tizenSyncLongPressKeys(input) {
     var wanted = tizenNoNumberKeysEnabled();
-    for (var i = 0; i < tizenLongPressKeys.length; i++) {
-        var names = tizenLongPressNames(input, tizenLongPressKeys[i]);
-        for (var j = 0; j < names.length; j++) {
-            try {
-                if (wanted) input.registerKey(names[j]);
-                else if (typeof input.unregisterKey === "function")
-                    input.unregisterKey(names[j]);
-            } catch (e) {}
+    var i;
+    var j;
+    if (wanted) {
+        for (i = 0; i < tizenLongPressKeys.length; i++) {
+            var names = tizenLongPressNames(input, tizenLongPressKeys[i]);
+            for (j = 0; j < names.length; j++) {
+                try {
+                    input.registerKey(names[j]);
+                    if (tizenRegisteredLongPressNames.indexOf(names[j]) === -1)
+                        tizenRegisteredLongPressNames.push(names[j]);
+                } catch (e) {}
+            }
+        }
+        return;
+    }
+    if (typeof input.unregisterKey !== "function") return;
+    var release = tizenRegisteredLongPressNames.slice();
+    if (!release.length) {
+        for (i = 0; i < tizenLongPressKeys.length; i++) {
+            var fallback = tizenLongPressNames(input, tizenLongPressKeys[i]);
+            for (j = 0; j < fallback.length; j++) release.push(fallback[j]);
         }
     }
+    for (i = 0; i < release.length; i++) {
+        try {
+            input.unregisterKey(release[i]);
+        } catch (e) {}
+    }
+    tizenRegisteredLongPressNames.length = 0;
 }
 function registerTizenRemoteKeys() {
     var input = tizenInputDevice();

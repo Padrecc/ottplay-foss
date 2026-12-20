@@ -137,24 +137,24 @@ class DownloadTests(unittest.TestCase):
 
 class BuilderTests(unittest.TestCase):
     def test_reviewed_security_revision_accepts_only_authenticated_host_plugins(self):
-        # These identities are bound to Ubuntu's signed 0.8 package indexes.
+        # These identities are bound to Ubuntu's signed 0.9 package indexes.
         expected = {
-            "aarch64": "157a34f7b7026bc883fc6a19bd3aade42bb83bdd50b97a629d3788b1394bd7bb",
-            "x86_64": "7f1917ea410f3ed09a0cd85909949babe0f591d12a97709fbeea3b56a2659d0a",
+            "aarch64": "52e328789a2291a24f4cc36457735853d1a407b30ae90eeee32d0e4e6697ed42",
+            "x86_64": "943de9e19b3e5823d67e1bf277d60ee2cbc9317c984575896bb6cfe8adeda21d",
         }
         previous = {
-            "aarch64": "cf9793404b3ead8ab7ac85730a02faed4b971719cf8901bfbe925081b2ead485",
-            "x86_64": "5459418a1ff25e78089377bf2f826fca731f2c254be83d9118fcf68b04c814fa",
+            "aarch64": "157a34f7b7026bc883fc6a19bd3aade42bb83bdd50b97a629d3788b1394bd7bb",
+            "x86_64": "7f1917ea410f3ed09a0cd85909949babe0f591d12a97709fbeea3b56a2659d0a",
         }
         for machine, digest in expected.items():
             with self.subTest(machine=machine):
                 host = ({"ID": "ubuntu", "VERSION_ID": "24.04"}, machine)
-                BUILDER.validate_host(CONFIG, *host, "1.24.2-1ubuntu0.8", digest)
-                for version in ("1.24.2-1ubuntu0.7", "1.24.2-1ubuntu0.9"):
+                BUILDER.validate_host(CONFIG, *host, "1.24.2-1ubuntu0.9", digest)
+                for version in ("1.24.2-1ubuntu0.7", "1.24.2-1ubuntu0.8"):
                     with self.assertRaises(ValueError):
                         BUILDER.validate_host(CONFIG, *host, version, digest)
                 with self.assertRaises(ValueError):
-                    BUILDER.validate_host(CONFIG, *host, "1.24.2-1ubuntu0.8", previous[machine])
+                    BUILDER.validate_host(CONFIG, *host, "1.24.2-1ubuntu0.9", previous[machine])
 
     def test_known_architectures_require_exact_host_bytes(self):
         for machine, entry in CONFIG["architectures"].items():

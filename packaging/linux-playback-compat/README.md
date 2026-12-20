@@ -1,7 +1,7 @@
 # App-private Noble playback compatibility build
 
 This recipe builds only `libgstplayback.so` from Ubuntu's
-`gst-plugins-base1.0` source version `1.24.2-1ubuntu0.8`, preserving all 20
+`gst-plugins-base1.0` source version `1.24.2-1ubuntu0.9`, preserving all 30
 distribution patches. It then applies GStreamer's
 [stream-synchronizer flush fix](https://github.com/GStreamer/gstreamer/commit/03febb5048d0612157fad0ddadeaaeed924aadf0).
 `upstream.patch` preserves the original change; `backport.patch` adjusts only
@@ -115,3 +115,13 @@ The new source revision still requires both Ubuntu architecture CI builds,
 the existing regression/ELF/ABI/hardening/package checks, and the separate
 native playback acceptance. Older 0.6, future unreviewed revisions such as
 0.8, and altered host plugin bytes remain outside the qualified runtime.
+
+### Noble security input review (2026-12-19)
+
+The current `1ubuntu0.9` inputs continue the same `noble-security` series and
+add `CVE-2026-145195`, `CVE-2026-145198-1`, `-2` and `-3` to the distribution
+patch series, which is now 30 patches. Both AMD64 and ARM64 package and
+original playback-plugin identities, the Debian archive and the DSC were
+taken from signed InRelease and compressed by-hash Packages/Sources indexes
+under the same Ubuntu archive signing fingerprint. The patched
+stream-synchronizer before/after digests are unchanged from `1ubuntu0.8`.

@@ -13,7 +13,7 @@ use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Component, Path, PathBuf};
 
 const PRIVATE_ROOT: &str = "/usr/lib/ottplay-foss/compat/noble";
-const SOURCE_VERSION: &str = "1.24.2-1ubuntu0.7";
+const SOURCE_VERSION: &str = "1.24.2-1ubuntu0.9";
 const MAX_PLUGIN_BYTES: u64 = 8 * 1024 * 1024;
 
 #[derive(Debug, Deserialize)]
@@ -45,8 +45,8 @@ fn host_plugin(architecture: &str) -> Option<&'static str> {
 
 fn known_original(architecture: &str) -> Option<&'static str> {
     match architecture {
-        "aarch64" => Some("cf9793404b3ead8ab7ac85730a02faed4b971719cf8901bfbe925081b2ead485"),
-        "x86_64" => Some("5459418a1ff25e78089377bf2f826fca731f2c254be83d9118fcf68b04c814fa"),
+        "aarch64" => Some("52e328789a2291a24f4cc36457735853d1a407b30ae90eeee32d0e4e6697ed42"),
+        "x86_64" => Some("943de9e19b3e5823d67e1bf277d60ee2cbc9317c984575896bb6cfe8adeda21d"),
         _ => None,
     }
 }

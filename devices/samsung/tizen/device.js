@@ -73,8 +73,30 @@ function tizenInputDevice() {
 var tizenLongPressToolsKey = 10200;
 var tizenLongPressAudioKey = 10221;
 // Registered only while the setting is on, so the TV keeps handling these
-// long presses itself otherwise.
-var tizenLongPressKeyNames = ["TTXMIX", "Caption"];
+// long presses itself otherwise. The TV reports the registerable name of each
+// code in getSupportedKeys(); firmware differs, so the fixed names are only a
+// fallback.
+var tizenLongPressKeys = [
+    { code: tizenLongPressToolsKey, names: ["TTXMIX", "Teletext"] },
+    { code: tizenLongPressAudioKey, names: ["Caption"] },
+];
+// Names actually accepted by registerKey, so disabling still releases a
+// firmware alias even if getSupportedKeys() later fails.
+var tizenRegisteredLongPressNames = [];
+function tizenLongPressNames(input, entry) {
+    try {
+        var supported =
+            typeof input.getSupportedKeys === "function"
+                ? input.getSupportedKeys()
+                : null;
+        var found = [];
+        for (var i = 0; supported && i < supported.length; i++)
+            if (supported[i] && supported[i].code === entry.code)
+                found.push(supported[i].name);
+        if (found.length) return found;
+    } catch (e) {}
+    return entry.names;
+}
 // The setting is persisted before the settings registry is loaded, so read the
 // stored value first and fall back to the window global during tests/hosted use.
 function tizenNoNumberKeysEnabled() {
@@ -172,13 +194,35 @@ function tizenNotifyPlayerState() {
 // it is off.
 function tizenSyncLongPressKeys(input) {
     var wanted = tizenNoNumberKeysEnabled();
-    for (var i = 0; i < tizenLongPressKeyNames.length; i++) {
+    var i;
+    var j;
+    if (wanted) {
+        for (i = 0; i < tizenLongPressKeys.length; i++) {
+            var names = tizenLongPressNames(input, tizenLongPressKeys[i]);
+            for (j = 0; j < names.length; j++) {
+                try {
+                    input.registerKey(names[j]);
+                    if (tizenRegisteredLongPressNames.indexOf(names[j]) === -1)
+                        tizenRegisteredLongPressNames.push(names[j]);
+                } catch (e) {}
+            }
+        }
+        return;
+    }
+    if (typeof input.unregisterKey !== "function") return;
+    var release = tizenRegisteredLongPressNames.slice();
+    if (!release.length) {
+        for (i = 0; i < tizenLongPressKeys.length; i++) {
+            var fallback = tizenLongPressNames(input, tizenLongPressKeys[i]);
+            for (j = 0; j < fallback.length; j++) release.push(fallback[j]);
+        }
+    }
+    for (i = 0; i < release.length; i++) {
         try {
-            if (wanted) input.registerKey(tizenLongPressKeyNames[i]);
-            else if (typeof input.unregisterKey === "function")
-                input.unregisterKey(tizenLongPressKeyNames[i]);
+            input.unregisterKey(release[i]);
         } catch (e) {}
     }
+    tizenRegisteredLongPressNames.length = 0;
 }
 function registerTizenRemoteKeys() {
     var input = tizenInputDevice();

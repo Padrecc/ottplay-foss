@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.1.79] - 2026-12-20
+
+### Changes
+
+- Fix saving the playlist URL and other text fields in the Samsung Tizen native
+  editor. Play/Pause and the combined Play/Pause key now save from anywhere in
+  the editor, Enter saves after system keyboard entry, the Set control shows its
+  Play/Pause badge and focus ring, and named media keys map to the configured TV
+  codes without treating a typed `p` as a save.
+- Fix Tizen long-press key registration when firmware reports the "123" and
+  Mute keys under different names, and release the registered aliases when
+  "Remote (no number buttons)" is disabled.
+
+### Upgrade
+
+- No settings or storage migration is required.
+
+### Security
+
+- Allow unsigned contributor commits by removing the commit-signature gate and
+  its required ruleset rule.
+- Use the existing bot token for Scorecard check-suite queries so third-party
+  apps with organization IP allow lists no longer fail the SAST and CI-Tests
+  checks.
+
 ## [1.1.78] - 2026-12-17
 
 ### Changes

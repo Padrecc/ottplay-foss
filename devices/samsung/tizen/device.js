@@ -90,9 +90,11 @@ function tizenLongPressNames(input, entry) {
                 ? input.getSupportedKeys()
                 : null;
         var found = [];
-        for (var i = 0; supported && i < supported.length; i++)
-            if (supported[i] && supported[i].code === entry.code)
-                found.push(supported[i].name);
+        if (supported) {
+            for (var i = 0; i < supported.length; i++)
+                if (supported[i] && supported[i].code === entry.code)
+                    found.push(supported[i].name);
+        }
         if (found.length) return found;
     } catch (e) {}
     return entry.names;

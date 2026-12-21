@@ -740,6 +740,7 @@ function coreBridge(f, kind = "vod") {
             },
         },
         _standby: false,
+        _coreArchiveEnded: 0,
         clearInterval: f.ports.clearInterval,
         coreLiveRecovery: null,
         coreMediaBackend: null,
@@ -780,6 +781,59 @@ test("actual core bridge commits stop before VOD completion and manual Stop canc
     );
     f.leases[0].event("ended");
     assert.equal(calls.filter((call) => call.startsWith("ended:")).length, 1);
+});
+for (const [name, behind, expected] of [
+    ["continues a finite archive stream from the instant it ended", 3600, true],
+    ["does not re-enter archive when the end is near live", 10, false],
+]) {
+    test("core bridge " + name, (f) => {
+        const { state } = coreBridge(f, "archive");
+        const start = Math.floor(Date.now() / 1000) - behind - 90;
+        state.open(
+            {
+                archiveStart: start,
+                channelId: "episode",
+                kind: "archive",
+                sourceId: "series",
+            },
+            undefined,
+            90
+        );
+        const jobs = [],
+            resumed = [];
+        f.context.setTimeout = (callback) => jobs.push(callback);
+        f.context.fileArchive = false;
+        f.context.playArchive = (at) => resumed.push(at);
+        f.backend.open({ url: "archive" });
+        f.playing();
+        f.leases[0].event("ended");
+        jobs.splice(0).forEach((job) => job());
+        assert.deepEqual(resumed, expected ? [start + 90] : []);
+    });
+}
+test("core bridge archive continuation ignores a viewer's newer playback", (f) => {
+    const { state } = coreBridge(f, "archive");
+    state.open(
+        {
+            archiveStart: Math.floor(Date.now() / 1000) - 3600,
+            channelId: "episode",
+            kind: "archive",
+            sourceId: "series",
+        },
+        undefined,
+        90
+    );
+    const jobs = [],
+        resumed = [];
+    f.context.setTimeout = (callback) => jobs.push(callback);
+    f.context.fileArchive = false;
+    f.context.playArchive = (at) => resumed.push(at);
+    f.backend.open({ url: "archive" });
+    f.playing();
+    f.leases[0].event("ended");
+    state.open({ channelId: "other", kind: "live", sourceId: "series" });
+    jobs.splice(0).forEach((job) => job());
+    assert.deepEqual(resumed, []);
 });
 test("core completion bridge excludes live, archive, PiP and stale VOD", (f) => {
     const { calls, select } = coreBridge(f, "live");

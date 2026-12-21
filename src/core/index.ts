@@ -218,6 +218,7 @@ var _corePendingSeek: (() => void) | null = null;
 var _corePendingSeekPosition: number | null = null;
 var _coreSeekRevision = 0;
 var _corePauseRevision = 0;
+var _coreArchiveEnded = 0;
 var _coreAutoCancel: ReturnType<typeof watchAutoNativePlayback> | null = null;
 var _coreAutoHlsUsed = false;
 var _corePlaybackMode = 0;
@@ -4995,7 +4996,35 @@ export function getCoreMediaBackend(): any {
                 };
                 if (type === "stop" && sourceStop)
                     command.sourceStop = sourceStop;
+                // A finite provider archive stream ends at its request time or
+                // programme end: continue from the same instant, no jump.
+                var ended = type === "ended" ? playback.snapshot() : null;
+                var resumeAt =
+                    ended &&
+                    context.kind === "archive" &&
+                    ended.generation === context.generation &&
+                    ended.target &&
+                    ended.target.kind === "archive"
+                        ? ended.target.archiveStart + ended.position
+                        : 0;
                 playback.command(command);
+                if (resumeAt && Math.abs(resumeAt - _coreArchiveEnded) > 1) {
+                    _coreArchiveEnded = resumeAt;
+                    setTimeout(function () {
+                        var host = window as any;
+                        var now = playback.snapshot();
+                        // Stopping advances the generation by one; any other
+                        // change means the viewer already started something else.
+                        if (
+                            now.generation !== context.generation + 1 ||
+                            now.phase !== "stopped" ||
+                            host.fileArchive ||
+                            Date.now() / 1000 - resumeAt < 30
+                        )
+                            return;
+                        host.playArchive(resumeAt);
+                    }, 0);
+                }
                 var media = (window as any).__ottMedia;
                 if (type === "ended" && context.kind === "vod" && media)
                     media.ended(context.generation + 1, completion);

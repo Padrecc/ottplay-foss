@@ -113,12 +113,24 @@ function fixture() {
         },
         stbGetLen: () => 600,
         stbGetPosTime: () => 0,
-        stbIsPlaying: () => true,
+        stbIsPlaying: () => !c.decoderPaused,
         stbPause() {
+            // The live decoder handle is bound to the live playback
+            // generation; once an archive target is opened it is stale and
+            // the backend ignores its pause.
+            if (
+                c.__ottClassicPlayback.snapshot().generation !==
+                c.liveGeneration
+            ) {
+                effects.push(["pause-ignored"]);
+                return;
+            }
             effects.push(["pause"]);
+            c.decoderPaused = true;
         },
         stbPlay(url, position) {
             effects.push(["open", url, position]);
+            c.decoderPaused = false;
             c.__ottClassicPlayback.command({ type: "playing" });
         },
         stbSetPosTime(position) {
@@ -139,6 +151,7 @@ function fixture() {
     vm.runInContext(localizationCode, c);
     include(c, ["metadataText"], "src/utils/helpers.ts");
     c.__ottClassicPlayback.importLegacy(); // Explicit startup ingress for this retained-device fixture.
+    c.liveGeneration = c.__ottClassicPlayback.snapshot().generation;
     include(c, [
         "playArchive",
         "timeShift",
@@ -687,6 +700,12 @@ for (const [url, position] of [
         1000000
     );
     assert.equal(c.effects.filter((e) => e[0] === "pause").length, 1);
+    assert.equal(
+        c.effects.filter((e) => e[0] === "pause-ignored").length,
+        0,
+        "the decoder is paused before the archive target replaces the live handle"
+    );
+    assert.equal(c.stbIsPlaying(), false, "the decoder is really paused");
     assert.equal(c.opens().length, 0);
 }
 for (const change of [

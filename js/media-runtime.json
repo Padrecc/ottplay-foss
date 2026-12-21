@@ -1,11 +1,11 @@
 {
   "schema": 2,
   "builderSha256": "71631d5951f81fa60d4b90531800b8b1357201764882659dbed3067f60bffbd3",
-  "lockInputsSha256": "6b12d7425179411a30fc47e2b4cf78fe15dd2b968dff5ab3fd024d8b96a1a1a9",
+  "lockInputsSha256": "58802c452b237431614e3970e61f703888f97b8e23c09881fb8852ecc4e95bbd",
   "packages": {
     "core-js": {
-      "integrity": "sha512-7bDKx/5jm5MxzsXxc93g6Z2+4ZsuT/MddrfRmTDJNAkWsYWHU8EVNEsBiIEWnMAMCHMmRfUEjkuo3jeNBOIHRw==",
-      "version": "3.51.0"
+      "integrity": "sha512-mlIMGqd1XxzbdIJzEYnhj5V/z4ciyZ4V4xsw13z2ZINqviuET66XPGcqsUIWd4pcu7DIc9Ar/p9iwZV6PNDviA==",
+      "version": "3.52.0"
     },
     "hls.js": {
       "integrity": "sha512-QeE7+eC4fQ5LoeUbfg86tf6M5Nr9LMPMtRCRN42SsKM7AAKGjNULFFlWfKlNZDtBbFBmwQ8VM/pKIcx7TvNE5g==",
@@ -24,8 +24,8 @@
       "version": "5.9.3"
     },
     "rollup": {
-      "integrity": "sha512-LvXM5v6wxHfo8G6b2Rc67UgXuieiTNE+8zafJlflFL1Eln4x3WsvyHSWgsiXfm6cBCgbG3z8paIVMxS0ejylPg==",
-      "version": "5.0.4"
+      "integrity": "sha512-aTKdgyl4UjNwWs0s0Tf7z1mHmcfrFmug2FkJjBpwDfmX/eZlzD4q3TUE35IWRkSXTD86JKPPX10xFaTyN1FIsA==",
+      "version": "5.2.0"
     },
     "terser": {
       "integrity": "sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw==",
@@ -43,9 +43,9 @@
   "webPolyfillsSha256": "5e14970ea932f18c571a94e03758a08a6d3f559d04cf6033fd3970af895b9aab",
   "assets": {
     "hls.min.js": "99a4302fc2142d36c221ab34a88a0804efe1f4670b4420da8e2a712f4f77d85a",
-    "hls.worker.js": "e314275de302983c86642dbf45d7717f41da0bfd4f191c75bef47307f22dd9ae",
-    "runtime-polyfills.js": "6bdcae218e3fb2c2f9a49ebadbea41d4cdf06a08384a7cdfd1c7dd8b254529bf",
+    "hls.worker.js": "c5cabf8952e874c72b78930d08c7459b71df6382889a5177bb3184b0f04d3737",
+    "runtime-polyfills.js": "0c221f5f81650eb579ae4fe1093d78e7adfa74b5181c265dfd80f2c075a7a57a",
     "video.min.js": "820388ecff9bbd8108047f3a7f3913835613773940b8dd42527d580cc8629ac0"
   },
-  "runtimeVersion": "5a534be996d727c9"
+  "runtimeVersion": "6d8fc7372dfc71d1"
 }

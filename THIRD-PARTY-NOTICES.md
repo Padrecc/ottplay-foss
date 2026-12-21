@@ -132,7 +132,7 @@ its final plugin hash after the normal relative-search-path transformation.
 ## Shared ES5 media runtime
 
 Every profile ships the same npm-locked **hls.js 1.7.5** UMD distribution.
-`js/runtime-polyfills.js` contains **core-js 3.51.0** (MIT) and the project's web
+`js/runtime-polyfills.js` contains **core-js 3.52.0** (MIT) and the project's web
 API shims (MIT). It executes before third-party libraries in each page and is
 imported synchronously by the ES5 loader in `js/hls.worker.js`. The worker is a
 modified distribution with its versioned compatibility loader identified in the

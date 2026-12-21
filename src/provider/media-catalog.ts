@@ -47,6 +47,12 @@ function createOwnedMediaCatalog(
             .replace(/'/g, "&#39;");
     }
     function playlist(profile: string, text: string, name?: string): any {
+        var metadataApi = (window as any).__ottM3uMetadata;
+        var metadataIndex =
+            metadataApi && typeof metadataApi.scan === "function"
+                ? metadataApi.scan(text, "media")
+                : null;
+        var metadataSeen = Object.create(null);
         return {
             name: name || "?",
             records: ports.core.parsePlaylistMedia(text).map(function (
@@ -79,6 +85,21 @@ function createOwnedMediaCatalog(
                     stream_url: entry.url,
                     title: title,
                 };
+                if (
+                    metadataIndex &&
+                    metadataApi &&
+                    typeof metadataApi.take === "function"
+                ) {
+                    var entryMetadata = metadataApi.take(
+                        metadataIndex,
+                        metadataSeen,
+                        entry.url
+                    );
+                    if (entryMetadata)
+                        metadataApi.attach(record, entryMetadata);
+                    if (typeof metadataApi.register === "function")
+                        metadataApi.register(entry.url, entryMetadata);
+                }
                 if (entry.generatedName)
                     record.__ottMediaLabel = {
                         heading: true,

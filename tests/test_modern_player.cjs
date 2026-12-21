@@ -769,7 +769,7 @@ test("late resolved media preserves INFO opened during its asynchronous load", a
         assert.equal(f.w.document.activeElement, focused);
         assert.deepEqual(
             f.calls.filter(([name]) => name === "stbPlay"),
-            [["stbPlay", item.stream_url, undefined]]
+            [["stbPlay", item.stream_url, undefined, item]]
         );
     } finally {
         f.api.destroy();

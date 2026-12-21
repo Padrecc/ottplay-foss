@@ -348,6 +348,34 @@ test("owned media navigation supports JSON/XML/M3U and blocks stale/cancelled vi
     }
 });
 
+test("owned media playlist aligns metadata after a dropped orphan URL", () => {
+    for (const id of ["antifriz", "kb-team"]) {
+        const f = fixture(id),
+            w = f.host;
+        let completed = 0;
+        const callback = () => completed++;
+        callback.isCurrent = () => true;
+        w.getMediaArray("https://vod.test/orphan", callback);
+        f.requests
+            .at(-1)
+            .resolve(
+                "#EXTM3U\n" +
+                    "https://video.test/a\n" +
+                    '#EXTVLCOPT:http-user-agent="MediaAgent"\n' +
+                    "#EXTINF:-1,One\n" +
+                    "https://video.test/a\n" +
+                    "#EXTINF:-1,Two\n" +
+                    "https://video.test/a\n"
+            );
+        assert.equal(completed, 1);
+        assert.equal(w.mediaRecords.length, 2);
+        assert.deepEqual(clone(w.mediaRecords[0].__ottRequestHeaders), {
+            "User-Agent": "MediaAgent",
+        });
+        assert.equal(w.mediaRecords[1].__ottRequestHeaders, undefined);
+    }
+});
+
 test("media parsing errors and generated titles use the selected language", () => {
     for (const id of ["antifriz", "kb-team"]) {
         const f = fixture(id),

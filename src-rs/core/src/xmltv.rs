@@ -1,11 +1,12 @@
 //! XMLTV fetch + parse + fuzzy match.
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader, Cursor, Read};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
 
 use flate2::read::GzDecoder;
+use xz2::read::XzDecoder;
 use quick_xml::events::Event;
 use quick_xml::Reader;
 use reqwest::Client;
@@ -16,6 +17,8 @@ use serde::{Deserialize, Serialize};
 const XML_LIMIT: usize = 512 * 1024 * 1024;
 /// Compressed bodies larger than this are rejected before a buffer is sized.
 const WIRE_LIMIT: usize = 128 * 1024 * 1024;
+/// Bound liblzma decoder allocations from untrusted XZ headers.
+const XZ_MEMORY_LIMIT: u64 = 128 * 1024 * 1024;
 
 #[cfg(test)]
 #[path = "xmltv_fetch_tests.rs"]
@@ -54,7 +57,7 @@ pub struct XmltvCache {
 pub type Channels = HashMap<String, Channel>;
 pub type Programs = HashMap<String, Vec<Programme>>;
 
-/// Fetch + parse one XMLTV source. Supports http(s), .gz, plain .xml.
+/// Fetch + parse one XMLTV source. Supports http(s), .gz, .xz, plain .xml.
 pub async fn fetch_single(source: &str) -> anyhow::Result<(Channels, Programs)> {
     fetch_single_impl(source, false, None).await
 }
@@ -93,6 +96,7 @@ async fn fetch_single_impl(
     };
 
     let source_has_gz_extension = source.ends_with(".gz");
+    let source_has_xz_extension = source.ends_with(".xz");
     // XMLTV feeds can contain hundreds of megabytes of XML. Decompression and
     // synchronous record reduction must not occupy an async request worker, and
     // the decompressed document must never be resident as one string: the
@@ -102,8 +106,12 @@ async fn fetch_single_impl(
         if let Some(work) = &work {
             work.check().map_err(anyhow::Error::msg)?;
         }
-        let is_gz = (!native && source_has_gz_extension) || content.starts_with(&[0x1f, 0x8b]);
-        let result = parse_xmltv_stream(content, is_gz, native, work.as_ref())
+        let compression = Compression::detect(
+            &content,
+            !native && source_has_gz_extension,
+            !native && source_has_xz_extension,
+        );
+        let result = parse_xmltv_stream_kind(content, compression, native, work.as_ref())
             .map_err(|error| ingest_failure(error, native));
         if let Some(work) = &work {
             work.check().map_err(anyhow::Error::msg)?;
@@ -120,11 +128,14 @@ fn ingest_failure(error: anyhow::Error, native: bool) -> anyhow::Error {
     match error.downcast::<IngestFailure>() {
         Ok(failure) => match failure.kind {
             IngestKind::Ceiling => anyhow::anyhow!("EPG_XML_LIMIT"),
-            IngestKind::Decode => fetch_failure(
-                native,
-                "gzip decode failed",
-                failure.source.unwrap_or_else(|| anyhow::anyhow!("gzip decode failed")),
-            ),
+            IngestKind::Decode(compression) => {
+                let stage = compression.decode_failure();
+                fetch_failure(
+                    native,
+                    stage,
+                    failure.source.unwrap_or_else(|| anyhow::anyhow!(stage)),
+                )
+            }
         },
         Err(error) => fetch_failure(native, "XMLTV parse failed", error),
     }
@@ -223,14 +234,48 @@ fn new_records(native: bool) -> anyhow::Result<Records> {
     }
 }
 
+/// Compressed XMLTV container detected by extension or content magic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Compression {
+    Plain,
+    Gzip,
+    Xz,
+}
+
+/// XZ stream header magic (FD 37 7A 58 5A 00).
+const XZ_MAGIC: &[u8; 6] = b"\xfd7zXZ\0";
+
+impl Compression {
+    fn detect(content: &[u8], gzip_extension: bool, xz_extension: bool) -> Self {
+        if content.starts_with(&[0x1f, 0x8b]) {
+            Self::Gzip
+        } else if content.starts_with(XZ_MAGIC) {
+            Self::Xz
+        } else if xz_extension {
+            Self::Xz
+        } else if gzip_extension {
+            Self::Gzip
+        } else {
+            Self::Plain
+        }
+    }
+
+    fn decode_failure(self) -> &'static str {
+        match self {
+            Self::Xz => "xz decode failed",
+            _ => "gzip decode failed",
+        }
+    }
+}
+
 /// Which streaming boundary stopped the ingest. Both are reported to the
 /// transport as clean categories rather than as a partially consumed document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum IngestKind {
     /// The decompressed document grew past [`XML_LIMIT`].
     Ceiling,
-    /// The gzip stream itself could not be decoded.
-    Decode,
+    /// The compressed stream itself could not be decoded.
+    Decode(Compression),
 }
 
 #[derive(Debug)]
@@ -243,7 +288,7 @@ impl std::fmt::Display for IngestFailure {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self.kind {
             IngestKind::Ceiling => formatter.write_str("EPG_XML_LIMIT"),
-            IngestKind::Decode => formatter.write_str("gzip decode failed"),
+            IngestKind::Decode(compression) => formatter.write_str(compression.decode_failure()),
         }
     }
 }
@@ -255,28 +300,61 @@ const DECODE_FAILED: u8 = 2;
 
 /// Shared between the reader stack and the event loop so a truncated read can
 /// be told apart from malformed XML once quick-xml has wrapped it.
-#[derive(Default)]
 struct SourceState {
     reason: AtomicU8,
+    compression: Compression,
+}
+
+impl Default for SourceState {
+    fn default() -> Self {
+        Self {
+            reason: AtomicU8::new(0),
+            compression: Compression::Plain,
+        }
+    }
 }
 
 impl SourceState {
     fn reason(&self) -> u8 {
         self.reason.load(Ordering::Relaxed)
     }
+
+    fn compression(&self) -> Compression {
+        self.compression
+    }
 }
 
 /// Inflate one source and parse it as it arrives: the compressed body is the
 /// only whole-document buffer this path ever holds.
+#[cfg(test)]
 fn parse_xmltv_stream(
     content: Vec<u8>,
     gzip: bool,
     native: bool,
     work: Option<&crate::background_work::WorkLease>,
 ) -> anyhow::Result<(Channels, Programs)> {
-    parse_xmltv_stream_with_limit(content, gzip, native, work, XML_LIMIT)
+    parse_xmltv_stream_kind(
+        content,
+        if gzip {
+            Compression::Gzip
+        } else {
+            Compression::Plain
+        },
+        native,
+        work,
+    )
 }
 
+fn parse_xmltv_stream_kind(
+    content: Vec<u8>,
+    compression: Compression,
+    native: bool,
+    work: Option<&crate::background_work::WorkLease>,
+) -> anyhow::Result<(Channels, Programs)> {
+    parse_xmltv_stream_kind_with_limit(content, compression, native, work, XML_LIMIT)
+}
+
+#[cfg(test)]
 fn parse_xmltv_stream_with_limit(
     content: Vec<u8>,
     gzip: bool,
@@ -284,11 +362,40 @@ fn parse_xmltv_stream_with_limit(
     work: Option<&crate::background_work::WorkLease>,
     limit: usize,
 ) -> anyhow::Result<(Channels, Programs)> {
-    let state = Arc::new(SourceState::default());
-    let source: Box<dyn Read> = if gzip {
-        Box::new(GzDecoder::new(std::io::Cursor::new(content)))
-    } else {
-        Box::new(std::io::Cursor::new(content))
+    parse_xmltv_stream_kind_with_limit(
+        content,
+        if gzip {
+            Compression::Gzip
+        } else {
+            Compression::Plain
+        },
+        native,
+        work,
+        limit,
+    )
+}
+
+fn parse_xmltv_stream_kind_with_limit(
+    content: Vec<u8>,
+    compression: Compression,
+    native: bool,
+    work: Option<&crate::background_work::WorkLease>,
+    limit: usize,
+) -> anyhow::Result<(Channels, Programs)> {
+    let state = Arc::new(SourceState {
+        reason: AtomicU8::new(0),
+        compression,
+    });
+    let source: Box<dyn Read> = match compression {
+        Compression::Gzip => Box::new(GzDecoder::new(std::io::Cursor::new(content))),
+        Compression::Xz => Box::new(XzDecoder::new_stream(
+            Cursor::new(content),
+            xz2::stream::Stream::new_auto_decoder(
+                XZ_MEMORY_LIMIT,
+                xz2::stream::CONCATENATED,
+            )?,
+        )),
+        Compression::Plain => Box::new(std::io::Cursor::new(content)),
     };
     let limited = CeilingReader {
         inner: source,
@@ -584,7 +691,7 @@ fn parse_xmltv_events<R: BufRead>(
                             error => anyhow::anyhow!("{error}"),
                         };
                         return Err(anyhow::Error::new(IngestFailure {
-                            kind: IngestKind::Decode,
+                            kind: IngestKind::Decode(state.compression()),
                             source: Some(source),
                         }));
                     }

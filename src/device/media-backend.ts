@@ -10,6 +10,7 @@ type MediaSourceTransport = "file" | "stream";
 interface MediaBackendRequest {
     context?: MediaBackendContext;
     lane?: string;
+    metadata?: any;
     paused?: boolean;
     position?: number;
     sourceUrl?: string;
@@ -512,21 +513,21 @@ function createMediaBackend(ports: MediaBackendPorts) {
                 }
                 var opened: MediaEngineLease;
                 try {
-                    opened = ports.open(
-                        {
-                            context: request.context,
-                            lane: request.lane,
-                            paused: request.paused,
-                            position: request.position,
-                            sourceUrl: request.url,
-                            transient: !!previewEvent,
-                            transport: transport,
-                            url: url,
-                        },
-                        function (type: string) {
-                            if (valid()) observe(type);
-                        }
-                    );
+                    var openRequest: any = {
+                        context: request.context,
+                        lane: request.lane,
+                        paused: request.paused,
+                        position: request.position,
+                        sourceUrl: request.url,
+                        transient: !!previewEvent,
+                        transport: transport,
+                        url: url,
+                    };
+                    if (request.metadata !== undefined)
+                        openRequest.metadata = request.metadata;
+                    opened = ports.open(openRequest, function (type: string) {
+                        if (valid()) observe(type);
+                    });
                 } catch (error) {
                     if (current()) command("stop");
                     handle.dispose();
@@ -663,13 +664,16 @@ function createMediaBackend(ports: MediaBackendPorts) {
                 var paused = phase === "paused" || sample.paused;
                 return function () {
                     if (!domainCurrent()) return null;
-                    return open({
+                    var previewRequest: any = {
                         context: context || undefined,
                         lane: "main",
                         paused: paused,
                         position: 0,
                         url: request.url,
-                    });
+                    };
+                    if (request.metadata !== undefined)
+                        previewRequest.metadata = request.metadata;
+                    return open(previewRequest);
                 };
             },
             restart: function (manual = true) {
@@ -703,7 +707,7 @@ function createMediaBackend(ports: MediaBackendPorts) {
                     phase === "paused" ||
                     (sample.ready >= 1 && sample.paused);
                 var savedPosition = live ? 0 : position;
-                var next = open({
+                var restartRequest: any = {
                     context: {
                         active: nextContext.active,
                         generation: nextContext.generation,
@@ -716,7 +720,10 @@ function createMediaBackend(ports: MediaBackendPorts) {
                     position: live ? 0 : sample.position,
                     timelineOffset: live ? 0 : position - sample.position,
                     url: request.url,
-                });
+                };
+                if (request.metadata !== undefined)
+                    restartRequest.metadata = request.metadata;
+                var next = open(restartRequest);
                 return next && next.active()
                     ? {
                           accepted: true,

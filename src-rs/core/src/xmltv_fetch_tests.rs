@@ -202,6 +202,130 @@ pub(super) fn gzip(bytes: &[u8]) -> Vec<u8> {
     encoder.finish().unwrap()
 }
 
+pub(super) fn xz(bytes: &[u8]) -> Vec<u8> {
+    use std::io::Write;
+    let mut encoder = xz2::write::XzEncoder::new(Vec::new(), 6);
+    encoder.write_all(bytes).unwrap();
+    encoder.finish().unwrap()
+}
+
+#[test]
+fn streamed_xz_ingest_matches_the_document_parser() {
+    let expected = parse_xmltv(STREAM_FIXTURE).unwrap();
+    let (channels, programs) =
+        parse_xmltv_stream_kind(xz(STREAM_FIXTURE.as_bytes()), Compression::Xz, false, None)
+            .unwrap();
+    assert_eq!(channels.len(), expected.0.len());
+    assert_eq!(channels["c1"].name, expected.0["c1"].name);
+    assert_eq!(channels["c1"].icon, expected.0["c1"].icon);
+    let rows = &programs["c1"];
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].start, expected.1["c1"][0].start);
+    assert_eq!(rows[0].stop, expected.1["c1"][0].stop);
+    assert_eq!(rows[0].title, "Новости & спорт");
+    assert_eq!(rows[0].desc, "Перед <raw>& после \"цитат\"");
+}
+
+#[test]
+fn streamed_xz_ingest_honors_the_decompressed_ceiling() {
+    let mut document = String::from("<tv>");
+    document.push_str(
+        &"<channel id=\"c1\"><display-name>Channel</display-name></channel>".repeat(140),
+    );
+    document.push_str("</tv>");
+    let content = xz(document.as_bytes());
+    let error = parse_xmltv_stream_kind_with_limit(content, Compression::Xz, false, None, 4096)
+        .unwrap_err();
+    assert_eq!(format!("{error:#}"), "EPG_XML_LIMIT");
+    assert_eq!(format!("{}", ingest_failure(error, false)), "EPG_XML_LIMIT");
+}
+
+#[test]
+fn streamed_xz_reports_truncated_or_corrupt_bodies_as_decode_failures() {
+    let mut truncated = xz(
+        b"<tv><channel id='a'><display-name>Channel</display-name></channel></tv>",
+    );
+    truncated.truncate(truncated.len() - 8);
+    let error = parse_xmltv_stream_kind(truncated, Compression::Xz, false, None).unwrap_err();
+    assert_eq!(format!("{}", ingest_failure(error, false)), "xz decode failed");
+}
+
+fn xz_crc32(bytes: &[u8]) -> u32 {
+    let mut crc = 0xffff_ffffu32;
+    for &byte in bytes {
+        crc ^= byte as u32;
+        for _ in 0..8 {
+            crc = if crc & 1 != 0 {
+                (crc >> 1) ^ 0xedb8_8320
+            } else {
+                crc >> 1
+            };
+        }
+    }
+    !crc
+}
+
+fn xz_with_dictionary_property(property: u8) -> Vec<u8> {
+    let mut out = Vec::new();
+    out.extend_from_slice(b"\xfd7zXZ\0");
+    let flags = [0u8, 1];
+    out.extend_from_slice(&flags);
+    out.extend_from_slice(&xz_crc32(&flags).to_le_bytes());
+    let fields = [0u8, 0x21, 1, property, 0, 0, 0];
+    out.push(((fields.len() + 4) / 4 - 1) as u8);
+    out.extend_from_slice(&fields);
+    out.extend_from_slice(&xz_crc32(&fields).to_le_bytes());
+    out
+}
+
+#[test]
+fn streamed_xz_accepts_concatenated_streams_and_rejects_oversized_dictionaries() {
+    let document = "<tv><channel id='a'><display-name>A</display-name></channel></tv>";
+    let (head, tail) = document.split_at(document.len() / 2);
+    let mut concatenated = xz(head.as_bytes());
+    concatenated.extend(xz(tail.as_bytes()));
+    let (channels, _) =
+        parse_xmltv_stream_kind(concatenated, Compression::Xz, false, None).unwrap();
+    assert_eq!(channels.len(), 1);
+    assert_eq!(channels["a"].name, "A");
+
+    // Property 36 requests a 1 GiB dictionary, beyond the explicit 128 MiB limit.
+    let error =
+        parse_xmltv_stream_kind(xz_with_dictionary_property(36), Compression::Xz, false, None)
+            .unwrap_err();
+    assert_eq!(format!("{}", ingest_failure(error, false)), "xz decode failed");
+}
+
+#[tokio::test]
+async fn xz_content_magic_is_detected_without_an_extension() {
+    let (url, task) = http_fixture(
+        200,
+        Duration::ZERO,
+        vec![(Duration::ZERO, xz(STREAM_FIXTURE.as_bytes()))],
+    )
+    .await;
+    let (channels, programs) = fetch_single(&url).await.unwrap();
+    assert_eq!(channels["c1"].name, "Канал & Co");
+    assert_eq!(programs["c1"][0].title, "Новости & спорт");
+    task.await.unwrap();
+}
+
+#[tokio::test]
+async fn xz_extension_is_detected_for_local_files() {
+    let directory = std::env::temp_dir().join(format!("ottplay-xz-{}", std::process::id()));
+    std::fs::create_dir_all(&directory).unwrap();
+    let path = directory.join("guide.xml.xz");
+    std::fs::write(&path, xz(STREAM_FIXTURE.as_bytes())).unwrap();
+    let (channels, _) = fetch_single(path.to_str().unwrap()).await.unwrap();
+    assert_eq!(channels["c1"].name, "Канал & Co");
+    // Content sniffing also works when the extension is misleading or absent.
+    let plain_path = directory.join("guide.xml");
+    std::fs::write(&plain_path, xz(STREAM_FIXTURE.as_bytes())).unwrap();
+    let (channels, _) = fetch_single(plain_path.to_str().unwrap()).await.unwrap();
+    assert_eq!(channels["c1"].name, "Канал & Co");
+    std::fs::remove_dir_all(directory).unwrap();
+}
+
 #[test]
 fn streamed_gzip_ingest_matches_the_document_parser() {
     let expected = parse_xmltv(STREAM_FIXTURE).unwrap();

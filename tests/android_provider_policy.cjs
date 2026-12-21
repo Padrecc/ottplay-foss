@@ -101,6 +101,7 @@ const privateModules = [
     "stalker-driver",
     "catalog-drivers",
     "catalog-xml",
+    "m3u-metadata",
     "media-catalog",
     "playlist-drivers",
     "edem-driver",

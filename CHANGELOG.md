@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.1.80] - 2026-12-20
+
+### Changes
+
+- Support ClearKey DRM in M3U playlists through the current
+  `#KODIPROP:inputstream.adaptive.drm` JSON format and the
+  `inputstream.adaptive.drm_legacy` format, including per-entry HTTP headers.
+  ClearKey playback requires Shaka mode; native HTML5 playback cannot apply
+  ClearKey or custom request headers. Browser engines also cannot override the
+  forbidden `Origin` and `Referer` headers, and playback logs a warning when a
+  playlist requests them.
+- Support XZ-compressed XMLTV EPG sources in the Rust guide core and server and
+  in the hosted browser EPG worker. The hosted server stores an accepted XZ
+  feed in its gzip-compatible disk cache form so older servers can still restore
+  the snapshot after a rollback.
+- Fix clocked multiview decoder stalls with FFmpeg 9.1 muxers by draining
+  blocked output pipes while keeping clock pacing and reporting a specific
+  terminal failure.
+- Pin the Android Kotlin Gradle plugin to 2.4.21 and bound Renovate updates
+  below the CodeQL Kotlin extractor ceiling.
+
+### Upgrade
+
+- No settings or storage migration is required.
+
+### Security
+
+- No new external service or credential storage is introduced. ClearKey DRM
+  metadata is parsed with bounded input and exposed only to playback.
+
 ## [1.1.79] - 2026-12-20
 
 ### Changes

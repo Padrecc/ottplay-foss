@@ -1656,7 +1656,7 @@ mod timed_io {
         ffi::CString,
         fs::{self, OpenOptions},
         os::{
-            fd::{AsRawFd, BorrowedFd},
+            fd::{AsFd, AsRawFd, BorrowedFd},
             unix::{
                 ffi::OsStrExt,
                 fs::{DirBuilderExt, OpenOptionsExt},
@@ -2061,8 +2061,29 @@ mod timed_io {
         Packet(PacketStats),
         Pending(PendingWatermark),
     }
+    pub(super) trait StatsInput: Read + Send {
+        fn drain_after_exit(
+            &mut self,
+            _done: &AtomicBool,
+            _cancel: &AtomicBool,
+            _binding: Option<&Binding>,
+        ) -> Result<(), DecoderError> {
+            Ok(())
+        }
+    }
+    impl StatsInput for File {}
+    impl StatsInput for DrainReader {
+        fn drain_after_exit(
+            &mut self,
+            done: &AtomicBool,
+            cancel: &AtomicBool,
+            binding: Option<&Binding>,
+        ) -> Result<(), DecoderError> {
+            DrainReader::drain_after_exit(self, done, cancel, binding)
+        }
+    }
     pub(super) struct StatsReader {
-        file: File,
+        file: Box<dyn StatsInput>,
         bytes: Vec<u8>,
         parser: StatsParser,
         kind: StreamKind,
@@ -2070,9 +2091,13 @@ mod timed_io {
         raw_bytes: u64,
     }
     impl StatsReader {
-        pub fn new(file: File, frame_bytes: usize, kind: StreamKind) -> Result<Self, DecoderError> {
+        pub fn new(
+            file: impl StatsInput + 'static,
+            frame_bytes: usize,
+            kind: StreamKind,
+        ) -> Result<Self, DecoderError> {
             Ok(Self {
-                file,
+                file: Box::new(file),
                 bytes: Vec::with_capacity(256),
                 parser: timed_error(StatsParser::new(frame_bytes as u32))?,
                 kind,
@@ -2102,6 +2127,14 @@ mod timed_io {
         ) -> Result<StatsEvent, DecoderError> {
             self.next_inner(done, cancel, binding, Some(witness))?
                 .ok_or(DecoderError::InvalidInput)
+        }
+        pub fn drain_after_exit(
+            &mut self,
+            done: &AtomicBool,
+            cancel: &AtomicBool,
+            binding: Option<&Binding>,
+        ) -> Result<(), DecoderError> {
+            self.file.drain_after_exit(done, cancel, binding)
         }
         fn next_inner(
             &mut self,
@@ -2242,9 +2275,184 @@ mod timed_io {
                 }
             }
             if presented && done.load(Ordering::Acquire) && state.drained && eof {
+                stats.drain_after_exit(done, cancel, binding)?;
                 return Ok(());
             }
             thread::sleep(Duration::from_millis(2));
+        }
+    }
+    struct DrainState {
+        bytes: VecDeque<u8>,
+        eof: bool,
+        error: bool,
+        polls: u64,
+    }
+    // Continuously drains a nonblocking producer pipe into a bounded byte
+    // window. Clock pacing may pause its consumer, but never pauses the producer
+    // side of the pipe: a full window applies backpressure at the declared bound
+    // instead of wedging unrelated outputs behind a blocked muxer write.
+    pub(super) struct DrainReader {
+        state: Arc<Mutex<DrainState>>,
+        stop: Arc<AtomicBool>,
+        handle: Option<thread::JoinHandle<()>>,
+    }
+    impl DrainReader {
+        pub fn new(
+            file: impl Read + AsFd + Send + 'static,
+            capacity: usize,
+            eof_terminal: bool,
+        ) -> Result<Self, DecoderError> {
+            if capacity == 0 {
+                return Err(DecoderError::InvalidInput);
+            }
+            nonblocking(file.as_fd())?;
+            let state = Arc::new(Mutex::new(DrainState {
+                bytes: VecDeque::with_capacity(capacity.min(64 * 1024)),
+                eof: false,
+                error: false,
+                polls: 0,
+            }));
+            let stop = Arc::new(AtomicBool::new(false));
+            let shared = state.clone();
+            let stopped = stop.clone();
+            let handle = thread::Builder::new()
+                .name("multiview-drain".into())
+                .spawn(move || {
+                    let mut file = file;
+                    let mut chunk = [0u8; 8192];
+                    loop {
+                        if stopped.load(Ordering::Acquire) {
+                            break;
+                        }
+                        let room = {
+                            let Ok(guard) = shared.lock() else {
+                                break;
+                            };
+                            if guard.error || guard.eof {
+                                break;
+                            }
+                            capacity.saturating_sub(guard.bytes.len())
+                        };
+                        if room == 0 {
+                            thread::sleep(Duration::from_millis(2));
+                            continue;
+                        }
+                        let want = room.min(chunk.len());
+                        match file.read(&mut chunk[..want]) {
+                            Ok(0) if eof_terminal => {
+                                if let Ok(mut guard) = shared.lock() {
+                                    guard.eof = true;
+                                    guard.polls = guard.polls.wrapping_add(1);
+                                }
+                                break;
+                            }
+                            Ok(0) => {
+                                if let Ok(mut guard) = shared.lock() {
+                                    guard.polls = guard.polls.wrapping_add(1);
+                                }
+                                thread::sleep(Duration::from_millis(2));
+                            }
+                            Ok(n) if n <= want => {
+                                if let Ok(mut guard) = shared.lock() {
+                                    guard.bytes.extend(&chunk[..n]);
+                                    guard.polls = guard.polls.wrapping_add(1);
+                                }
+                            }
+                            Ok(_) => {
+                                if let Ok(mut guard) = shared.lock() {
+                                    guard.error = true;
+                                }
+                                break;
+                            }
+                            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                                if let Ok(mut guard) = shared.lock() {
+                                    guard.polls = guard.polls.wrapping_add(1);
+                                }
+                                thread::sleep(Duration::from_millis(2));
+                            }
+                            Err(_) => {
+                                if let Ok(mut guard) = shared.lock() {
+                                    guard.error = true;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                })
+                .map_err(|_| DecoderError::Io)?;
+            Ok(Self {
+                state,
+                stop,
+                handle: Some(handle),
+            })
+        }
+        // After the child exits, wait for one complete drain poll and reject
+        // any byte it exposed past the already verified watermark.
+        pub(super) fn drain_after_exit(
+            &mut self,
+            _done: &AtomicBool,
+            cancel: &AtomicBool,
+            binding: Option<&Binding>,
+        ) -> Result<(), DecoderError> {
+            let start = self
+                .state
+                .lock()
+                .map_err(|_| DecoderError::Io)?
+                .polls;
+            let began = Instant::now();
+            loop {
+                check_clock_live(cancel, binding)?;
+                let state = self.state.lock().map_err(|_| DecoderError::Io)?;
+                if state.error {
+                    return Err(DecoderError::Io);
+                }
+                if state.polls != start {
+                    return if state.bytes.is_empty() {
+                        Ok(())
+                    } else {
+                        Err(DecoderError::InvalidInput)
+                    };
+                }
+                drop(state);
+                if began.elapsed() >= Duration::from_secs(5) {
+                    return Err(DecoderError::Stalled);
+                }
+                thread::sleep(Duration::from_millis(2));
+            }
+        }
+    }
+    impl Read for DrainReader {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            if buf.is_empty() {
+                return Ok(0);
+            }
+            let mut state = self
+                .state
+                .lock()
+                .map_err(|_| std::io::Error::from(std::io::ErrorKind::Other))?;
+            if state.error {
+                return Err(std::io::Error::from(std::io::ErrorKind::Other));
+            }
+            if !state.bytes.is_empty() {
+                let n = buf.len().min(state.bytes.len());
+                for slot in &mut buf[..n] {
+                    *slot = state.bytes.pop_front().unwrap_or(0);
+                }
+                return Ok(n);
+            }
+            if state.eof {
+                return Ok(0);
+            }
+            Err(std::io::ErrorKind::WouldBlock.into())
+        }
+    }
+    impl Drop for DrainReader {
+        fn drop(&mut self) {
+            self.stop.store(true, Ordering::Release);
+            if let Some(handle) = self.handle.take() {
+                let _ = handle.join();
+            }
         }
     }
     pub(super) fn raw(
@@ -3897,7 +4105,6 @@ impl Decoder {
         presentation: Option<Arc<PresentationClock>>,
         failed: &mut Option<Decoder>,
     ) -> Result<Self, DecoderError> {
-        use std::os::fd::AsFd;
         let frame_bytes = checked_frame_bytes(config)?;
         if video.generation() != generation {
             return Err(DecoderError::StaleGeneration);
@@ -3907,13 +4114,19 @@ impl Decoder {
             b.check(&b.context)?;
         }
         let pipes = timed_io::MetadataPipes::new(information.has_audio)?;
-        let video_stats = pipes.video.try_clone().map_err(|_| DecoderError::Io)?;
+        let video_stats = timed_io::DrainReader::new(
+            pipes.video.try_clone().map_err(|_| DecoderError::Io)?,
+            8 * 1024,
+            false,
+        )?;
         let audio_stats = pipes
             .audio
             .as_ref()
             .map(File::try_clone)
             .transpose()
-            .map_err(|_| DecoderError::Io)?;
+            .map_err(|_| DecoderError::Io)?
+            .map(|file| timed_io::DrainReader::new(file, 8 * 1024, false))
+            .transpose()?;
         let content = content_rect(information, config.frame_spec)?;
         let (video_graph, audio_graph) =
             timed_io::witness_graphs(config, content, &pipes, information.has_audio)?;
@@ -4050,10 +4263,21 @@ impl Decoder {
                 child.stderr.take(),
             )
         };
-        timed_io::nonblocking(stdout.as_fd())?;
-        if let Some(s) = &stderr {
-            timed_io::nonblocking(s.as_fd())?;
-        }
+        let video_capacity = frame_bytes
+            .checked_mul(4)
+            .ok_or(DecoderError::InvalidInput)?;
+        let mut stdout = timed_io::DrainReader::new(stdout, video_capacity, true)?;
+        let stderr = match stderr {
+            Some(s) => Some(timed_io::DrainReader::new(
+                s,
+                AUDIO_BLOCK
+                    .checked_mul(2)
+                    .and_then(|n| n.checked_mul(16))
+                    .ok_or(DecoderError::InvalidInput)?,
+                true,
+            )?),
+            None => None,
+        };
         let clock = Arc::new(SourceClock::with_presentation(
             information.has_audio,
             presentation,
@@ -5632,6 +5856,76 @@ mod tests {
     }
     #[cfg(unix)]
     #[test]
+    fn bounded_drain_reader_resumes_when_consumer_unpauses_and_preserves_eof() {
+        use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
+        use std::os::unix::net::UnixStream;
+        struct Spigot {
+            fd: File,
+            delivered: Arc<std::sync::atomic::AtomicUsize>,
+            limit: usize,
+        }
+        impl Read for Spigot {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                let done = self.delivered.load(Ordering::SeqCst);
+                if done >= self.limit {
+                    return Ok(0);
+                }
+                let n = buf.len().min(4).min(self.limit - done);
+                for (index, slot) in buf[..n].iter_mut().enumerate() {
+                    *slot = ((done + index) % 251) as u8;
+                }
+                self.delivered.fetch_add(n, Ordering::SeqCst);
+                Ok(n)
+            }
+        }
+        impl AsFd for Spigot {
+            fn as_fd(&self) -> BorrowedFd<'_> {
+                self.fd.as_fd()
+            }
+        }
+        let (dummy, _peer) = UnixStream::pair().unwrap();
+        let delivered = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let limit = 20usize;
+        let spigot = Spigot {
+            fd: File::from(OwnedFd::from(dummy)),
+            delivered: delivered.clone(),
+            limit,
+        };
+        let mut reader = timed_io::DrainReader::new(spigot, 4, true).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(1);
+        while delivered.load(Ordering::SeqCst) < 4 && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(2));
+        }
+        thread::sleep(Duration::from_millis(20));
+        assert_eq!(delivered.load(Ordering::SeqCst), 4);
+        let mut got = Vec::new();
+        let mut chunk = [0u8; 7];
+        while got.len() < limit && Instant::now() < deadline {
+            match reader.read(&mut chunk) {
+                Ok(0) => break,
+                Ok(n) => got.extend_from_slice(&chunk[..n]),
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    thread::sleep(Duration::from_millis(2));
+                }
+                Err(e) => panic!("unexpected drain error: {e:?}"),
+            }
+        }
+        assert_eq!(got, (0..limit).map(|i| (i % 251) as u8).collect::<Vec<_>>());
+        let mut eof = [0u8; 1];
+        while Instant::now() < deadline {
+            match reader.read(&mut eof) {
+                Ok(0) => break,
+                Ok(_) => panic!("drain returned bytes beyond declared limit"),
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    thread::sleep(Duration::from_millis(2));
+                }
+                Err(e) => panic!("unexpected drain error: {e:?}"),
+            }
+        }
+        assert_eq!(reader.read(&mut eof).unwrap(), 0);
+    }
+    #[cfg(unix)]
+    #[test]
     fn pending_stats_watermark_requires_exact_mux_records_and_committed_raw_bytes() {
         use std::io::Write;
         let pipes = timed_io::MetadataPipes::new(false).unwrap();
@@ -5729,6 +6023,41 @@ mod tests {
             panic!("pending fixture");
         };
         (pipes, reader, witness, proof)
+    }
+    #[cfg(unix)]
+    #[test]
+    fn drain_after_exit_rejects_a_trailing_stats_byte_on_a_real_pipe() {
+        use std::io::Write;
+        let done = AtomicBool::new(true);
+        let cancel = AtomicBool::new(false);
+        let clean = timed_io::MetadataPipes::new(false).unwrap();
+        let mut empty = timed_io::DrainReader::new(
+            clean.video.try_clone().unwrap(),
+            64,
+            false,
+        )
+        .unwrap();
+        assert_eq!(empty.drain_after_exit(&done, &cancel, None), Ok(()));
+
+        let pipes = timed_io::MetadataPipes::new(false).unwrap();
+        let mut stats = timed_io::StatsReader::new(
+            timed_io::DrainReader::new(pipes.video.try_clone().unwrap(), 64, false).unwrap(),
+            18432,
+            StreamKind::Video,
+        )
+        .unwrap();
+        // The drain worker may observe this byte before or after the call, but
+        // its next completed poll must expose it past the verified watermark.
+        pipes
+            .video
+            .try_clone()
+            .unwrap()
+            .write_all(b"V")
+            .unwrap();
+        assert_eq!(
+            stats.drain_after_exit(&done, &cancel, None),
+            Err(DecoderError::InvalidInput)
+        );
     }
     #[cfg(unix)]
     #[test]

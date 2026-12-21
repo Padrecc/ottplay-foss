@@ -70,6 +70,7 @@ module.exports = function sharedCoreRuntime(context, options = {}) {
         "src/provider/stalker-driver.ts",
         "src/provider/catalog-drivers.ts",
         "src/provider/catalog-xml.ts",
+        "src/provider/m3u-metadata.ts",
         "src/provider/media-catalog.ts",
         "src/provider/playlist-drivers.ts",
         "src/provider/edem-driver.ts",

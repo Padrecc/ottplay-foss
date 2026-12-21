@@ -240,6 +240,12 @@ function operatorMediaPlaylist(profile: string, data: string): void {
     try {
         runtime.mediaName = runtime.mediaName || "?";
         runtime.mediaRecords = [];
+        const metadataApi = runtime.__ottM3uMetadata;
+        const metadataIndex =
+            metadataApi && typeof metadataApi.scan === "function"
+                ? metadataApi.scan(data, "media")
+                : null;
+        const metadataSeen = Object.create(null);
         runtime.OttPlayCore.parsePlaylistMedia(data).forEach(function (
             entry: any
         ): void {
@@ -263,6 +269,20 @@ function operatorMediaPlaylist(profile: string, data: string): void {
                 stream_url: entry.url,
                 title: name,
             };
+            if (
+                metadataIndex &&
+                metadataApi &&
+                typeof metadataApi.take === "function"
+            ) {
+                const entryMetadata = metadataApi.take(
+                    metadataIndex,
+                    metadataSeen,
+                    entry.url
+                );
+                if (entryMetadata) metadataApi.attach(record, entryMetadata);
+                if (typeof metadataApi.register === "function")
+                    metadataApi.register(entry.url, entryMetadata);
+            }
             if (entry.generatedName)
                 record.__ottMediaLabel = {
                     heading: true,
@@ -369,16 +389,37 @@ function operatorParsePlaylist(data: string, complete: () => void): void {
         ids: [],
     });
     try {
-        operatorPublishCatalog(
-            runtime.OttPlayCore.parseProviderPlaylist(
-                data,
-                "generic",
-                function (url: string): number {
-                    return runtime.xxHash32S(url, true);
-                },
-                0
-            )
+        const catalog = runtime.OttPlayCore.parseProviderPlaylist(
+            data,
+            "generic",
+            function (url: string): number {
+                return runtime.xxHash32S(url, true);
+            },
+            0
         );
+        const metadataApi = runtime.__ottM3uMetadata;
+        if (
+            metadataApi &&
+            typeof metadataApi.scan === "function" &&
+            catalog &&
+            Array.isArray(catalog.entries)
+        ) {
+            const metadataIndex = metadataApi.scan(data, "generic");
+            const metadataSeen = Object.create(null);
+            catalog.entries.forEach(function (entry: any): void {
+                const entryMetadata = metadataApi.take(
+                    metadataIndex,
+                    metadataSeen,
+                    entry.url
+                );
+                const row = catalog.channels && catalog.channels[entry.id];
+                if (!row) return;
+                if (entryMetadata) metadataApi.attach(row, entryMetadata);
+                if (typeof metadataApi.register === "function")
+                    metadataApi.register(entry.url, entryMetadata);
+            });
+        }
+        operatorPublishCatalog(catalog);
     } catch (error) {
         runtime.console.log(error);
     }

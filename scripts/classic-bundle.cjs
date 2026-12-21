@@ -92,6 +92,7 @@ const CLASSIC_MODULES = [
     "build/provider/stalker-driver.js",
     "build/provider/catalog-drivers.js",
     "build/provider/catalog-xml.js",
+    "build/provider/m3u-metadata.js",
     "build/provider/media-catalog.js",
     "build/provider/playlist-drivers.js",
     "build/provider/edem-driver.js",
@@ -501,6 +502,9 @@ const CLASSIC_PRIVATE_MODULES = Object.freeze({
     ]),
     "build/provider/drivers.js": Object.freeze(["window.__ottProviderDrivers"]),
     "build/provider/edem-driver.js": Object.freeze(["window.__ottEdemDriver"]),
+    "build/provider/m3u-metadata.js": Object.freeze([
+        "window.__ottM3uMetadata",
+    ]),
     "build/provider/m3u-driver.js": Object.freeze(["window.__ottM3uDriver"]),
     "build/provider/m3u-settings.js": Object.freeze([
         "window.__ottM3uSettings",

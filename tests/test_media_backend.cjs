@@ -1202,7 +1202,8 @@ test("synchronous link resolution, failures and resolver reentry release the cor
 });
 
 test("restart reopens the original URL and preserves measured VOD position", (f) => {
-    const old = f.backend.open({ url: "movie" });
+    const metadata = { headers: { "User-Agent": "Selected" } };
+    const old = f.backend.open({ metadata, url: "movie" });
     f.playing(0, 42.5);
     const result = f.backend.restart();
     assert.equal(result.dispatched, true);
@@ -1210,6 +1211,7 @@ test("restart reopens the original URL and preserves measured VOD position", (f)
     assert.equal(result.paused, false);
     assert.equal(f.leases[1].request.url, "movie");
     assert.equal(f.leases[1].request.position, 42.5);
+    assert.deepEqual(f.leases[1].request.metadata, metadata);
     assert.equal(f.leases[0].disposed, 1);
     assert.equal(old.active(), false);
     const before = f.commands.length;
@@ -1453,7 +1455,8 @@ test("diagnostic preview owns one decoder without emitting old channel position 
 });
 test("diagnostic preview restores a paused live channel after explicit finish", (f) => {
     f.domain({ generation: 1, kind: "live", position: 0 });
-    const old = f.backend.open({ url: "live-source" });
+    const metadata = { headers: { "User-Agent": "Selected" } };
+    const old = f.backend.open({ metadata, url: "live-source" });
     f.playing();
     old.pause();
     const preview = f.backend.preview("diagnostic.mp4");
@@ -1461,6 +1464,7 @@ test("diagnostic preview restores a paused live channel after explicit finish", 
     preview.finish();
     assert.equal(f.leases.length, 3);
     assert.equal(f.leases[2].request.paused, true);
+    assert.deepEqual(f.leases[2].request.metadata, metadata);
 });
 for (const reason of ["stop", "replacement", "source"])
     test("diagnostic preview never restores after " + reason, (f) => {

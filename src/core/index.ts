@@ -1789,7 +1789,8 @@ function startCoreEngine(
     sourceUrl = url,
     transient = false,
     transport?: MediaSourceTransport,
-    notify?: (type: string) => void
+    notify?: (type: string) => void,
+    metadata?: any
 ): void {
     function retireCompatibility(next?: string): void {
         var previous = (window as any).__ottCoreCompatibilityUrl;
@@ -2049,7 +2050,10 @@ function startCoreEngine(
                     (transport !== "stream" &&
                         localTransport !== "stream" &&
                         (transient || plexHint === "file" || localFile)),
-                (!transient && plexHint === "mse") || !!coreCompat(url)
+                (!transient && plexHint === "mse") || !!coreCompat(url),
+                false,
+                0,
+                metadata
             );
             if (
                 localFile &&
@@ -2260,6 +2264,258 @@ function coreHlsConfig(config: any, url: string): any {
     if (timeout) config.manifestLoadingTimeOut = timeout;
     return config;
 }
+function corePlaybackHeaderName(value: any): string {
+    var key = String(value || "")
+        .trim()
+        .toLowerCase();
+    if (key === "http-user-agent" || key === "user-agent") return "User-Agent";
+    if (key === "http-referrer" || key === "http-referer" || key === "referer")
+        return "Referer";
+    if (key === "http-origin" || key === "origin") return "Origin";
+    return "";
+}
+function corePlaybackUrl(value: any): string {
+    if (typeof value !== "string") return "";
+    var text = value.trim();
+    if (!text || text.length > 8192) return "";
+    if (/[\x00-\x20\x7f]/.test(text)) return "";
+    if (!/^https?:\/\/[^/?#]+/i.test(text)) return "";
+    return text;
+}
+function corePlaybackHeaderValue(name: string, value: any): string {
+    if (typeof value !== "string") return "";
+    var text = value.trim();
+    if (
+        text.length >= 2 &&
+        ((text.charAt(0) === '"' && text.charAt(text.length - 1) === '"') ||
+            (text.charAt(0) === "'" && text.charAt(text.length - 1) === "'"))
+    )
+        text = text.slice(1, -1).trim();
+    if (!text || text.length > 2048) return "";
+    if (/[\x00-\x1f\x7f]/.test(text)) return "";
+    if (name === "Origin" || name === "Referer") return corePlaybackUrl(text);
+    return text;
+}
+function coreSanitizePlaybackHeaders(value: any): any {
+    if (!value || typeof value !== "object" || Array.isArray(value))
+        return null;
+    var result: any = null;
+    var keys = Object.keys(value).slice(0, 32);
+    for (var i = 0; i < keys.length; i++) {
+        var name = corePlaybackHeaderName(keys[i]);
+        if (!name) continue;
+        if (result && Object.prototype.hasOwnProperty.call(result, name))
+            continue;
+        var text = corePlaybackHeaderValue(name, value[keys[i]]);
+        if (!text) continue;
+        if (!result) result = {};
+        result[name] = text;
+    }
+    return result;
+}
+function coreSanitizePlaybackKeys(value: any): any {
+    if (!value || typeof value !== "object" || Array.isArray(value))
+        return null;
+    var names = Object.keys(value);
+    if (names.length > 64) return null;
+    var result: any = {};
+    for (var i = 0; i < names.length; i++) {
+        var kid = String(names[i]).trim();
+        var key =
+            typeof value[names[i]] === "string" ? value[names[i]].trim() : "";
+        if (!/^[0-9a-f]{32}$/i.test(kid) || !/^[0-9a-f]{32}$/i.test(key))
+            return null;
+        result[kid.toLowerCase()] = key.toLowerCase();
+    }
+    return result;
+}
+function coreSanitizePlaybackClearKey(value: any): any {
+    if (!value || typeof value !== "object" || Array.isArray(value))
+        return null;
+    if (value.clearKey && typeof value.clearKey === "object")
+        value = value.clearKey;
+    else if (value.clearkey && typeof value.clearkey === "object")
+        value = value.clearkey;
+    var rawKeys =
+        value.keys !== undefined
+            ? value.keys
+            : value.keyids !== undefined
+              ? value.keyids
+              : undefined;
+    var keys: any = null;
+    if (rawKeys !== undefined) {
+        keys = coreSanitizePlaybackKeys(rawKeys);
+        if (!keys) return null;
+    }
+    var rawLicense =
+        value.licenseUrl !== undefined
+            ? value.licenseUrl
+            : value.license_url !== undefined
+              ? value.license_url
+              : value.server_url !== undefined
+                ? value.server_url
+                : value.url !== undefined
+                  ? value.url
+                  : "";
+    var licenseUrl = "";
+    if (rawLicense !== "" && rawLicense !== null && rawLicense !== undefined) {
+        licenseUrl = corePlaybackUrl(rawLicense);
+        if (!licenseUrl) return null;
+    }
+    if (!keys && !licenseUrl) return null;
+    var result: any = {};
+    if (keys) result.keys = keys;
+    if (licenseUrl) result.licenseUrl = licenseUrl;
+    return result;
+}
+function coreSanitizePlaybackMetadata(value: any): any {
+    if (!value || typeof value !== "object" || Array.isArray(value))
+        return null;
+    var headers = coreSanitizePlaybackHeaders(
+        value.headers !== undefined
+            ? value.headers
+            : value.requestHeaders !== undefined
+              ? value.requestHeaders
+              : value.__ottRequestHeaders !== undefined
+                ? value.__ottRequestHeaders
+                : value.httpHeaders
+    );
+    var drmSource =
+        value.clearKey !== undefined
+            ? value.clearKey
+            : value.clearkey !== undefined
+              ? value.clearkey
+              : value.__ottClearKey !== undefined
+                ? value.__ottClearKey
+                : value.__ottDrm !== undefined
+                  ? value.__ottDrm
+                  : value.drm;
+    var clearKey = coreSanitizePlaybackClearKey(drmSource);
+    if (!headers && !clearKey) return null;
+    var result: any = {};
+    if (headers) result.headers = headers;
+    if (clearKey) result.clearKey = clearKey;
+    return result;
+}
+function coreResolvePlaybackMetadata(url: string, provided?: any): any {
+    if (provided !== undefined) return coreSanitizePlaybackMetadata(provided);
+    var metadata: any;
+    try {
+        var host = window as any;
+        var api = host.__ottM3uMetadata;
+        if (api && typeof api.resolve === "function") {
+            metadata = coreSanitizePlaybackMetadata(api.resolve(url));
+            if (metadata) return metadata;
+        }
+        var registry = host.__ottPlaybackMetadata;
+        if (
+            registry &&
+            typeof registry === "object" &&
+            Object.prototype.hasOwnProperty.call(registry, url)
+        ) {
+            metadata = coreSanitizePlaybackMetadata(registry[url]);
+            if (metadata) return metadata;
+        }
+        var channels = host.channels;
+        if (channels && typeof channels === "object") {
+            var currentId = host.curList && host.curList[host.primaryIndex];
+            if (currentId !== undefined && channels[currentId]) {
+                var currentRow = channels[currentId];
+                if (
+                    currentRow.url === url ||
+                    currentRow.cmd === url ||
+                    currentRow.stream_url === url
+                ) {
+                    metadata = coreSanitizePlaybackMetadata(currentRow);
+                    if (metadata) return metadata;
+                }
+            }
+            var ids = Object.keys(channels);
+            if (ids.length > 20000) ids = ids.slice(0, 20000);
+            for (var i = 0; i < ids.length; i++) {
+                var row = channels[ids[i]];
+                if (
+                    row &&
+                    (row.url === url ||
+                        row.cmd === url ||
+                        row.stream_url === url)
+                ) {
+                    metadata = coreSanitizePlaybackMetadata(row);
+                    if (metadata) return metadata;
+                }
+            }
+        }
+    } catch (_) {}
+    return null;
+}
+/** Browser engines cannot override these forbidden request headers. */
+function corePlaybackEngineHeaders(headers: any): any {
+    if (!headers || typeof headers !== "object") return null;
+    var result: any = null;
+    var unsupported: string[] = [];
+    Object.keys(headers).forEach(function (name) {
+        if (name === "Origin" || name === "Referer") {
+            if (unsupported.indexOf(name) < 0) unsupported.push(name);
+            return;
+        }
+        if (!result) result = {};
+        result[name] = headers[name];
+    });
+    if (unsupported.length) {
+        try {
+            console.warn(
+                "[Playback] Browser playback cannot override " +
+                    unsupported.join(", ") +
+                    " request headers; use a native or proxy transport for these playlist headers."
+            );
+        } catch (_) {}
+    }
+    return result;
+}
+function coreApplyPlaybackHeadersToXhr(xhr: any, headers: any): void {
+    if (!xhr || !headers || typeof xhr.setRequestHeader !== "function") return;
+    Object.keys(headers).forEach(function (name) {
+        xhr.setRequestHeader(name, headers[name]);
+    });
+}
+function coreApplyPlaybackHeadersToShaka(player: any, headers: any): void {
+    if (!player || !headers) return;
+    try {
+        var engine =
+            typeof player.getNetworkingEngine === "function"
+                ? player.getNetworkingEngine()
+                : player.networkingEngine;
+        if (!engine || typeof engine.registerRequestFilter !== "function")
+            return;
+        engine.registerRequestFilter(function (_type: any, request: any) {
+            if (!request || typeof request !== "object") return;
+            if (!request.headers || typeof request.headers !== "object")
+                request.headers = {};
+            Object.keys(headers).forEach(function (name) {
+                request.headers[name] = headers[name];
+            });
+        });
+    } catch (_) {}
+}
+function coreShakaDrmConfig(metadata: any): any {
+    if (!metadata || !metadata.clearKey) return null;
+    var clearKey = metadata.clearKey;
+    var keys = clearKey.keys;
+    var licenseUrl = clearKey.licenseUrl;
+    var drm: any = null;
+    if (keys && Object.keys(keys).length) {
+        drm = { clearKeys: {} };
+        Object.keys(keys).forEach(function (kid) {
+            drm.clearKeys[kid] = keys[kid];
+        });
+    }
+    if (licenseUrl) {
+        if (!drm) drm = {};
+        drm.servers = {};
+        drm.servers["org.w3.clearkey"] = licenseUrl;
+    }
+    return drm;
+}
 /**
  * Start main-video playback using hls.js, Shaka, or native HTML5.
  * Configure transport, resume seeking, and session-scoped Auto HLS fallback.
@@ -2279,9 +2535,14 @@ function startCorePlayback(
     nativeFile = false,
     forceMse = false,
     engineLoaded = false,
-    liveShown = 0
+    liveShown = 0,
+    playbackMetadata?: any
 ): void {
     forceMse = forceMse || (!nativeFile && coreNormalizedMse(originalUrl));
+    var playbackMeta = coreResolvePlaybackMetadata(
+        originalUrl || url,
+        playbackMetadata
+    );
     // An engine replacement must not inherit the previous start gate.
     cancelCoreStartGate();
     if (coreCompat(url)) (window as any).__ottCoreCompatibilityUrl = url;
@@ -2327,7 +2588,9 @@ function startCorePlayback(
                     originalUrl,
                     nativeFile,
                     forceMse,
-                    requestedPreference === playerMode
+                    requestedPreference === playerMode,
+                    0,
+                    playbackMeta
                 );
             });
             return;
@@ -2408,6 +2671,14 @@ function startCorePlayback(
             overrideNative: false,
             startLevel: -1,
         };
+        if (playbackMeta && playbackMeta.headers) {
+            var hlsHeaders = corePlaybackEngineHeaders(playbackMeta.headers);
+            if (hlsHeaders) {
+                hlsConfig.xhrSetup = function (xhr: any): void {
+                    coreApplyPlaybackHeadersToXhr(xhr, hlsHeaders);
+                };
+            }
+        }
         if (limits.maxHeight || limits.maxBitrate)
             hlsConfig.autoStartLoad = false;
         // HLS owns the initial seek after its first fragment is buffered.
@@ -2700,14 +2971,23 @@ function startCorePlayback(
             ? new shaka.Player()
             : new shaka.Player(video);
         window.player = playbackShaka;
-        if (typeof playbackShaka.configure === "function")
-            playbackShaka.configure({
+        if (typeof playbackShaka.configure === "function") {
+            var shakaConfig: any = {
                 restrictions: {
                     maxBandwidth: limits.maxBitrate || Infinity,
                     maxHeight: limits.maxHeight || Infinity,
                 },
                 streaming: bufferPolicy.shaka,
-            });
+            };
+            var shakaDrm = coreShakaDrmConfig(playbackMeta);
+            if (shakaDrm) shakaConfig.drm = shakaDrm;
+            playbackShaka.configure(shakaConfig);
+        }
+        if (playbackMeta && playbackMeta.headers) {
+            var shakaHeaders = corePlaybackEngineHeaders(playbackMeta.headers);
+            if (shakaHeaders)
+                coreApplyPlaybackHeadersToShaka(playbackShaka, shakaHeaders);
+        }
         var restoringTracks = false;
         var restoreTracks = function (): void {
             if (
@@ -2889,7 +3169,8 @@ function startCorePlayback(
                                 false,
                                 false,
                                 false,
-                                shownLive
+                                shownLive,
+                                playbackMeta
                             );
                         },
                         loadHls: function (ready) {
@@ -3006,11 +3287,15 @@ function stopCoreEngine(): void {
  * Side effects: Sets video!.pause().
  */
 /** Device ABI delegates to the backend's current lease. */
-export function stbPlay(url: string, position?: number): void {
+export function stbPlay(url: string, position?: number, metadata?: any): void {
     if (stbIsStandby()) return;
     var playback = (window as any).__ottClassicPlayback;
     if (playback) playback.importLegacy();
-    getCoreMediaBackend().open({ position: position, url: url });
+    var openRequest: any = { position: position, url: url };
+    var resolved = coreResolvePlaybackMetadata(url, metadata);
+    // Preserve an explicit absence through native/backend restart paths.
+    openRequest.metadata = resolved;
+    getCoreMediaBackend().open(openRequest);
 }
 export function stbStop(): void {
     (window as any).__ottGlobalFavorites?.navigation?.retire();
@@ -5104,7 +5389,8 @@ function openCoreEngineLease(
                 request.transport,
                 function (type) {
                     if (active()) event(type);
-                }
+                },
+                request.metadata
             );
     } catch (error) {
         lease.dispose();

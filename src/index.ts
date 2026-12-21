@@ -3111,7 +3111,11 @@ function _playChannel(
     updateChannelInfo(channelId);
     if (settings.infoSwitch) showChannelInfo(settings.infoTimeout, null);
     if (typeof setPlayer === "function") setPlayer();
-    stbPlay(getChannelUrl(channelId), resume && resume.position);
+    stbPlay(
+        getChannelUrl(channelId),
+        resume && resume.position,
+        w.channels && w.channels[channelId]
+    );
     clearTimeout(w._tmedia);
     w._tmedia = setTimeout(checkMedia, 2000);
     return true;
@@ -3253,7 +3257,8 @@ function _playMedia(
         )
             return;
     }
-    stbPlay(streamUrl, startupPosition);
+    // The selected record is authoritative even when it carries no metadata.
+    stbPlay(streamUrl, startupPosition, item);
     if (typeof (window as any).__ottClassicPlayback?.programme === "function")
         updateMediaInfo();
     if (resumePos && !media.resumeStartup)
@@ -5580,7 +5585,9 @@ window.previewChId = function (chId: number): void {
                 w.stbPlay(
                     typeof w.getChannelUrl === "function"
                         ? w.getChannelUrl(chId)
-                        : null
+                        : null,
+                    undefined,
+                    w.channels && w.channels[chId]
                 );
         }),
         500

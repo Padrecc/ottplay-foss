@@ -951,6 +951,31 @@ test("projection and playlist decoding reentry cannot publish the previous accou
     assert.equal(d.stream(42), "");
 });
 
+test("generic operator playlist aligns metadata after a dropped orphan URL", () => {
+    const f = fixture({
+        all4youcfg: JSON.stringify({ m3u: "https://list.test/orphan.m3u" }),
+    });
+    f.mount("all4you");
+    let completed = 0;
+    f.host.getChannelsArray(() => completed++);
+    const shared = "https://stream.test/shared";
+    f.requests[0].resolve(
+        "#EXTM3U\n" +
+            shared +
+            "\n" +
+            '#EXTVLCOPT:http-user-agent="GenericAgent"\n' +
+            "#EXTINF:-1,One\n" +
+            shared +
+            "\n"
+    );
+    assert.equal(completed, 1);
+    const rows = Object.values(f.host.channels);
+    assert.equal(rows.length, 1);
+    assert.deepEqual(clone(rows[0].__ottRequestHeaders), {
+        "User-Agent": "GenericAgent",
+    });
+});
+
 test("recursive editor save is cancelled synchronously and the visible draft remains retryable", () => {
     const f = fixture(stored()),
         d = f.mount("xtream"),

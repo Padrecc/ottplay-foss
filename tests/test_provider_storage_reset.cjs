@@ -72,7 +72,7 @@ const code = bundle
           "loadProv",
           "pdsa",
           ...policyNames,
-          ...visibilityNames.map(runtimeName),
+          ...visibilityNames.map((name) => runtimeName(name)),
           ...aliasNames,
       ]).code
     : [
@@ -150,6 +150,7 @@ require("./helpers/private-runtime.cjs")(
 );
 for (const module of [
     "catalog-xml",
+    "m3u-metadata",
     "media-catalog",
     "playlist-drivers",
     "edem-driver",

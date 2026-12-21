@@ -82,7 +82,7 @@
                     ? "local storage is unavailable or full."
                     : /LIMIT$/.test(code)
                       ? "exceeds the device processing limit. Use a smaller source or archive window."
-                      : /^EPG_(GZIP|XML|UTF8)/.test(code)
+                      : /^EPG_(GZIP|XZ|XML|UTF8)/.test(code)
                         ? "archive or XML is invalid."
                         : "processing stopped. Retry and check browser support.";
         return host._("EPG " + message, status.httpStatus);

@@ -44,6 +44,13 @@
       "allowedVersions": "/^8\\./"
     },
     {
+      "description": "Bound Kotlin toolchain updates below the CodeQL Kotlin extractor ceiling.",
+      "matchManagers": ["gradle"],
+      "matchFileNames": ["android/build.gradle"],
+      "matchPackageNames": ["/^org\\.jetbrains\\.kotlin(?::|\\.)/"],
+      "allowedVersions": ">=2.4.21 <2.4.30"
+    },
+    {
       "description": "Keep the API 22 flavor on AppCompat 1.7.1; 1.8 requires API 23. Review the AAR manifests before changing this compatibility boundary.",
       "matchManagers": ["gradle"],
       "matchFileNames": ["android/compat/variables.gradle"],

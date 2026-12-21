@@ -1507,6 +1507,54 @@ function createOperatorDriver(
                                         ports.hash,
                                         0
                                     );
+                                    var metadataApi = (window as any)
+                                        .__ottM3uMetadata;
+                                    if (
+                                        metadataApi &&
+                                        typeof metadataApi.scan ===
+                                            "function" &&
+                                        next &&
+                                        next.channels
+                                    ) {
+                                        var metadataIndex = metadataApi.scan(
+                                            data,
+                                            "generic"
+                                        );
+                                        var metadataSeen = Object.create(null);
+                                        Object.keys(next.channels).forEach(
+                                            function (id: string) {
+                                                var row = next.channels[id];
+                                                if (!row) return;
+                                                var entryUrl =
+                                                    typeof row.url === "string"
+                                                        ? row.url
+                                                        : typeof row.cmd ===
+                                                            "string"
+                                                          ? row.cmd
+                                                          : "";
+                                                if (!entryUrl) return;
+                                                var entryMetadata =
+                                                    metadataApi.take(
+                                                        metadataIndex,
+                                                        metadataSeen,
+                                                        entryUrl
+                                                    );
+                                                if (entryMetadata)
+                                                    metadataApi.attach(
+                                                        row,
+                                                        entryMetadata
+                                                    );
+                                                if (
+                                                    typeof metadataApi.register ===
+                                                    "function"
+                                                )
+                                                    metadataApi.register(
+                                                        entryUrl,
+                                                        entryMetadata
+                                                    );
+                                            }
+                                        );
+                                    }
                                 } catch (_) {}
                                 if (!scope.active()) return;
                                 catalog = next;

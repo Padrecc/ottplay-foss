@@ -195,7 +195,12 @@ function createM3uProviderDriver(
             });
         return result;
     }
-    function matchingPlan(parsed: any): any {
+    function matchingPlan(
+        parsed: any,
+        metadataIndex?: any,
+        metadataSeen?: any
+    ): any {
+        var metadataApi = (window as any).__ottM3uMetadata;
         var plan: any = {
             aliases: Object.create(null),
             guide: [],
@@ -265,6 +270,20 @@ function createM3uProviderDriver(
             row.channel_name = name;
             // Only explicit playlist metadata is portable Favorites identity.
             row.__ottFavoriteTvgId = attribute(entry.raw, "tvg-id") || "";
+            if (
+                metadataIndex &&
+                metadataApi &&
+                typeof metadataApi.take === "function"
+            ) {
+                var entryMetadata = metadataApi.take(
+                    metadataIndex,
+                    metadataSeen,
+                    entry.url
+                );
+                if (entryMetadata) metadataApi.attach(row, entryMetadata);
+                if (typeof metadataApi.register === "function")
+                    metadataApi.register(entry.url, entryMetadata);
+            }
             var sources: any[] = [];
             sourceIds(attribute(entry.raw, "tvg-source"), true, sources);
             sourceIds(attribute(entry.raw, "url-tvg"), true, sources);
@@ -626,7 +645,16 @@ function createM3uProviderDriver(
                         ports.m3u.hashUrl,
                         parseInt(String(slot.rechours), 10)
                     );
-                    plan = matchingPlan(parsed);
+                    var metadataApi = (window as any).__ottM3uMetadata;
+                    var metadataIndex =
+                        metadataApi && typeof metadataApi.scan === "function"
+                            ? metadataApi.scan(text, "m3u")
+                            : null;
+                    plan = matchingPlan(
+                        parsed,
+                        metadataIndex,
+                        Object.create(null)
+                    );
                 } catch (_) {
                     complete("m3u-processing");
                     return;

@@ -212,6 +212,7 @@ function uiFixture(backing = storage()) {
     );
     for (const module of [
         "catalog-xml",
+        "m3u-metadata",
         "media-catalog",
         "playlist-drivers",
         "edem-driver",

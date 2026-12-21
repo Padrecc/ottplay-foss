@@ -11,6 +11,80 @@ const { chromium } = require("playwright");
 const { artifacts } = require("../scripts/hosted-epg.cjs");
 const root = path.resolve(__dirname, "..");
 const generated = artifacts();
+function crc32(data) {
+    let crc = 0xffffffff;
+    for (const byte of data) {
+        crc ^= byte;
+        for (let bit = 0; bit < 8; bit++)
+            crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+}
+function le32(value) {
+    const out = Buffer.alloc(4);
+    out.writeUInt32LE(value >>> 0);
+    return out;
+}
+function vli(value) {
+    const bytes = [];
+    do {
+        let byte = value % 128;
+        value = Math.floor(value / 128);
+        if (value) byte |= 128;
+        bytes.push(byte);
+    } while (value);
+    return Buffer.from(bytes);
+}
+// Build a standards-compliant XZ stream with stored LZMA2 chunks. Tests can
+// exercise XZ container handling and worker content sniffing without xz(1).
+function xzStored(data) {
+    const bytes = Buffer.isBuffer(data) ? data : Buffer.from(data);
+    const chunks = [];
+    for (let offset = 0; offset < bytes.length; offset += 65536) {
+        const part = bytes.subarray(offset, offset + 65536);
+        const size = part.length - 1;
+        chunks.push(Buffer.from([offset ? 2 : 1, size >> 8, size & 255]), part);
+    }
+    if (!bytes.length) chunks.push(Buffer.from([0]));
+    chunks.push(Buffer.from([0]));
+    const compressed = Buffer.concat(chunks);
+    const headerFields = Buffer.from([2, 0, 0x21, 1, 0, 0, 0, 0]);
+    const header = Buffer.concat([headerFields, le32(crc32(headerFields))]);
+    const padding = Buffer.alloc((4 - (compressed.length % 4)) % 4);
+    const check = le32(crc32(bytes));
+    const unpadded = header.length + compressed.length + check.length;
+    const indexFields = Buffer.concat([
+        Buffer.from([0, 1]),
+        vli(unpadded),
+        vli(bytes.length),
+    ]);
+    const indexPadding = Buffer.alloc((4 - (indexFields.length % 4)) % 4);
+    const indexBody = Buffer.concat([indexFields, indexPadding]);
+    const index = Buffer.concat([indexBody, le32(crc32(indexBody))]);
+    const flags = Buffer.from([0, 1]);
+    const streamHeaderFields = Buffer.from([
+        0xfd, 0x37, 0x7a, 0x58, 0x5a, 0, 0, 1,
+    ]);
+    const streamHeader = Buffer.concat([
+        streamHeaderFields,
+        le32(crc32(flags)),
+    ]);
+    const footerFields = Buffer.concat([le32(index.length / 4 - 1), flags]);
+    const footer = Buffer.concat([
+        le32(crc32(footerFields)),
+        footerFields,
+        Buffer.from([0x59, 0x5a]),
+    ]);
+    return Buffer.concat([
+        streamHeader,
+        header,
+        compressed,
+        padding,
+        check,
+        index,
+        footer,
+    ]);
+}
 const workerAst = ts.createSourceFile(
     "epg-worker.ts",
     fs.readFileSync(path.join(root, "src/hosted/epg-worker.ts"), "utf8"),
@@ -85,6 +159,67 @@ for (const channelSupport of ["available", "absent", "throws"]) {
 console.log(
     "PASS hosted EPG parser yielding, legacy fallback and queued close"
 );
+// Decode a small deterministic LZMA2/CRC64 fixture through the shipped pull
+// decoder and exercise the stored-XZ builder used by the browser feed tests.
+const xzDecoderSource = ts.transpileModule(
+    workerAst.statements
+        .find(
+            (node) =>
+                ts.isFunctionDeclaration(node) &&
+                node.name.text === "createHostedXzDecoder"
+        )
+        .getText(workerAst),
+    { compilerOptions: { target: ts.ScriptTarget.ES5 } }
+).outputText;
+// Test-only compilation of the repository's own decoder source; no external input.
+// biome-ignore format: keep the NOSONAR marker on the Function call line.
+const createXzDecoder = new Function( // NOSONAR repository fixture source
+    xzDecoderSource + "\nreturn createHostedXzDecoder;"
+)();
+function decodeXz(bytes) {
+    const decoder = createXzDecoder(new Uint8Array(bytes)); // NOSONAR test-only factory
+    const parts = [];
+    while (!decoder.done) parts.push(Buffer.from(decoder.read()));
+    return Buffer.concat(parts);
+}
+{
+    const xml =
+        '<?xml version="1.0"?><tv><channel id="18"><display-name>РЕН ТВ HD</display-name></channel><programme channel="18" start="20260101000000 +0000" stop="20260101010000 +0000"><title>Now &amp; next</title></programme></tv>';
+    const compressed = Buffer.from(
+        "/Td6WFoAAATm1rRGBMCiAd4BIQEWAAAAAAAAADV7KrfgAN0Aml0AHg/LhxHYzmaRD4Meyv17M9R/6bfb46w0RSH+p5SdJzPXMpFWaQFpHF5KEHXGuMAA7vPZdOA4xmiaTi2eWG76loe5GW21IM6/vp1wv2jblObxVyjcgZdWla1Wi9qFFIiIg0yGw40grDd5xAIEi6mR+w63t7WLvdZpO7yVZiIAcydh0NZvorcXsrXXOSUJfMs8E9ldyx1u7QcWbgAAAA0PyTyNQPsAAAG+Ad4BAAD1K7wZscRn+wIAAAAABFla",
+        "base64"
+    );
+    assert.equal(decodeXz(compressed).toString(), xml);
+    assert.equal(decodeXz(xzStored(xml)).toString(), xml);
+    // Terminal literal leaves the range coder needing its final normalized byte.
+    assert.equal(
+        decodeXz(
+            Buffer.from(
+                "/Td6WFoAAAFpIt42AgAhAQAAAAA3J5fWAQADPHR2L+AAAAAFXQAe//wAAAB1pK/FAAEkBQKgBKGQQpkNAQAAAAABWVo=",
+                "base64"
+            )
+        ).toString(),
+        "<tv/>"
+    );
+    // SHA-256 check with 56 post-padding bytes exercises the two-block finish.
+    assert.equal(
+        decodeXz(
+            Buffer.from(
+                "/Td6WFoAAArh+wyhBMAUOCEBFgAAAAAAAAAAANm4OPbgADcADF0AHh0KwvFDDBPfUAAAACm1gC/YGq91xlVKi/O68o6WkoqA3fJ9iNe5ewG4S0vXAAFIOLjIJDAYm0uaAQAAAAAKWVo=",
+                "base64"
+            )
+        ).toString(),
+        "<tv/>" + " ".repeat(51)
+    );
+    for (const bad of [
+        Buffer.alloc(0),
+        compressed.subarray(0, compressed.length - 4),
+        Buffer.from(compressed).fill(0, 12, 16),
+        Buffer.from(compressed).fill(0, compressed.length - 1),
+    ])
+        assert.throws(() => decodeXz(bad), /EPG_XZ/);
+}
+console.log("PASS hosted EPG XZ pull decoder fixture and corruption checks");
 // A cache reopened near expiry must keep its original refresh deadline. Drive
 // the actual load/schedule paths without waiting two hours or fetching a feed.
 const cacheScheduleSource = ts.transpileModule(
@@ -1969,6 +2104,44 @@ const server = http.createServer((request, response) => {
                 failure + " must preserve good snapshot"
             );
         }
+
+        // XZ is detected by magic even on the existing .gz URL, decoded by the
+        // actual worker, and corrupt XZ reports the archive error while keeping cache.
+        status = 200;
+        body = xzStored(base);
+        await page.evaluate(() => expire());
+        await page.evaluate(() => {
+            makeWorker();
+            configure();
+        });
+        const xzReady = await page.evaluate(() => waitMessage("ready"));
+        assert.equal(xzReady.stale, true);
+        const xzFresh = await page.evaluate(() => waitMessage("ready"));
+        assert.equal(xzFresh.stale, false);
+        assert.deepEqual(
+            (await page.evaluate(() => getGuide("long"))).map(
+                (row) => row.name
+            ),
+            ["Archive", "Now & next", "Later"]
+        );
+        await page.evaluate(() => expire());
+        body = xzStored(base).subarray(0, -6);
+        await page.evaluate(() => {
+            makeWorker();
+            configure();
+        });
+        assert.equal(
+            (await page.evaluate(() => waitMessage("ready"))).stale,
+            true
+        );
+        const xzError = await page.evaluate(() => waitMessage("error"));
+        assert.equal(xzError.code, "EPG_XZ");
+        assert.equal(xzError.cached, true);
+        assert.equal(
+            (await page.evaluate(() => getGuide("long"))).length,
+            3,
+            "invalid XZ must preserve good snapshot"
+        );
 
         // Two same-origin workers are independent tabs. Only one owns a refresh;
         // both read the newly committed pointer even when their in-memory state is old.

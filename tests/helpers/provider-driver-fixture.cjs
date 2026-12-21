@@ -109,6 +109,7 @@ function fixture(initial = {}) {
     privateRuntime(host, "src/provider/stalker-driver.ts");
     privateRuntime(host, "src/provider/catalog-drivers.ts");
     privateRuntime(host, "src/provider/catalog-xml.ts");
+    privateRuntime(host, "src/provider/m3u-metadata.ts");
     privateRuntime(host, "src/provider/media-catalog.ts");
     privateRuntime(host, "src/provider/playlist-drivers.ts");
     privateRuntime(host, "src/provider/edem-driver.ts");

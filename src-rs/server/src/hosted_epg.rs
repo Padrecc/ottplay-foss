@@ -16,7 +16,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::{
     collections::HashSet,
-    io::Read,
+    io::{Read, Write},
     sync::{Arc, Mutex},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -35,6 +35,7 @@ const SOURCE_URL: &str = "https://cdn.epg.one/epg2.xml.gz";
 const REFRESH_MS: u64 = 7_200_000;
 const WIRE_LIMIT: usize = 96 * 1024 * 1024;
 const XML_LIMIT: usize = 512 * 1024 * 1024;
+const XZ_MEMORY_LIMIT: u64 = 128 * 1024 * 1024;
 const MAX_ROWS: usize = 20_000;
 const MAX_ROW_BYTES: usize = 8 * 1024 * 1024;
 const MAX_CURRENT_BYTES: usize = 2 * 1024 * 1024;
@@ -793,9 +794,11 @@ async fn fetch_snapshot(
     );
     let fresh = now_ms();
     tokio::task::spawn_blocking(move || {
-        let snapshot = decode_snapshot(&bytes, fresh)?;
+        let raw = decompress_snapshot(&bytes)?;
+        let snapshot = parse_snapshot(&raw, fresh)?;
         if let Some(cache) = cache {
-            if cache.save(&bytes, fresh).is_err() {
+            let cache_body = cache_compatible_body(bytes, &raw)?;
+            if cache.save(&cache_body, fresh).is_err() {
                 eprintln!(
                     "[Hosted EPG] disk cache update failed; keeping accepted memory snapshot"
                 );
@@ -806,24 +809,53 @@ async fn fetch_snapshot(
     .await?
 }
 
-fn decode_snapshot(bytes: &[u8], fresh: u64) -> anyhow::Result<Snapshot> {
-    let decode_started = Instant::now();
+fn decompress_snapshot(bytes: &[u8]) -> anyhow::Result<Vec<u8>> {
     let mut raw = Vec::new();
     if bytes.starts_with(&[31, 139]) {
-        flate2::read::GzDecoder::new(&bytes[..])
+        flate2::read::GzDecoder::new(bytes)
             .take((XML_LIMIT + 1) as u64)
             .read_to_end(&mut raw)?;
+    } else if bytes.starts_with(&[0xfd, b'7', b'z', b'X', b'Z', 0]) {
+        xz2::read::XzDecoder::new_stream(
+            bytes,
+            xz2::stream::Stream::new_auto_decoder(
+                XZ_MEMORY_LIMIT,
+                xz2::stream::CONCATENATED,
+            )?,
+        )
+        .take((XML_LIMIT + 1) as u64)
+        .read_to_end(&mut raw)?;
     } else {
         raw.extend_from_slice(bytes);
     }
     anyhow::ensure!(raw.len() <= XML_LIMIT, "EPG_XML_LIMIT");
-    let xml = std::str::from_utf8(&raw)?;
+    Ok(raw)
+}
+
+fn parse_snapshot(raw: &[u8], fresh: u64) -> anyhow::Result<Snapshot> {
+    let decode_started = Instant::now();
+    let xml = std::str::from_utf8(raw)?;
     eprintln!(
         "[Hosted EPG] phase=decode elapsedMs={} bytes={}",
         decode_started.elapsed().as_millis(),
         raw.len()
     );
     Snapshot::from_xml(xml, fresh)
+}
+
+fn decode_snapshot(bytes: &[u8], fresh: u64) -> anyhow::Result<Snapshot> {
+    parse_snapshot(&decompress_snapshot(bytes)?, fresh)
+}
+
+// Older servers can only read gzip or plain cached XML. Persist an XZ feed in
+// gzip form so a rollback still has a readable bootstrap snapshot.
+fn cache_compatible_body(bytes: Vec<u8>, raw: &[u8]) -> anyhow::Result<Vec<u8>> {
+    if !bytes.starts_with(&[0xfd, b'7', b'z', b'X', b'Z', 0]) {
+        return Ok(bytes);
+    }
+    let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    encoder.write_all(raw)?;
+    Ok(encoder.finish()?)
 }
 
 pub fn enabled() -> anyhow::Result<bool> {
@@ -1898,6 +1930,91 @@ mod tests {
         let status = response.status();
         let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
         (status, serde_json::from_slice(&bytes).unwrap())
+    }
+
+    #[test]
+    fn decode_snapshot_accepts_gzip_xz_and_plain_xml() {
+        use std::io::Write;
+        let gzip = {
+            let mut encoder =
+                flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+            encoder.write_all(XML.as_bytes()).unwrap();
+            encoder.finish().unwrap()
+        };
+        let xz = {
+            let mut encoder = xz2::write::XzEncoder::new(Vec::new(), 6);
+            encoder.write_all(XML.as_bytes()).unwrap();
+            encoder.finish().unwrap()
+        };
+        for bytes in [XML.as_bytes().to_vec(), gzip, xz] {
+            let decoded = decode_snapshot(&bytes, NOW).unwrap();
+            assert_eq!(decoded.channels.len(), 4);
+            assert_eq!(decoded.programs["ren"].len(), 1);
+        }
+        // Truncated containers fail instead of producing a partial snapshot.
+        let mut truncated = {
+            let mut encoder = xz2::write::XzEncoder::new(Vec::new(), 6);
+            encoder.write_all(XML.as_bytes()).unwrap();
+            encoder.finish().unwrap()
+        };
+        truncated.truncate(truncated.len() - 4);
+        assert!(decode_snapshot(&truncated, NOW).is_err());
+
+        // Concatenated XZ streams remain valid, while an oversized dictionary is
+        // rejected by the explicit decoder memory limit.
+        let (head, tail) = XML.split_at(XML.find("<programme").unwrap());
+        let mut concatenated = Vec::new();
+        for part in [head.as_bytes(), tail.as_bytes()] {
+            let mut encoder = xz2::write::XzEncoder::new(Vec::new(), 6);
+            encoder.write_all(part).unwrap();
+            concatenated.extend(encoder.finish().unwrap());
+        }
+        assert!(decode_snapshot(&concatenated, NOW).is_ok());
+        let mut flags = Vec::new();
+        flags.extend_from_slice(&[0u8, 1]);
+        let mut dictionary = Vec::new();
+        dictionary.extend_from_slice(b"\xfd7zXZ\0");
+        dictionary.extend_from_slice(&flags);
+        dictionary.extend_from_slice(&xz_test_crc32(&flags).to_le_bytes());
+        let fields = [0u8, 0x21, 1, 36, 0, 0, 0];
+        dictionary.push(((fields.len() + 4) / 4 - 1) as u8);
+        dictionary.extend_from_slice(&fields);
+        dictionary.extend_from_slice(&xz_test_crc32(&fields).to_le_bytes());
+        assert!(decode_snapshot(&dictionary, NOW).is_err());
+    }
+
+    #[test]
+    fn cache_body_normalizes_xz_to_gzip_for_rollback_readers() {
+        use std::io::Write;
+        let xz = {
+            let mut encoder = xz2::write::XzEncoder::new(Vec::new(), 6);
+            encoder.write_all(XML.as_bytes()).unwrap();
+            encoder.finish().unwrap()
+        };
+        let raw = decompress_snapshot(&xz).unwrap();
+        let cache = cache_compatible_body(xz, &raw).unwrap();
+        assert!(cache.starts_with(&[31, 139]));
+        assert_eq!(decompress_snapshot(&cache).unwrap(), XML.as_bytes());
+        let plain = XML.as_bytes().to_vec();
+        assert_eq!(
+            cache_compatible_body(plain.clone(), XML.as_bytes()).unwrap(),
+            plain
+        );
+    }
+
+    fn xz_test_crc32(bytes: &[u8]) -> u32 {
+        let mut crc = 0xffff_ffffu32;
+        for &byte in bytes {
+            crc ^= byte as u32;
+            for _ in 0..8 {
+                crc = if crc & 1 != 0 {
+                    (crc >> 1) ^ 0xedb8_8320
+                } else {
+                    crc >> 1
+                };
+            }
+        }
+        !crc
     }
 
     #[test]

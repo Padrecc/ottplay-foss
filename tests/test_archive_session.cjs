@@ -663,6 +663,20 @@ for (const announce of [false, true]) {
         "the one-argument public callback still announces direct rewind"
     );
 }
+for (const [url, position] of [
+    ["https://tv.example/ch/timeshift_rel-30.m3u8", 0.01],
+    ["https://tv.example/ch/timeshift_rel-30.m3u8?x=1", 0.01],
+    ["https://tv.example/ch/index-999970-1000.m3u8", 0],
+    ["https://tv.example/ch/mono.m3u8?u=timeshift_rel-30.m3u8", 0],
+]) {
+    // A growing playlist starts at its first instant instead of the live edge.
+    const c = fixture();
+    c.getArchiveUrl = () => url;
+    c.timeShift(30);
+    c.reply(0, [{ name: "Current", time: 999000, time_to: 1001000 }]);
+    c.reply(0, []);
+    assert.deepEqual(c.opens(), [["open", url, position]]);
+}
 {
     const c = fixture();
     c.timeShift(0);

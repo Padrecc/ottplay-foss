@@ -1751,23 +1751,46 @@ function createNamedPlaylistDriver(
     var driver: ProviderDriver = {
         archive: function (channelId, start, end) {
             var channel = active() && catalog.channels[channelId];
-            return channel
-                ? ports.core.providerArchiveUrl(
-                      id === "only4"
-                          ? "only4"
-                          : id === "tvteam"
-                            ? "auto-utc-now"
-                            : "utc",
-                      channel.url,
-                      "",
-                      "",
-                      Number(start),
-                      Number(end),
-                      ports.now(),
-                      ports.isDune(),
-                      id === "only4" ? credentials().mode : 0
-                  ) || ""
-                : "";
+            if (!channel) return "";
+            var url =
+                ports.core.providerArchiveUrl(
+                    id === "only4"
+                        ? "only4"
+                        : id === "tvteam"
+                          ? "auto-utc-now"
+                          : "utc",
+                    channel.url,
+                    "",
+                    "",
+                    Number(start),
+                    Number(end),
+                    ports.now(),
+                    ports.isDune(),
+                    id === "only4" ? credentials().mode : 0
+                ) || "";
+            // tv.team serves `?utc=&lutc=` as a finite playlist that ends at
+            // the request time. Inside the programme on air the growing
+            // `timeshift_rel-<lag>.m3u8` playlist (no ENDLIST, like the
+            // provider's own web player) keeps playing up to live; any other
+            // programme keeps the finite playlist, which runs across programme
+            // boundaries and is continued by the player when it ends.
+            var live =
+                id === "tvteam" &&
+                /^([^?#]*\/)[^/?#]+\.m3u8([?#].*)?$/.exec(channel.url);
+            if (!url || !live) return url;
+            var lag = Math.floor(ports.now()) - Math.floor(Number(start));
+            // The newest segment trails the clock by ~8-11 s. An offset
+            // inside that delay is answered with the whole live window, and
+            // one just past it with a one-segment playlist the TV waits on
+            // for ~12 s. From 17 s on the server always returned 2+ segments,
+            // so 20 s keeps a margin.
+            return lag > 0 && Number(end) >= ports.now() - 30
+                ? live[1] +
+                      "timeshift_rel-" +
+                      Math.max(lag, 20) +
+                      ".m3u8" +
+                      (live[2] || "")
+                : url;
         },
         bootstrap: bootstrap,
         capabilities: {

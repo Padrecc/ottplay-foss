@@ -355,6 +355,119 @@ test("bestlist real direct/proxy path preserves generic14 playlist contracts", (
     }
 });
 
+// tv.team serves `?utc=&lutc=` as a finite playlist that ends at the request
+// time. Inside the programme on air the driver uses the growing
+// `timeshift_rel-<lag>.m3u8` playlist; any other programme keeps the finite
+// common-core playlist, which the player continues when it ends.
+function tvteamRelative(row) {
+    const lag = Math.floor(row.now) - Math.floor(row.start);
+    const m = /^([^?#]*\/)[^/?#]+\.m3u8([?#].*)?$/.exec(row.channel.url);
+    return m && lag > 0 && Number(row.end) >= row.now - 30
+        ? m[1] + "timeshift_rel-" + Math.max(lag, 20) + ".m3u8" + (m[2] || "")
+        : row.expected;
+}
+function fixHostDate(f, seconds) {
+    class FixedDate extends Date {
+        static now() {
+            return seconds * 1000;
+        }
+    }
+    f.host.Date = FixedDate;
+}
+
+test("tv.team rewinds inside the programme on air use the growing timeshift_rel playlist, other programmes the finite utc/lutc one", () => {
+    const now = 1770000000;
+    const cases = [
+        // [live url, start, end, expected]
+        [
+            "https://pl.hls.gd/ch001/index.m3u8?token=T",
+            now - 63,
+            now - 63 + 3600,
+            "https://pl.hls.gd/ch001/timeshift_rel-63.m3u8?token=T",
+        ],
+        // Any lag inside the programme on air uses the growing playlist.
+        [
+            "https://pl.hls.gd/ch001/index.m3u8?token=T",
+            now - 1063,
+            now - 1063 + 3600,
+            "https://pl.hls.gd/ch001/timeshift_rel-1063.m3u8?token=T",
+        ],
+        [
+            "https://pl.hls.gd/ch001/mono.m3u8?token=T&x=1",
+            now - 20,
+            now - 20 + 3600,
+            "https://pl.hls.gd/ch001/timeshift_rel-20.m3u8?token=T&x=1",
+        ],
+        // A lag below the 20 s minimum is raised to it.
+        [
+            "https://pl.hls.gd/ch001/index.m3u8?token=T",
+            now - 12,
+            now - 12 + 3600,
+            "https://pl.hls.gd/ch001/timeshift_rel-20.m3u8?token=T",
+        ],
+        [
+            "https://pl.hls.gd/ch001/index.m3u8?token=T",
+            now - 3,
+            now - 3 + 3600,
+            "https://pl.hls.gd/ch001/timeshift_rel-20.m3u8?token=T",
+        ],
+        [
+            "https://pl.hls.gd/ch001/index.m3u8?token=T",
+            now - 8,
+            now - 8 + 3600,
+            "https://pl.hls.gd/ch001/timeshift_rel-20.m3u8?token=T",
+        ],
+        // Another (finished) programme keeps the finite common-core playlist.
+        [
+            "https://pl.hls.gd/ch001/index.m3u8?token=T",
+            now - 172800,
+            now - 172800 + 1200,
+            "https://pl.hls.gd/ch001/index.m3u8?token=T&utc=" +
+                (now - 172800) +
+                "&lutc=" +
+                now,
+        ],
+        // A start in the future has no lag: keep the common-core route.
+        [
+            "https://pl.hls.gd/ch001/index.m3u8?token=T",
+            now + 60,
+            now + 60 + 3600,
+            "https://pl.hls.gd/ch001/index.m3u8?token=T&utc=" +
+                (now + 60) +
+                "&lutc=" +
+                now,
+        ],
+        // Non-HLS live URLs are not rewritten.
+        [
+            "https://pl.hls.gd/ch001/mpegts?token=T",
+            now - 60,
+            now - 60 + 3600,
+            "https://pl.hls.gd/ch001/mpegts?token=T&utc=" +
+                (now - 60) +
+                "&lutc=" +
+                now,
+        ],
+    ];
+    for (const [url, start, end, expected] of cases) {
+        const f = namedFixture("tvteam", { settings: {} });
+        f.host.OttPlayCore = Object.assign({}, f.host.OttPlayCore, {
+            parseOperatorPlaylist: () => ({
+                channels: { c: { url: url } },
+                entries: [],
+                groupOrder: [],
+                groups: {},
+                ids: ["c"],
+            }),
+        });
+        fixHostDate(f, now);
+        const driver = f.mount("tvteam");
+        driver.load(() => {});
+        settle(f, "tvteam");
+        const got = driver.archive("c", start, end);
+        assert.equal(got, expected);
+    }
+});
+
 test("48 captured archive routes and10Only4 stream modes use the actual instance catalog", () => {
     let count = 0;
     for (const row of require("./fixtures/archive/providers.json").fixtures) {
@@ -373,16 +486,13 @@ test("48 captured archive routes and10Only4 stream modes use the actual instance
                 ids: ["c"],
             }),
         });
-        vm.runInContext(
-            "Date.now = function () { return " + row.now * 1000 + "; };",
-            f.host
-        );
+        fixHostDate(f, row.now);
         const driver = f.mount(row.provider);
         driver.load(() => {});
         settle(f, row.provider);
         assert.equal(
             driver.archive("c", row.start, row.end),
-            row.expected,
+            row.provider === "tvteam" ? tvteamRelative(row) : row.expected,
             row.provider + JSON.stringify(row)
         );
         count++;

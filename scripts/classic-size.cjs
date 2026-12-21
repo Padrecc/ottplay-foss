@@ -628,6 +628,15 @@ const TIZEN_TV_VOLUME_ALLOWANCE = Object.freeze({
 const TIZEN_LONG_PRESS_ALLOWANCE = Object.freeze({
     entry: Object.freeze({ bytes: 128, gzipBytes: 64 }),
 });
+// tv.team archive: short rewinds use the growing timeshift_rel playlist,
+// finished programmes the index-<start>-<duration> range; a finite archive
+// stream that ends continues from the same instant. Together with the live
+// pause ordering in the same archive open path, local Node 24 measures
+// +776 raw / +345 gzip against the previous main. Candidate and nightly
+// version suffixes add up to about 100 raw, so this keeps bounded headroom.
+const TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE = Object.freeze({
+    entry: Object.freeze({ bytes: 900, gzipBytes: 400 }),
+});
 // Media companion dispatch/settings remain small at startup; session resolution,
 // file selection live in a separately bounded family; its retired UI is deducted below.
 // Paired Node22 measurements and explicit source/release reserves are recorded
@@ -1091,6 +1100,7 @@ const BUDGET = Object.freeze({
         MODERN_INTERFACE_ENTRY_ALLOWANCE.bytes +
         TIZEN_TV_VOLUME_ALLOWANCE.entry.bytes +
         TIZEN_LONG_PRESS_ALLOWANCE.entry.bytes +
+        TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE.entry.bytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.bytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.bytes +
         STB_PLAYER_ENTRY_ALLOWANCE.bytes +
@@ -1147,6 +1157,7 @@ const BUDGET = Object.freeze({
         MODERN_INTERFACE_ENTRY_ALLOWANCE.gzipBytes +
         TIZEN_TV_VOLUME_ALLOWANCE.entry.gzipBytes +
         TIZEN_LONG_PRESS_ALLOWANCE.entry.gzipBytes +
+        TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE.entry.gzipBytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.gzipBytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.gzipBytes +
         STB_PLAYER_ENTRY_ALLOWANCE.gzipBytes +
@@ -1391,6 +1402,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         MODERN_INTERFACE_ENTRY_ALLOWANCE.bytes +
         TIZEN_TV_VOLUME_ALLOWANCE.entry.bytes +
         TIZEN_LONG_PRESS_ALLOWANCE.entry.bytes +
+        TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE.entry.bytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.bytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.bytes +
         STB_PLAYER_ENTRY_ALLOWANCE.bytes +
@@ -1461,6 +1473,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         MODERN_INTERFACE_ENTRY_ALLOWANCE.gzipBytes +
         TIZEN_TV_VOLUME_ALLOWANCE.entry.gzipBytes +
         TIZEN_LONG_PRESS_ALLOWANCE.entry.gzipBytes +
+        TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE.entry.gzipBytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.gzipBytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.gzipBytes +
         STB_PLAYER_ENTRY_ALLOWANCE.gzipBytes +
@@ -1759,6 +1772,7 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         MODERN_INTERFACE_ENTRY_ALLOWANCE.bytes +
         TIZEN_TV_VOLUME_ALLOWANCE.entry.bytes +
         TIZEN_LONG_PRESS_ALLOWANCE.entry.bytes +
+        TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE.entry.bytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.bytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.bytes +
         STB_PLAYER_ENTRY_ALLOWANCE.bytes +
@@ -1880,6 +1894,7 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         MODERN_INTERFACE_ENTRY_ALLOWANCE.gzipBytes +
         TIZEN_TV_VOLUME_ALLOWANCE.entry.gzipBytes +
         TIZEN_LONG_PRESS_ALLOWANCE.entry.gzipBytes +
+        TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE.entry.gzipBytes +
         TIZEN_PACKAGE_BOOT_ALLOWANCE.gzipBytes +
         CATEGORY_NAVIGATION_ENTRY_ALLOWANCE.gzipBytes +
         STB_PLAYER_ENTRY_ALLOWANCE.gzipBytes +

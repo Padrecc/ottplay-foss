@@ -630,11 +630,12 @@ const TIZEN_LONG_PRESS_ALLOWANCE = Object.freeze({
 });
 // tv.team archive: short rewinds use the growing timeshift_rel playlist,
 // finished programmes the index-<start>-<duration> range; a finite archive
-// stream that ends continues from the same instant. Local Node 24 measures
-// +694 raw / +308 gzip against the previous main; the CI Linux entry renders
-// up to 40 raw bytes larger, so the entry keeps about 240 raw bytes headroom.
+// stream that ends continues from the same instant. Together with the live
+// pause ordering in the same archive open path, local Node 24 measures
+// +776 raw / +345 gzip against the previous main. Candidate and nightly
+// version suffixes add up to about 100 raw, so this keeps bounded headroom.
 const TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE = Object.freeze({
-    entry: Object.freeze({ bytes: 700, gzipBytes: 320 }),
+    entry: Object.freeze({ bytes: 900, gzipBytes: 400 }),
 });
 // Media companion dispatch/settings remain small at startup; session resolution,
 // file selection live in a separately bounded family; its retired UI is deducted below.

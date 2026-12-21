@@ -168,7 +168,10 @@ function classicArchiveRuntime(): any {
             // requested moment up to live; without an explicit start the
             // decoder joins at its live edge and a short rewind looks like
             // live. Request the first instant of the playlist instead.
-            if (!(offset > 0) && /\/timeshift_rel-\d+\.m3u8(?:[?#]|$)/.test(url))
+            if (
+                !(offset > 0) &&
+                /\/timeshift_rel-\d+\.m3u8(?:[?#]|$)/.test(url)
+            )
                 offset = 0.01;
             if (model.paused !== undefined) {
                 // A remote archive seek replaces the source URL. Pass pause

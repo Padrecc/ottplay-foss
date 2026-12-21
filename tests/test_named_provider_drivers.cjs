@@ -366,6 +366,14 @@ function tvteamRelative(row) {
         ? m[1] + "timeshift_rel-" + Math.max(lag, 20) + ".m3u8" + (m[2] || "")
         : row.expected;
 }
+function fixHostDate(f, seconds) {
+    class FixedDate extends Date {
+        static now() {
+            return seconds * 1000;
+        }
+    }
+    f.host.Date = FixedDate;
+}
 
 test("tv.team rewinds inside the programme on air use the growing timeshift_rel playlist, other programmes the finite utc/lutc one", () => {
     const now = 1770000000;
@@ -451,7 +459,7 @@ test("tv.team rewinds inside the programme on air use the growing timeshift_rel 
                 ids: ["c"],
             }),
         });
-        vm.runInContext("Date.now = function () { return " + now * 1000 + "; };", f.host);
+        fixHostDate(f, now);
         const driver = f.mount("tvteam");
         driver.load(() => {});
         settle(f, "tvteam");
@@ -478,18 +486,13 @@ test("48 captured archive routes and10Only4 stream modes use the actual instance
                 ids: ["c"],
             }),
         });
-        vm.runInContext(
-            "Date.now = function () { return " + row.now * 1000 + "; };",
-            f.host
-        );
+        fixHostDate(f, row.now);
         const driver = f.mount(row.provider);
         driver.load(() => {});
         settle(f, row.provider);
         assert.equal(
             driver.archive("c", row.start, row.end),
-            row.provider === "tvteam"
-                ? tvteamRelative(row)
-                : row.expected,
+            row.provider === "tvteam" ? tvteamRelative(row) : row.expected,
             row.provider + JSON.stringify(row)
         );
         count++;

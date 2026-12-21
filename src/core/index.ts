@@ -5018,6 +5018,7 @@ export function getCoreMediaBackend(): any {
                         if (
                             now.generation !== context.generation + 1 ||
                             now.phase !== "stopped" ||
+                            typeof host.playArchive !== "function" ||
                             host.fileArchive ||
                             Date.now() / 1000 - resumeAt < 30
                         )

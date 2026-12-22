@@ -532,6 +532,7 @@ function createScreenMenuRegistry() {
             return typeof host._ === "function" ? host._(text) : text;
         }
         var records = importClassic(host);
+        var gate = host.__ottParental;
         var context: any = { owner: null };
         var controls = desktopControls(host);
         ["fullscreen"].forEach(function (kind, index) {
@@ -612,7 +613,17 @@ function createScreenMenuRegistry() {
             invoke: function (id: string) {
                 for (var i = 0; i < records.length; i++)
                     if (records[i].id === id) {
-                        records[i].action();
+                        var r = records[i];
+                        // Provider-added rows are the playlist/account editors.
+                        if (
+                            !(
+                                gate &&
+                                r.id.indexOf("provider:") === 0 &&
+                                r.action !== host.showProviderSelection &&
+                                gate.require("settings", r.action)
+                            )
+                        )
+                            r.action();
                         return;
                     }
             },

@@ -1772,6 +1772,7 @@ export function showProviderSelection(): void {
                     id === "vportal" ||
                     id === "torrent") &&
                 !Number.parseInt(stbGetItem("noProvParam") || "0") &&
+                !(window as any).__ottParental.needs("settings") &&
                 edit &&
                 edit()
             )

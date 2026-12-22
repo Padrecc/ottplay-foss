@@ -142,5 +142,63 @@ console.log(
     );
 }
 
+{
+    const calls = [];
+    const source = {
+        optionsList() {},
+        popMedia() {},
+        providerEditor() {
+            calls.push("editor");
+        },
+        sHideMenus: [],
+        showProviderSelection() {},
+        toggleProviderSettingsVisibility() {},
+    };
+    source.popupActions = [
+        source.popMedia,
+        source.toggleProviderSettingsVisibility,
+        source.providerEditor,
+        source.showProviderSelection,
+        source.optionsList,
+    ];
+    source.popupArray = [
+        "Media",
+        "",
+        "Playlist",
+        "Change provider",
+        "Settings",
+    ];
+    source.popupDetail = source.popupArray.slice();
+    let locked = true;
+    source.__ottParental = {
+        require(kind, callback) {
+            assert.equal(kind, "settings");
+            if (!locked) return false;
+            calls.push("pin");
+            source.unlock = () => {
+                locked = false;
+                callback();
+            };
+            return true;
+        },
+    };
+    const menu = host.__ottMenuRegistry.open(source);
+    const editor = menu.rows.find(
+        (row) => row.action === source.providerEditor
+    );
+    menu.invoke(editor.id);
+    assert.deepEqual(calls, ["pin"], "provider editors wait for the code");
+    source.unlock();
+    assert.deepEqual(calls, ["pin", "editor"]);
+    calls.length = 0;
+    menu.invoke(
+        menu.rows.find((row) => row.action === source.showProviderSelection).id
+    );
+    assert.deepEqual(calls, [], "provider selection keeps its own gate");
+    locked = false;
+    menu.invoke(editor.id);
+    assert.deepEqual(calls, ["editor"], "an unlocked session opens directly");
+}
+
 // Native window controls share this menu in Classic and Modern.
 require("./test_native_window_controls.cjs");

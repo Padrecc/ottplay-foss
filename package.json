@@ -92,7 +92,7 @@
     "core-js": "3.52.0",
     "hls.js": "1.7.5",
     "jquery": "4.1.0",
-    "shaka-player": "5.3.9",
+    "shaka-player": "5.3.10",
     "video.js": "7.21.7"
   },
   "devDependencies": {

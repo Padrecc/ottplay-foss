@@ -519,6 +519,14 @@ const EMBED_INSTANCE_ENTRY_ALLOWANCE = Object.freeze({
     bytes: 5432,
     gzipBytes: 1692,
 });
+// HTTP hls.js playlists use the local Rust relay and cancel that session when
+// the engine detaches. The shared entry stays inside its raw cap, while the
+// legacy total measured 170 raw bytes over; allocate 256 raw bytes once in each
+// aggregate. Gzip remains inside the existing caps, so allocate no gzip bytes.
+const HLS_RELAY_ENTRY_ALLOWANCE = Object.freeze({
+    bytes: 256,
+    gzipBytes: 0,
+});
 // Optional visibility of the two virtual category rows adds 1505 raw / 415 gzip
 // bytes in paired Node22.23.4 entry builds. Preserve the previous headroom;
 // count this entry-only change once in each aggregate, with no provider or
@@ -1125,7 +1133,8 @@ const BUDGET = Object.freeze({
         ARCHIVE_RELATIVE_SEEK_ALLOWANCE.bytes +
         RELATIVE_SEEK_ENTRY_ALLOWANCE.bytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes +
-        EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes,
+        EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes +
+        HLS_RELAY_ENTRY_ALLOWANCE.bytes,
     gzipBytes:
         STATS_FOR_NERDS_ENTRY_ALLOWANCE.gzipBytes +
         M3U_DRM_METADATA_ALLOWANCE.gzipBytes +
@@ -1178,6 +1187,7 @@ const BUDGET = Object.freeze({
         RELATIVE_SEEK_ENTRY_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.gzipBytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
+        HLS_RELAY_ENTRY_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes +
         LIVE_PLAYLIST_RESET_ALLOWANCE.entry.gzipBytes +
@@ -1431,7 +1441,8 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         ARCHIVE_RELATIVE_SEEK_ALLOWANCE.bytes +
         RELATIVE_SEEK_ENTRY_ALLOWANCE.bytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes +
-        EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes,
+        EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes +
+        HLS_RELAY_ENTRY_ALLOWANCE.bytes,
     gzipBytes:
         M3U_DRM_METADATA_ALLOWANCE.gzipBytes +
         MODERN_CATALOG_ENTRY_ALLOWANCE.gzipBytes +
@@ -1498,6 +1509,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         RELATIVE_SEEK_ENTRY_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.gzipBytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
+        HLS_RELAY_ENTRY_ALLOWANCE.gzipBytes +
         STATS_FOR_NERDS_ENTRY_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes +
@@ -1807,6 +1819,7 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes +
         PLAYER_PRESENCE_TRANSPORT_ALLOWANCE.bytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes +
+        HLS_RELAY_ENTRY_ALLOWANCE.bytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.bytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.bytes +
         LIVE_PLAYLIST_RESET_ALLOWANCE.entry.bytes +
@@ -1927,6 +1940,7 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         PLEX_QUEUE_STEP_TOTAL_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.gzipBytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
+        HLS_RELAY_ENTRY_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_TRANSPORT_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes +
@@ -2167,6 +2181,7 @@ function saveBundleReport(root, optimizer, modules, measured, sets) {
         optimizer,
         optionalBudget: OPTIONAL_BUDGET,
         optionalBudgets: OPTIONAL_BUDGETS,
+        hlsRelayEntryAllowance: HLS_RELAY_ENTRY_ALLOWANCE,
         playerPresenceEntryAllowance: PLAYER_PRESENCE_ENTRY_ALLOWANCE,
         playerPresenceTransportAllowance: PLAYER_PRESENCE_TRANSPORT_ALLOWANCE,
         plexArtworkAllowance: PLEX_ARTWORK_ALLOWANCE,
@@ -2538,7 +2553,8 @@ function writeBuildBundleReport(
                 stagedExpectedSha256: expectedSha256,
             },
             optionalBudgets: OPTIONAL_BUDGETS,
-            playerPresenceEntryAllowance: PLAYER_PRESENCE_ENTRY_ALLOWANCE,
+            hlsRelayEntryAllowance: HLS_RELAY_ENTRY_ALLOWANCE,
+        playerPresenceEntryAllowance: PLAYER_PRESENCE_ENTRY_ALLOWANCE,
             playerPresenceTransportAllowance:
                 PLAYER_PRESENCE_TRANSPORT_ALLOWANCE,
             plexArtworkAllowance: PLEX_ARTWORK_ALLOWANCE,
@@ -2643,6 +2659,7 @@ module.exports = {
     DESKTOP_PLAYLIST_TRANSPORT_ENTRY_ALLOWANCE,
     ENTRY_IDENTITY_HEADROOM,
     EMBED_INSTANCE_ENTRY_ALLOWANCE,
+    HLS_RELAY_ENTRY_ALLOWANCE,
     EPG_PRESENTATION_ENTRY_ALLOWANCE,
     FAVORITES_CATEGORY_PERSISTENCE_ALLOWANCE,
     FAVORITES_RECOVERY_ENTRY_ALLOWANCE,

@@ -225,6 +225,8 @@ var _corePlaybackMode = 0;
 /** A temporary diagnostic owns the main decoder, independently of the Demo provider. */
 var _coreTransientPlayback = false;
 var _coreNativeHls: ReturnType<typeof createNativeHlsTransport> = null;
+/** Rust relay for HTTP hls.js playlists. */
+var _hr: ReturnType<typeof createNativeHlsTransport> = null;
 var _coreNativeAttempt = 0;
 var _coreNativeHlsCleanup: (() => void) | null = null;
 
@@ -232,6 +234,8 @@ function cancelCoreNativeHls(): void {
     _coreNativeAttempt++;
     if (_coreNativeHls) _coreNativeHls.cancel();
     _coreNativeHls = null;
+    if (_hr) _hr.cancel();
+    _hr = null;
     if (_coreNativeHlsCleanup) _coreNativeHlsCleanup();
     _coreNativeHlsCleanup = null;
 }
@@ -2656,310 +2660,328 @@ function startCorePlayback(
     // Diagnostics contain only policy values, never a media URL or credentials.
     (window as any).__ottBufferPolicy = bufferPolicy;
     if (useHls) {
-        // #167 retry caps are archive-only: live FHD fragments are large and a
-        // single timeout was aborting the stream (then video error 3 DECODE).
-        var _isArchive =
-            (position && position > 0) ||
-            (typeof window.playType === "number" && window.playType > 0);
-        var hlsConfig: any = {
-            backBufferLength: bufferPolicy.hls.backBufferLength,
-            capLevelToPlayerSize: false,
-            enableWorker: true,
-            lowLatencyMode: false,
-            maxBufferLength: bufferPolicy.hls.maxBufferLength,
-            maxBufferSize: bufferPolicy.hls.maxBufferSize,
-            maxMaxBufferLength: bufferPolicy.hls.maxMaxBufferLength,
-            overrideNative: false,
-            startLevel: -1,
-        };
-        if (playbackMeta && playbackMeta.headers) {
-            var hlsHeaders = corePlaybackEngineHeaders(playbackMeta.headers);
-            if (hlsHeaders) {
-                hlsConfig.xhrSetup = function (xhr: any): void {
-                    coreApplyPlaybackHeadersToXhr(xhr, hlsHeaders);
-                };
-            }
-        }
-        if (limits.maxHeight || limits.maxBitrate)
-            hlsConfig.autoStartLoad = false;
-        // HLS owns the initial seek after its first fragment is buffered.
-        // Seeking at manifest/metadata time can stall WebKit's MSE decoder.
-        if (position && isFinite(position) && position > 0)
-            hlsConfig.startPosition = position;
-        if (_isArchive) {
-            hlsConfig.fragLoadingMaxRetry = 1;
-            hlsConfig.levelLoadingMaxRetry = 1;
-            hlsConfig.manifestLoadingMaxRetry = 1;
-        } else if (owner && owner.live) {
-            // Make the live start position explicit instead of inheriting a
-            // version-dependent library default: settle two target durations
-            // behind the edge and bound how far latency may drift. After a
-            // native attempt already showed the edge, one duration avoids
-            // replaying the seconds the viewer has just seen.
-            hlsConfig.liveSyncDurationCount = coreLiveSyncCount(liveShown);
-            hlsConfig.liveMaxLatencyDurationCount = 4;
-        }
-        // hls.js reports a live playlist that stopped advancing only when this
-        // threshold is finite; its default Infinity never fires, so a frozen
-        // playlist would keep reloading the same stale level details.
-        if (coreLive && !_isArchive)
-            hlsConfig.liveMaxUnchangedPlaylistRefresh = 4;
-        hlsInstance = new Hls(coreHlsConfig(hlsConfig, originalUrl));
-        hlsInstance.__ottPerfErrors = true;
-        initialHlsBufferPolicy = snapshotInitialHlsBufferPolicy(hlsInstance);
-        reportCorePerformance();
-        var playbackHls = hlsInstance;
-        var currentHls = function (): boolean {
-            return session === _playSession && hlsInstance === playbackHls;
-        };
-        var detachHls = function (): void {
-            if (!currentHls()) return;
-            hlsInstance = null;
-            initialHlsBufferPolicy = null;
-            playbackHls.destroy();
-        };
-        var failHls = function (
-            kind: string,
-            status?: number,
-            position?: number
-        ): void {
-            // Failure observers can synchronously stop or replace this source.
-            coreStreamFailure(kind, status, position);
-            detachHls();
-        };
-        var bitrateMeter = createCoreHlsBitrateMeter();
-        _coreHlsBitrate = bitrateMeter;
-        hlsInstance.on(
-            Hls.Events.FRAG_LOADED,
-            function (_event: any, data: any) {
-                if (!currentHls()) return;
-                bitrateMeter.add(data);
-            }
-        );
-        hlsInstance.on(Hls.Events.FRAG_BUFFERED, function () {
-            if (!currentHls()) return;
-            var gateCheck = (window as any).__ottCoreStartGateCheck;
-            if (gateCheck) gateCheck();
-        });
-        if (
-            window.__ottDebug &&
-            window.__ottDebug.enabled &&
-            typeof window.__ottDebug.attachHls === "function"
-        ) {
-            window.__ottDebug.attachHls(hlsInstance);
-        }
-        var recovery = new window.OttPlayCore.PlaybackRecovery(2);
-        hlsInstance.loadSource(url);
-        hlsInstance.attachMedia(video);
-        hlsInstance.on(Hls.Events.ERROR, function (_event: any, data: any) {
-            if (!currentHls()) return;
-            // Record while this owner still exists: failure can dispose it synchronously.
-            reportCorePerformance(undefined, data);
-            if (!currentHls()) return;
-            var det = String((data && data.details) || "");
-            // A live provider may restart its encoder: the playlist freezes,
-            // empties or rewinds its media sequence. hls.js reports a frozen
-            // live playlist non-fatally and never promotes it, so this must
-            // run before the fatal-only routing below. A frozen alternate
-            // rendition must not tear down healthy main video.
-            var trackPlaylist =
-                data.parent === "audio" || data.parent === "subtitle";
+        var startHls = function (playbackUrl: string): void {
+            // #167 retry caps are archive-only: live FHD fragments are large and a
+            // single timeout was aborting the stream (then video error 3 DECODE).
+            var _isArchive =
+                (position && position > 0) ||
+                (typeof window.playType === "number" && window.playType > 0);
+            var hlsConfig: any = {
+                backBufferLength: bufferPolicy.hls.backBufferLength,
+                capLevelToPlayerSize: false,
+                enableWorker: true,
+                lowLatencyMode: false,
+                maxBufferLength: bufferPolicy.hls.maxBufferLength,
+                maxBufferSize: bufferPolicy.hls.maxBufferSize,
+                maxMaxBufferLength: bufferPolicy.hls.maxMaxBufferLength,
+                overrideNative: false,
+                startLevel: -1,
+            };
             if (
-                det === "playlistUnchangedError" &&
-                coreLive &&
-                !_isArchive &&
-                !trackPlaylist
+                playbackUrl === url &&
+                playbackMeta &&
+                playbackMeta.headers
             ) {
-                failHls("live-reset");
-                return;
+                var hlsHeaders = corePlaybackEngineHeaders(playbackMeta.headers);
+                if (hlsHeaders) {
+                    hlsConfig.xhrSetup = function (xhr: any): void {
+                        coreApplyPlaybackHeadersToXhr(xhr, hlsHeaders);
+                    };
+                }
             }
-            if (data.fatal) {
-                countCoreAttempt(session, "fatalErrors");
+            if (limits.maxHeight || limits.maxBitrate)
+                hlsConfig.autoStartLoad = false;
+            // HLS owns the initial seek after its first fragment is buffered.
+            // Seeking at manifest/metadata time can stall WebKit's MSE decoder.
+            if (position && isFinite(position) && position > 0)
+                hlsConfig.startPosition = position;
+            if (_isArchive) {
+                hlsConfig.fragLoadingMaxRetry = 1;
+                hlsConfig.levelLoadingMaxRetry = 1;
+                hlsConfig.manifestLoadingMaxRetry = 1;
+            } else if (owner && owner.live) {
+                // Make the live start position explicit instead of inheriting a
+                // version-dependent library default: settle two target durations
+                // behind the edge and bound how far latency may drift. After a
+                // native attempt already showed the edge, one duration avoids
+                // replaying the seconds the viewer has just seen.
+                hlsConfig.liveSyncDurationCount = coreLiveSyncCount(liveShown);
+                hlsConfig.liveMaxLatencyDurationCount = 4;
+            }
+            // hls.js reports a live playlist that stopped advancing only when this
+            // threshold is finite; its default Infinity never fires, so a frozen
+            // playlist would keep reloading the same stale level details.
+            if (coreLive && !_isArchive)
+                hlsConfig.liveMaxUnchangedPlaylistRefresh = 4;
+            hlsInstance = new Hls(coreHlsConfig(hlsConfig, originalUrl));
+            hlsInstance.__ottPerfErrors = true;
+            initialHlsBufferPolicy = snapshotInitialHlsBufferPolicy(hlsInstance);
+            reportCorePerformance();
+            var playbackHls = hlsInstance;
+            var currentHls = function (): boolean {
+                return session === _playSession && hlsInstance === playbackHls;
+            };
+            var detachHls = function (): void {
                 if (!currentHls()) return;
-                console.error("[HLS] fatal error:", data.type, data.details);
-                var httpStatus = data.response && Number(data.response.code);
-                if (httpStatus === 401 || httpStatus === 403) {
-                    failHls("auth", httpStatus);
+                hlsInstance = null;
+                initialHlsBufferPolicy = null;
+                playbackHls.destroy();
+            };
+            var failHls = function (
+                kind: string,
+                status?: number,
+                position?: number
+            ): void {
+                // Failure observers can synchronously stop or replace this source.
+                coreStreamFailure(kind, status, position);
+                detachHls();
+            };
+            var bitrateMeter = createCoreHlsBitrateMeter();
+            _coreHlsBitrate = bitrateMeter;
+            hlsInstance.on(
+                Hls.Events.FRAG_LOADED,
+                function (_event: any, data: any) {
+                    if (!currentHls()) return;
+                    bitrateMeter.add(data);
+                }
+            );
+            hlsInstance.on(Hls.Events.FRAG_BUFFERED, function () {
+                if (!currentHls()) return;
+                var gateCheck = (window as any).__ottCoreStartGateCheck;
+                if (gateCheck) gateCheck();
+            });
+            if (
+                window.__ottDebug &&
+                window.__ottDebug.enabled &&
+                typeof window.__ottDebug.attachHls === "function"
+            ) {
+                window.__ottDebug.attachHls(hlsInstance);
+            }
+            var recovery = new window.OttPlayCore.PlaybackRecovery(2);
+            hlsInstance.loadSource(playbackUrl);
+            hlsInstance.attachMedia(video);
+            hlsInstance.on(Hls.Events.ERROR, function (_event: any, data: any) {
+                if (!currentHls()) return;
+                // Record while this owner still exists: failure can dispose it synchronously.
+                reportCorePerformance(undefined, data);
+                if (!currentHls()) return;
+                var det = String((data && data.details) || "");
+                // A live provider may restart its encoder: the playlist freezes,
+                // empties or rewinds its media sequence. hls.js reports a frozen
+                // live playlist non-fatally and never promotes it, so this must
+                // run before the fatal-only routing below. A frozen alternate
+                // rendition must not tear down healthy main video.
+                var trackPlaylist =
+                    data.parent === "audio" || data.parent === "subtitle";
+                if (
+                    det === "playlistUnchangedError" &&
+                    coreLive &&
+                    !_isArchive &&
+                    !trackPlaylist
+                ) {
+                    failHls("live-reset");
                     return;
                 }
-                if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-                    if (coreStreamAttempt && !coreStreamAttempt.loading())
-                        return;
+                if (data.fatal) {
+                    countCoreAttempt(session, "fatalErrors");
                     if (!currentHls()) return;
-                    // Recovery reattaches media and may reset currentTime.
-                    // Preserve pending user seeks before sampling the decoder.
-                    if (playbackHls.hasEnoughToStart && !_corePendingSeek)
-                        playbackHls.config.startPosition = video!.currentTime;
-                    var lvls = playbackHls.levels || [];
-                    var failed =
-                        data.frag && typeof data.frag.level === "number"
-                            ? data.frag.level
-                            : typeof data.level === "number"
-                              ? data.level
-                              : playbackHls.currentLevel;
-                    if (lvls.length > 1 && failed > 0) {
-                        var cap = failed - 1;
-                        playbackHls.autoLevelCapping = cap;
+                    console.error("[HLS] fatal error:", data.type, data.details);
+                    var httpStatus = data.response && Number(data.response.code);
+                    if (httpStatus === 401 || httpStatus === 403) {
+                        failHls("auth", httpStatus);
+                        return;
+                    }
+                    if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                        if (coreStreamAttempt && !coreStreamAttempt.loading())
+                            return;
                         if (!currentHls()) return;
-                        if (typeof playbackHls.removeLevel === "function") {
-                            playbackHls.removeLevel(failed);
+                        // Recovery reattaches media and may reset currentTime.
+                        // Preserve pending user seeks before sampling the decoder.
+                        if (playbackHls.hasEnoughToStart && !_corePendingSeek)
+                            playbackHls.config.startPosition = video!.currentTime;
+                        var lvls = playbackHls.levels || [];
+                        var failed =
+                            data.frag && typeof data.frag.level === "number"
+                                ? data.frag.level
+                                : typeof data.level === "number"
+                                  ? data.level
+                                  : playbackHls.currentLevel;
+                        if (lvls.length > 1 && failed > 0) {
+                            var cap = failed - 1;
+                            playbackHls.autoLevelCapping = cap;
                             if (!currentHls()) return;
+                            if (typeof playbackHls.removeLevel === "function") {
+                                playbackHls.removeLevel(failed);
+                                if (!currentHls()) return;
+                                playbackHls.startLoad(
+                                    _corePendingSeek ||
+                                        !playbackHls.hasEnoughToStart
+                                        ? playbackHls.config.startPosition
+                                        : -1
+                                );
+                                return;
+                            }
+                            playbackHls.currentLevel = cap;
+                            if (!currentHls()) return;
+                        }
+                        if (recovery.media()) {
+                            cancelCoreSeek();
+                            playbackHls.recoverMediaError();
+                            if (
+                                currentHls() &&
+                                playbackHls.config.startPosition >= 0
+                            )
+                                playbackHls.startLoad(
+                                    playbackHls.config.startPosition
+                                );
+                        } else {
+                            // Chrome/Edge MSE cannot play HLS natively. Setting
+                            // video.src to an .m3u8 only yields SRC_NOT_SUPPORTED
+                            // and hides the real cause (often mp2/ac3 audio on
+                            // "HD Orig" streams — use remuxed "HD" / AAC instead).
+                            var canNative = false;
+                            try {
+                                canNative = !!(
+                                    video &&
+                                    typeof video.canPlayType === "function" &&
+                                    video.canPlayType(
+                                        "application/vnd.apple.mpegurl"
+                                    )
+                                );
+                            } catch (_e) {
+                                canNative = false;
+                            }
+                            // destroy() clears currentTime. Preserve the requested/resumed
+                            // VOD position before moving from MSE to native HLS.
+                            var nativePosition = playbackHls.config.startPosition;
+                            var failedPosition =
+                                video && video.readyState > 0
+                                    ? video.currentTime
+                                    : nativePosition;
+                            // Auto already tried native. Never loop back to the
+                            // decoder that silently dropped this stream's video.
+                            if (
+                                canNative &&
+                                !auto &&
+                                !limits.maxHeight &&
+                                !limits.maxBitrate
+                            ) {
+                                detachHls();
+                                if (session !== _playSession) return;
+                                _corePlaybackMode = 0;
+                                countCoreAttempt(session, "nativeFallbacks");
+                                countCoreAttempt(session, "engineStarts");
+                                if (session !== _playSession) return;
+                                if (streamPolicy)
+                                    streamPolicy.begin("html5", false);
+                                if (session !== _playSession) return;
+                                video!.src = url;
+                                if (session === _playSession)
+                                    coreNativeAttached = true;
+                                if (nativePosition > 0)
+                                    seekCoreMedia(nativePosition, session);
+                                if ((window as any).forcePlay !== false) {
+                                    if (owner && owner.live && video)
+                                        playCoreMediaWhenReady(video, session, 1);
+                                    else playCoreMedia(video!);
+                                }
+                            } else {
+                                failHls(
+                                    "decode",
+                                    undefined,
+                                    failedPosition >= 0 ? failedPosition : undefined
+                                );
+                            }
+                        }
+                    } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                        // levelParsingError / manifest parse are not transient —
+                        // startLoad() would loop forever (no-EPG archive bad URL,
+                        // purged segments, proxy HTML error pages).
+                        // A live provider may restart its encoder: the playlist's
+                        // media sequence jumps and hls.js rejects the merge, or a
+                        // live playlist empties. startLoad() keeps the stale level
+                        // details and fails again, so let the bounded outer retry
+                        // recreate the engine at the live edge.
+                        if (
+                            coreLive &&
+                            !_isArchive &&
+                            (det === "levelParsingError" ||
+                                det === "levelEmptyError")
+                        ) {
+                            failHls("live-reset", httpStatus);
+                        } else if (
+                            // startLoad resumes level/fragment controllers, but cannot
+                            // fetch a manifest that never loaded. Let the bounded outer
+                            // source retry create a fresh loader instead of waiting forever.
+                            det === "manifestLoadError" ||
+                            det === "manifestLoadTimeOut" ||
+                            !recovery.network(det)
+                        ) {
+                            failHls(
+                                window.OttPlayCore.playbackParsingFailure(det)
+                                    ? "parse"
+                                    : "network",
+                                httpStatus
+                            );
+                        } else {
                             playbackHls.startLoad(
-                                _corePendingSeek ||
-                                    !playbackHls.hasEnoughToStart
+                                _corePendingSeek || !playbackHls.hasEnoughToStart
                                     ? playbackHls.config.startPosition
                                     : -1
                             );
-                            return;
                         }
-                        playbackHls.currentLevel = cap;
-                        if (!currentHls()) return;
-                    }
-                    if (recovery.media()) {
-                        cancelCoreSeek();
-                        playbackHls.recoverMediaError();
-                        if (
-                            currentHls() &&
-                            playbackHls.config.startPosition >= 0
-                        )
-                            playbackHls.startLoad(
-                                playbackHls.config.startPosition
-                            );
                     } else {
-                        // Chrome/Edge MSE cannot play HLS natively. Setting
-                        // video.src to an .m3u8 only yields SRC_NOT_SUPPORTED
-                        // and hides the real cause (often mp2/ac3 audio on
-                        // "HD Orig" streams — use remuxed "HD" / AAC instead).
-                        var canNative = false;
-                        try {
-                            canNative = !!(
-                                video &&
-                                typeof video.canPlayType === "function" &&
-                                video.canPlayType(
-                                    "application/vnd.apple.mpegurl"
-                                )
-                            );
-                        } catch (_e) {
-                            canNative = false;
-                        }
-                        // destroy() clears currentTime. Preserve the requested/resumed
-                        // VOD position before moving from MSE to native HLS.
-                        var nativePosition = playbackHls.config.startPosition;
-                        var failedPosition =
-                            video && video.readyState > 0
-                                ? video.currentTime
-                                : nativePosition;
-                        // Auto already tried native. Never loop back to the
-                        // decoder that silently dropped this stream's video.
-                        if (
-                            canNative &&
-                            !auto &&
-                            !limits.maxHeight &&
-                            !limits.maxBitrate
-                        ) {
-                            detachHls();
-                            if (session !== _playSession) return;
-                            _corePlaybackMode = 0;
-                            countCoreAttempt(session, "nativeFallbacks");
-                            countCoreAttempt(session, "engineStarts");
-                            if (session !== _playSession) return;
-                            if (streamPolicy)
-                                streamPolicy.begin("html5", false);
-                            if (session !== _playSession) return;
-                            video!.src = url;
-                            if (session === _playSession)
-                                coreNativeAttached = true;
-                            if (nativePosition > 0)
-                                seekCoreMedia(nativePosition, session);
-                            if ((window as any).forcePlay !== false) {
-                                if (owner && owner.live && video)
-                                    playCoreMediaWhenReady(video, session, 1);
-                                else playCoreMedia(video!);
-                            }
-                        } else {
-                            failHls(
-                                "decode",
-                                undefined,
-                                failedPosition >= 0 ? failedPosition : undefined
-                            );
-                        }
+                        failHls("decode");
                     }
-                } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-                    // levelParsingError / manifest parse are not transient —
-                    // startLoad() would loop forever (no-EPG archive bad URL,
-                    // purged segments, proxy HTML error pages).
-                    // A live provider may restart its encoder: the playlist's
-                    // media sequence jumps and hls.js rejects the merge, or a
-                    // live playlist empties. startLoad() keeps the stale level
-                    // details and fails again, so let the bounded outer retry
-                    // recreate the engine at the live edge.
-                    if (
-                        coreLive &&
-                        !_isArchive &&
-                        (det === "levelParsingError" ||
-                            det === "levelEmptyError")
-                    ) {
-                        failHls("live-reset", httpStatus);
-                    } else if (
-                        // startLoad resumes level/fragment controllers, but cannot
-                        // fetch a manifest that never loaded. Let the bounded outer
-                        // source retry create a fresh loader instead of waiting forever.
-                        det === "manifestLoadError" ||
-                        det === "manifestLoadTimeOut" ||
-                        !recovery.network(det)
-                    ) {
-                        failHls(
-                            window.OttPlayCore.playbackParsingFailure(det)
-                                ? "parse"
-                                : "network",
-                            httpStatus
-                        );
-                    } else {
-                        playbackHls.startLoad(
-                            _corePendingSeek || !playbackHls.hasEnoughToStart
-                                ? playbackHls.config.startPosition
-                                : -1
-                        );
-                    }
-                } else {
-                    failHls("decode");
                 }
-            }
-        });
-        hlsInstance.on(Hls.Events.MANIFEST_PARSED, function () {
-            if (!currentHls()) return;
-            if (streamPolicy && !streamPolicy.hls(playbackHls, limits)) {
-                failHls("quality");
-                return;
-            }
-            if (limits.maxHeight || limits.maxBitrate)
-                playbackHls.startLoad(
-                    position && isFinite(position) && position > 0
-                        ? position
-                        : -1
-                );
-            if ((window as any).forcePlay !== false) {
-                if (coreLiveHls && coreLiveStartGate() && !_isArchive && video)
-                    playCoreMediaWhenReady(video, session, 2);
-                else playCoreMedia(video!);
-            }
-        });
-        hlsInstance.on(
-            Hls.Events.AUDIO_TRACKS_UPDATED,
-            function (_e: any, d: any) {
+            });
+            hlsInstance.on(Hls.Events.MANIFEST_PARSED, function () {
                 if (!currentHls()) return;
-                applyChannelPreference("aAudios", function (i: number) {
-                    if (hlsInstance) hlsInstance.audioTrack = i;
-                });
-                if (typeof (window as any).refreshAudioBadge === "function")
-                    (window as any).refreshAudioBadge();
-            }
-        );
-        hlsInstance.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, function () {
-            if (!currentHls()) return;
-            setSubtitleTrack();
-        });
-        applyChannelPreference("aSubs", setSubtitleTrack);
+                if (streamPolicy && !streamPolicy.hls(playbackHls, limits)) {
+                    failHls("quality");
+                    return;
+                }
+                if (limits.maxHeight || limits.maxBitrate)
+                    playbackHls.startLoad(
+                        position && isFinite(position) && position > 0
+                            ? position
+                            : -1
+                    );
+                if ((window as any).forcePlay !== false) {
+                    if (coreLiveHls && coreLiveStartGate() && !_isArchive && video)
+                        playCoreMediaWhenReady(video, session, 2);
+                    else playCoreMedia(video!);
+                }
+            });
+            hlsInstance.on(
+                Hls.Events.AUDIO_TRACKS_UPDATED,
+                function (_e: any, d: any) {
+                    if (!currentHls()) return;
+                    applyChannelPreference("aAudios", function (i: number) {
+                        if (hlsInstance) hlsInstance.audioTrack = i;
+                    });
+                    if (typeof (window as any).refreshAudioBadge === "function")
+                        (window as any).refreshAudioBadge();
+                }
+            );
+            hlsInstance.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, function () {
+                if (!currentHls()) return;
+                setSubtitleTrack();
+            });
+            applyChannelPreference("aSubs", setSubtitleTrack);
+        };
+        if (/^http:/i.test(url))
+            _hr = createNativeHlsTransport(url, {
+                active: function (): boolean {
+                    return session === _playSession;
+                },
+                changed: function (): void {},
+                failed: function (): void {
+                    startHls(url);
+                },
+                ready: startHls,
+            });
+        if (!_hr) startHls(url);
     } else if (
         mode === 2 &&
         !_forceNative &&

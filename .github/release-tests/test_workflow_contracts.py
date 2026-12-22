@@ -30,6 +30,9 @@ class WorkflowContractsTests(unittest.TestCase):
             json.dumps(
                 {
                     "repository": "open-ott-play/ottplay-foss",
+                    # The gate containment rules below describe the model this
+                    # fixture is shaped as: the toolkit owns the whole CI graph.
+                    "single_entry_ci": True,
                     "validation_workflows": ["ci.yml"],
                 }
             )

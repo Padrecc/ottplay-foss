@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "venus-os-ci-toolkit/scripts/install_release.py",
-  "revision": "e85d150a3c4fea8c1767a56246eacae02ef53baf",
+  "revision": "d6d5841373dd68d73c99c93dd5d8155fa95b2618",
   "channel": "stable",
   "files": {
     ".github/gh/LICENSE": "6da4adc42392c8485e40b4251c7e332fc3352df1947c9ffade71dd60b14a7a4f",
@@ -47,9 +47,9 @@
     ".github/requirements-workflow-contracts.txt": "e703144716a72ea91b993b49f9741535dab4c90ee55a69009852da4f70477506",
     ".github/workflow-tests/test_workflow_yaml_contracts.py": "1bf3e07f705fb07d9ec83b1050da4b24f80866e9ec0b770cc7c0c73249346f60",
     ".github/workflows/quality-gate.yml": "e424d6b05ac333eb70c95a1bf7aceb40ff885256b81c5135faa6ebe857cdd71d",
-    ".github/workflows/release-pipeline.yml": "2d0495df8f4e85e466de46f68a57b94a77cc9761c2c456e32a8fa49840224597",
+    ".github/workflows/release-pipeline.yml": "0b701e01b0aafd51d67a0210a8a67b7d90f0f22d2958ca370db69e691397196e",
     ".github/workflows/release-quality-gate.yml": "eefeaacf8d2d120830c2de665e9bf9f50ad4b8feb406fa86d75b5983997fa343",
-    ".sonarcloud.properties": "9c9b5b17b599718ed81157a867261f54398fdfab590383e7f03b8758da3ef14a",
+    ".sonarcloud.properties": "391d4861e8ab4e91d7f469b763359c020deaad3dd4c864376e6763dea8872119",
     "RELEASING.md": "2fddd3981b52f5e2c78319b8debd05939940ac1ffd94504c8941437d112858a8",
     "docs/VERSIONING.md": "11ba18bd713c9a12b0ca0ca207cef873968b15fd56059688c1f10cab066559f8",
     "docs/automatic-release-test-paths.md": "85d256cb17707fa82064996670ee973de500e348371bc607808dd9d0cb74fcce",
@@ -64,6 +64,7 @@
     "scripts/async_process.py": "38add2beeba6d2261546c107e8f24c6f7644874ecdebc94db4547088b1462b31",
     "scripts/change_scope.py": "bbe924d8a807a0bfb0c8560b81c7664571568a6ee067fcad290821eef504ebc6",
     "scripts/check_base_reads.py": "941f4223c7acc90603b1a39abfc560fde5c15afd353b251e5281cee6dfeea454",
+    "scripts/check_locked_dependencies.py": "3155c14b724305eec149cae5e58713a9461410d998b683a9d347cb2bbeecc458",
     "scripts/download_release_gh.go": "a3a5b1be00aefb1966faea6d1f168d1f9a0c9b5e9bc3e390af95db1b51a04fd8",
     "scripts/fuzz_python_preflight.py": "b14167507b1f418dcbde5d389399c30ae88bc7c47dd6db4125f6cdf522875fca",
     "scripts/install_release_gh.py": "8844e97812827a9fe1d10903670ef8af718a32961e3d95cd194e5845f3b37ea0",
@@ -89,7 +90,7 @@
     "scripts/version_plan.py": "6c8e35fa4b7b8014091d2c960e245fe8213d00845bac2fa0a5d3587e6366ba59",
     "scripts/version_receipt.py": "e3bb778c7629715326b2c8c5d42a4a8c690d268c8ef5a5c4b75f4c5f84a46ef0",
     "scripts/version_state.py": "54df2d6fb9f4192b910be9deb40876ae0cc181fa1dda6cfbe922f9590c31ce78",
-    "scripts/workflow_contracts.py": "be573e2066c952321ea0fab3ab55617d0c3a96253f050ca1f0d9482137348300",
+    "scripts/workflow_contracts.py": "2450f9965d73d78605a3d6d98040521330deb15822d60d8555a0bb2a4a4b7d2a",
     "scripts/write_binary_build_metadata.py": "edcc3c5c24bf9e9930b6c03bb59a2d8271f78df2e99d40c5d9415fe608628a9e",
     "scripts/write_web_build_metadata.py": "1d962dfedb82feada5a062f2e075e895deb687d79ad982596d915ad6bef668f0"
   }

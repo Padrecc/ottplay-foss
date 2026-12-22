@@ -12,7 +12,7 @@ export function createNativeHlsTransport(
         active: () => boolean;
         ready: (url: string) => void;
         failed: () => void;
-        changed: () => void;
+        changed?: () => void;
     }
 ): { cancel: () => void; poll: () => void; mbps: () => number } | null {
     // MAG gateways advertise HLS in the query instead of the PHP path. Keep
@@ -123,7 +123,7 @@ export function createNativeHlsTransport(
                         if (!isFinite(next)) next = 0;
                         if (next !== bitrate) {
                             bitrate = next;
-                            options.changed();
+                            if (options.changed) options.changed();
                         }
                     }, unavailable);
             } catch (_statsError) {

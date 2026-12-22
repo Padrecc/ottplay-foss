@@ -3574,6 +3574,51 @@ test("webOS restored-source progress in the deferred gap retires the initial-onl
     f.w.stbStop();
 });
 
+test("hls.js HTTP playlist uses local relay and fatal error cancels the session", async () => {
+    const calls = [];
+    const f = fixture({
+        savedPlayerMode: 1,
+        globals: {
+            __TAURI__: {
+                core: {
+                    invoke(command, args) {
+                        calls.push({ args, command });
+                        return Promise.resolve(
+                            command === "native_hls_start"
+                                ? {
+                                      session: "relay-hls",
+                                      url: "http://127.0.0.1:12345/hls/relay/index.m3u8",
+                                  }
+                                : {}
+                        );
+                    },
+                },
+            },
+        },
+    });
+    const url = "http://source.invalid/live.m3u8";
+    f.w.stbPlay(url);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(f.players.length, 1);
+    assert.equal(
+        f.players[0].url,
+        "http://127.0.0.1:12345/hls/relay/index.m3u8",
+        "HTTP hls.js playlist loads through the local relay"
+    );
+    assert.equal(calls[0].command, "native_hls_start");
+    assert.equal(calls[0].args.url, url);
+    f.players[0].emit("error", {
+        details: "manifestLoadError",
+        fatal: true,
+        response: { code: 500 },
+        type: "network",
+    });
+    assert.equal(f.players[0].destroyCalls, 1);
+    assert.equal(calls.at(-1).command, "native_hls_stop");
+    assert.equal(calls.at(-1).args.session, "relay-hls");
+    f.w.stbStop();
+});
+
 async function run() {
     let failures = 0;
     for (const [name, callback] of cases) {

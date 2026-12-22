@@ -226,7 +226,7 @@ var _corePlaybackMode = 0;
 var _coreTransientPlayback = false;
 var _coreNativeHls: ReturnType<typeof createNativeHlsTransport> = null;
 /** Rust relay for HTTP hls.js playlists. */
-var _hr: ReturnType<typeof createNativeHlsTransport> = null;
+var _r: ReturnType<typeof createNativeHlsTransport> = null;
 var _coreNativeAttempt = 0;
 var _coreNativeHlsCleanup: (() => void) | null = null;
 
@@ -234,8 +234,8 @@ function cancelCoreNativeHls(): void {
     _coreNativeAttempt++;
     if (_coreNativeHls) _coreNativeHls.cancel();
     _coreNativeHls = null;
-    if (_hr) _hr.cancel();
-    _hr = null;
+    if (_r) _r.cancel();
+    _r = null;
     if (_coreNativeHlsCleanup) _coreNativeHlsCleanup();
     _coreNativeHlsCleanup = null;
 }
@@ -2677,12 +2677,10 @@ function startCorePlayback(
                 overrideNative: false,
                 startLevel: -1,
             };
-            if (
-                playbackUrl === url &&
-                playbackMeta &&
-                playbackMeta.headers
-            ) {
-                var hlsHeaders = corePlaybackEngineHeaders(playbackMeta.headers);
+            if (playbackUrl === url && playbackMeta && playbackMeta.headers) {
+                var hlsHeaders = corePlaybackEngineHeaders(
+                    playbackMeta.headers
+                );
                 if (hlsHeaders) {
                     hlsConfig.xhrSetup = function (xhr: any): void {
                         coreApplyPlaybackHeadersToXhr(xhr, hlsHeaders);
@@ -2715,7 +2713,8 @@ function startCorePlayback(
                 hlsConfig.liveMaxUnchangedPlaylistRefresh = 4;
             hlsInstance = new Hls(coreHlsConfig(hlsConfig, originalUrl));
             hlsInstance.__ottPerfErrors = true;
-            initialHlsBufferPolicy = snapshotInitialHlsBufferPolicy(hlsInstance);
+            initialHlsBufferPolicy =
+                snapshotInitialHlsBufferPolicy(hlsInstance);
             reportCorePerformance();
             var playbackHls = hlsInstance;
             var currentHls = function (): boolean {
@@ -2723,6 +2722,8 @@ function startCorePlayback(
             };
             var detachHls = function (): void {
                 if (!currentHls()) return;
+                if (_r) _r.cancel();
+                _r = null;
                 hlsInstance = null;
                 initialHlsBufferPolicy = null;
                 playbackHls.destroy();
@@ -2785,8 +2786,13 @@ function startCorePlayback(
                 if (data.fatal) {
                     countCoreAttempt(session, "fatalErrors");
                     if (!currentHls()) return;
-                    console.error("[HLS] fatal error:", data.type, data.details);
-                    var httpStatus = data.response && Number(data.response.code);
+                    console.error(
+                        "[HLS] fatal error:",
+                        data.type,
+                        data.details
+                    );
+                    var httpStatus =
+                        data.response && Number(data.response.code);
                     if (httpStatus === 401 || httpStatus === 403) {
                         failHls("auth", httpStatus);
                         return;
@@ -2798,7 +2804,8 @@ function startCorePlayback(
                         // Recovery reattaches media and may reset currentTime.
                         // Preserve pending user seeks before sampling the decoder.
                         if (playbackHls.hasEnoughToStart && !_corePendingSeek)
-                            playbackHls.config.startPosition = video!.currentTime;
+                            playbackHls.config.startPosition =
+                                video!.currentTime;
                         var lvls = playbackHls.levels || [];
                         var failed =
                             data.frag && typeof data.frag.level === "number"
@@ -2853,7 +2860,8 @@ function startCorePlayback(
                             }
                             // destroy() clears currentTime. Preserve the requested/resumed
                             // VOD position before moving from MSE to native HLS.
-                            var nativePosition = playbackHls.config.startPosition;
+                            var nativePosition =
+                                playbackHls.config.startPosition;
                             var failedPosition =
                                 video && video.readyState > 0
                                     ? video.currentTime
@@ -2882,14 +2890,20 @@ function startCorePlayback(
                                     seekCoreMedia(nativePosition, session);
                                 if ((window as any).forcePlay !== false) {
                                     if (owner && owner.live && video)
-                                        playCoreMediaWhenReady(video, session, 1);
+                                        playCoreMediaWhenReady(
+                                            video,
+                                            session,
+                                            1
+                                        );
                                     else playCoreMedia(video!);
                                 }
                             } else {
                                 failHls(
                                     "decode",
                                     undefined,
-                                    failedPosition >= 0 ? failedPosition : undefined
+                                    failedPosition >= 0
+                                        ? failedPosition
+                                        : undefined
                                 );
                             }
                         }
@@ -2925,7 +2939,8 @@ function startCorePlayback(
                             );
                         } else {
                             playbackHls.startLoad(
-                                _corePendingSeek || !playbackHls.hasEnoughToStart
+                                _corePendingSeek ||
+                                    !playbackHls.hasEnoughToStart
                                     ? playbackHls.config.startPosition
                                     : -1
                             );
@@ -2948,7 +2963,12 @@ function startCorePlayback(
                             : -1
                     );
                 if ((window as any).forcePlay !== false) {
-                    if (coreLiveHls && coreLiveStartGate() && !_isArchive && video)
+                    if (
+                        coreLiveHls &&
+                        coreLiveStartGate() &&
+                        !_isArchive &&
+                        video
+                    )
                         playCoreMediaWhenReady(video, session, 2);
                     else playCoreMedia(video!);
                 }
@@ -2970,18 +2990,15 @@ function startCorePlayback(
             });
             applyChannelPreference("aSubs", setSubtitleTrack);
         };
-        if (/^http:/i.test(url))
-            _hr = createNativeHlsTransport(url, {
+        if (/^http:/.test(url))
+            _r = createNativeHlsTransport(url, {
                 active: function (): boolean {
                     return session === _playSession;
                 },
-                changed: function (): void {},
-                failed: function (): void {
-                    startHls(url);
-                },
+                failed: startHls.bind(null, url),
                 ready: startHls,
             });
-        if (!_hr) startHls(url);
+        _r || startHls(url);
     } else if (
         mode === 2 &&
         !_forceNative &&

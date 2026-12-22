@@ -3619,6 +3619,79 @@ test("hls.js HTTP playlist uses local relay and fatal error cancels the session"
     f.w.stbStop();
 });
 
+test("PiP hls.js HTTP playlist uses local relay and stop cancels the session", async () => {
+    const calls = [];
+    const f = fixture({
+        savedPlayerMode: 1,
+        globals: {
+            __TAURI__: {
+                core: {
+                    invoke(command, args) {
+                        calls.push({ args, command });
+                        return Promise.resolve(
+                            command === "native_hls_start"
+                                ? {
+                                      session: "relay-pip",
+                                      url: "http://127.0.0.1:12345/hls/relay/pip.m3u8",
+                                  }
+                                : {}
+                        );
+                    },
+                },
+            },
+        },
+    });
+    const url = "http://source.invalid/pip.m3u8";
+    f.w.stbPlayPip(url);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(f.players.length, 1);
+    assert.equal(
+        f.players[0].url,
+        "http://127.0.0.1:12345/hls/relay/pip.m3u8",
+        "PiP HTTP hls.js playlist loads through the local relay"
+    );
+    assert.equal(calls[0].command, "native_hls_start");
+    assert.equal(calls[0].args.url, url);
+    f.w.stbStopPip();
+    assert.equal(calls.at(-1).command, "native_hls_stop");
+    assert.equal(calls.at(-1).args.session, "relay-pip");
+});
+
+test("PiP hls.js fatal error cancels HTTP relay", async () => {
+    const calls = [];
+    const f = fixture({
+        savedPlayerMode: 1,
+        globals: {
+            __TAURI__: {
+                core: {
+                    invoke(command, args) {
+                        calls.push({ args, command });
+                        return Promise.resolve(
+                            command === "native_hls_start"
+                                ? {
+                                      session: "relay-pip-fatal",
+                                      url: "http://127.0.0.1:12345/hls/relay/pip.m3u8",
+                                  }
+                                : {}
+                        );
+                    },
+                },
+            },
+        },
+    });
+    f.w.stbPlayPip("http://source.invalid/pip.m3u8");
+    await new Promise((resolve) => setImmediate(resolve));
+    f.players[0].emit("error", {
+        details: "manifestLoadError",
+        fatal: true,
+        response: { code: 500 },
+        type: "network",
+    });
+    assert.equal(calls.at(-1).command, "native_hls_stop");
+    assert.equal(calls.at(-1).args.session, "relay-pip-fatal");
+    f.w.stbStopPip();
+});
+
 async function run() {
     let failures = 0;
     for (const [name, callback] of cases) {

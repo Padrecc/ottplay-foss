@@ -227,6 +227,8 @@ var _coreTransientPlayback = false;
 var _coreNativeHls: ReturnType<typeof createNativeHlsTransport> = null;
 /** Rust relay for HTTP hls.js playlists. */
 var _r: ReturnType<typeof createNativeHlsTransport> = null;
+/** Rust relay for HTTP PiP hls.js playlists. */
+var _p: ReturnType<typeof createNativeHlsTransport> = null;
 var _coreNativeAttempt = 0;
 var _coreNativeHlsCleanup: (() => void) | null = null;
 
@@ -3980,6 +3982,8 @@ function startCorePipEngine(
         local;
     if (_corePipAutoCancel) _corePipAutoCancel();
     _corePipAutoCancel = null;
+    if (_p) _p.cancel();
+    _p = null;
     if (hlsPipInstance) {
         hlsPipInstance.destroy();
         hlsPipInstance = null;
@@ -3993,7 +3997,7 @@ function startCorePipEngine(
             : auto
               ? coreAutoMode(url, videoPip)
               : playerMode;
-    var startHls = function (): void {
+    var startHls = function (playbackUrl: string): void {
         var pipHls = new Hls(
             coreHlsConfig(
                 coreBufferPolicy(
@@ -4014,11 +4018,28 @@ function startCorePipEngine(
             if (session === _corePipSession && hlsPipInstance === pipHls)
                 playCoreMedia(videoPip!);
         });
-        pipHls.loadSource(url);
+        pipHls.on(Hls.Events.ERROR, function (_event: any, data: any) {
+            if (data && data.fatal && _p) {
+                _p.cancel();
+                _p = null;
+            }
+        });
+        pipHls.loadSource(playbackUrl);
         pipHls.attachMedia(videoPip);
     };
+    var playHls = function (): void {
+        if (/^http:/.test(url))
+            _p = createNativeHlsTransport(url, {
+                active: function (): boolean {
+                    return session === _corePipSession;
+                },
+                failed: startHls.bind(null, url),
+                ready: startHls,
+            });
+        _p || startHls(url);
+    };
     if (!demoMp4 && mode === 1 && canHls) {
-        startHls();
+        playHls();
     } else {
         videoPip!.src = url;
         if (session === _corePipSession) corePipNativeAttached = true;
@@ -4056,7 +4077,7 @@ function startCorePipEngine(
                                 typeof Hls !== "undefined" &&
                                 Hls.isSupported()
                             )
-                                startHls();
+                                playHls();
                             else {
                                 media.src = url;
                                 corePipNativeAttached = true;
@@ -4097,6 +4118,8 @@ function stopCorePipEngine(): void {
     if (_corePipAutoCancel) _corePipAutoCancel();
     _corePipAutoCancel = null;
     videoPip!.pause();
+    if (_p) _p.cancel();
+    _p = null;
     if (hlsPipInstance) {
         hlsPipInstance.destroy();
         hlsPipInstance = null;

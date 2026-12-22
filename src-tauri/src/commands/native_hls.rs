@@ -422,9 +422,9 @@ impl NativeHlsState {
     }
 }
 
-fn main_window(window: &tauri::WebviewWindow) -> Result<(), String> {
-    if window.label() != "main" {
-        return Err("Native HLS is available only to the main window".into());
+fn playback_window(window: &tauri::WebviewWindow) -> Result<(), String> {
+    if !matches!(window.label(), "main" | "pip") {
+        return Err("Native HLS is available only to playback windows".into());
     }
     Ok(())
 }
@@ -436,7 +436,7 @@ pub async fn native_hls_start(
     background: tauri::State<'_, ottplay_core::background_work::BackgroundWork>,
     url: String,
 ) -> Result<NativeHlsStart, String> {
-    main_window(&window)?;
+    playback_window(&window)?;
     let work = background.enter().map_err(str::to_string)?;
     state.start_tracked(url, Some(window), Some(work)).await
 }
@@ -447,7 +447,7 @@ pub async fn native_hls_stats(
     state: tauri::State<'_, NativeHlsState>,
     session: String,
 ) -> Result<NativeHlsStats, String> {
-    main_window(&window)?;
+    playback_window(&window)?;
     state.stats(&session).await
 }
 
@@ -457,7 +457,7 @@ pub async fn native_hls_stop(
     state: tauri::State<'_, NativeHlsState>,
     session: String,
 ) -> Result<(), String> {
-    main_window(&window)?;
+    playback_window(&window)?;
     state.stop(&session).await;
     Ok(())
 }

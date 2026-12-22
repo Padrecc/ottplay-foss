@@ -562,6 +562,119 @@ async function run() {
         assert.equal(f.plays.length, 1);
         assert.equal(f.plays[0].video, video(f));
     });
+    test("PiP HLS HTTP playlist uses the local relay and stop cancels it", {}, async (f) => {
+        const url = "http://fixture.invalid/pip.m3u8?token=fixture";
+        ready(f, request(1, url, { engine: 1 }));
+        await settle();
+        const start = f.requests.find(
+            (call) => call.command === "native_hls_start"
+        );
+        assert.ok(start, "HTTP PiP HLS starts the native relay");
+        assert.equal(start.args.url, url);
+        start.resolve({
+            session: "relay-pip",
+            url: "http://127.0.0.1:12345/hls/relay/pip.m3u8",
+        });
+        await settle();
+        const engine = f.hlsInstances[0];
+        assert.ok(engine, "HLS attaches to the relay URL");
+        assert.equal(
+            engine.url,
+            "http://127.0.0.1:12345/hls/relay/pip.m3u8"
+        );
+        manifest(f, engine);
+        assert.equal(f.plays.length, 1);
+        f.w.__ottplayPip.stop();
+        const stop = f.calls.find(
+            (call) =>
+                call[0] === "invoke" && call[1] === "native_hls_stop"
+        );
+        assert.ok(stop, "Stopping PiP cancels the relay session");
+        assert.equal(stop[2].session, "relay-pip");
+    });
+    test("PiP HLS HTTP relay session created after stop is cancelled", {}, async (f) => {
+        ready(f, request(1, "http://fixture.invalid/pip.m3u8", { engine: 1 }));
+        await settle();
+        const start = f.requests.find(
+            (call) => call.command === "native_hls_start"
+        );
+        assert.ok(start);
+        f.w.__ottplayPip.stop();
+        start.resolve({
+            session: "late-relay",
+            url: "http://127.0.0.1:12345/hls/relay/pip.m3u8",
+        });
+        await settle();
+        assert.equal(f.hlsInstances.length, 0);
+        const stopped = f.calls.some(
+            (call) =>
+                call[0] === "invoke" &&
+                call[1] === "native_hls_stop" &&
+                call[2].session === "late-relay"
+        );
+        assert.equal(stopped, true);
+    });
+    test("PiP Auto HLS HTTP fallback uses the local relay", { nativeHls: true }, async (f) => {
+        const url = "http://fixture.invalid/pip-auto.m3u8";
+        ready(f, request(1, url, { engine: 3 }));
+        await settle();
+        assert.equal(f.plays.length, 1);
+        assert.equal(video(f).src, url);
+        f.autoWatches[0].finish("fallback");
+        await settle();
+        const start = f.requests.find(
+            (call) => call.command === "native_hls_start"
+        );
+        assert.ok(start, "Auto fallback starts the native relay");
+        assert.equal(start.args.url, url);
+        start.resolve({
+            session: "relay-auto",
+            url: "http://127.0.0.1:12345/hls/relay/auto.m3u8",
+        });
+        await settle();
+        const engine = f.hlsInstances[0];
+        assert.ok(engine);
+        assert.equal(engine.url, "http://127.0.0.1:12345/hls/relay/auto.m3u8");
+        manifest(f, engine);
+        assert.equal(f.plays.length, 2);
+        f.w.__ottplayPip.stop();
+        assert.equal(
+            f.calls.some(
+                (call) =>
+                    call[0] === "invoke" &&
+                    call[1] === "native_hls_stop" &&
+                    call[2].session === "relay-auto"
+            ),
+            true
+        );
+    });
+    test("PiP HLS HTTP fatal error cancels the relay", {}, async (f) => {
+        ready(f, request(1, "http://fixture.invalid/pip.m3u8", { engine: 1 }));
+        await settle();
+        const start = f.requests.find(
+            (call) => call.command === "native_hls_start"
+        );
+        assert.ok(start);
+        start.resolve({
+            session: "relay-fatal",
+            url: "http://127.0.0.1:12345/hls/relay/fatal.m3u8",
+        });
+        await settle();
+        const engine = f.hlsInstances[0];
+        assert.ok(engine);
+        manifest(f, engine);
+        engine.emit(f.Hls.Events.ERROR, { fatal: true });
+        assert.equal(events(f, "error").length, 1);
+        assert.equal(
+            f.calls.some(
+                (call) =>
+                    call[0] === "invoke" &&
+                    call[1] === "native_hls_stop" &&
+                    call[2].session === "relay-fatal"
+            ),
+            true
+        );
+    });
     test("late decoder script after stop cannot resurrect playback", {
         noHls: true,
     }, async (f) => {

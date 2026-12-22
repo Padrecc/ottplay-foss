@@ -81,6 +81,19 @@
         }, delay);
     }
 
+    function stopRelayToken(token) {
+        if (!token) return;
+        try {
+            invoke("native_hls_stop", { session: token }).catch(function () {});
+        } catch (_) {}
+    }
+
+    function stopRelay(state) {
+        var token = state.relay;
+        state.relay = null;
+        stopRelayToken(token);
+    }
+
     function release(state) {
         if (!state) return Promise.resolve();
         if (state.waitTimer != null) clearTimeout(state.waitTimer);
@@ -90,6 +103,7 @@
         try { if (state.autoCancel) state.autoCancel(); } catch (_) { failed = true; }
         state.autoCancel = null;
         state.autoNative = false;
+        stopRelay(state);
         state.playbackEpoch++;
         state.video.onplaying = null;
         state.video.onerror = null;
@@ -245,20 +259,65 @@
                 else fail(state);
                 return;
             }
-            try {
-                var player = new window.Hls(state.buffer.hls);
-                state.hls = player;
-                player.on(window.Hls.Events.MANIFEST_PARSED, function () {
-                    if (active(state) && state.hls === player) playVideo(state);
-                });
-                player.on(window.Hls.Events.ERROR, function (_, data) {
-                    if (active(state) && data && data.fatal) fail(state);
-                });
-                player.loadSource(state.url);
-                player.attachMedia(state.video);
-            } catch (_) {
-                fail(state);
+            function begin(playbackUrl) {
+                if (!active(state)) return;
+                try {
+                    var player = new window.Hls(state.buffer.hls);
+                    state.hls = player;
+                    player.on(window.Hls.Events.MANIFEST_PARSED, function () {
+                        if (active(state) && state.hls === player)
+                            playVideo(state);
+                    });
+                    player.on(window.Hls.Events.ERROR, function (_, data) {
+                        if (active(state) && data && data.fatal) fail(state);
+                    });
+                    player.loadSource(playbackUrl);
+                    player.attachMedia(state.video);
+                } catch (_) {
+                    fail(state);
+                }
             }
+            function fallback() {
+                if (active(state)) begin(state.url);
+            }
+            if (/^http:/.test(state.url)) {
+                var bridge = window.__TAURI__ && window.__TAURI__.core;
+                if (bridge && typeof bridge.invoke === "function") {
+                    try {
+                        bridge
+                            .invoke("native_hls_start", { url: state.url })
+                            .then(
+                                function (result) {
+                                    var session =
+                                        result &&
+                                        typeof result.session === "string" &&
+                                        result.session
+                                            ? result.session
+                                            : "";
+                                    if (
+                                        session &&
+                                        active(state) &&
+                                        typeof result.url === "string" &&
+                                        /^http:\/\/127\.0\.0\.1:\d+\//.test(
+                                            result.url
+                                        )
+                                    ) {
+                                        state.relay = session;
+                                        begin(result.url);
+                                        return;
+                                    }
+                                    stopRelayToken(session);
+                                    fallback();
+                                },
+                                fallback
+                            );
+                    } catch (_) {
+                        fallback();
+                    }
+                    return;
+                }
+            }
+            begin(state.url);
         }
         if (window.Hls) start();
         else

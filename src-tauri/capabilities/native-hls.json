@@ -1,8 +1,9 @@
 {
   "identifier": "native-hls",
-  "description": "Native HLS telemetry transport for the main playback window only",
+  "description": "Native HLS relay and telemetry transport for the main and PiP playback windows",
   "windows": [
-    "main"
+    "main",
+    "pip"
   ],
   "remote": {
     "urls": [

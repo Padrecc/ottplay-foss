@@ -519,13 +519,13 @@ const EMBED_INSTANCE_ENTRY_ALLOWANCE = Object.freeze({
     bytes: 5432,
     gzipBytes: 1692,
 });
-// HTTP hls.js playlists use the local Rust relay and cancel that session when
-// the engine detaches. The shared entry stays inside its raw cap, while the
-// legacy total measured 170 raw bytes over; allocate 256 raw bytes once in each
-// aggregate. Gzip remains inside the existing caps, so allocate no gzip bytes.
+// HTTP hls.js playlists in main and PiP use the local Rust relay and cancel
+// that session when the engine detaches or PiP stops. The main relay measured
+// 170 raw bytes over the legacy cap; PiP relay adds 285 raw / 74 gzip entry
+// bytes. Allocate 768 raw / 80 gzip bytes once in each aggregate.
 const HLS_RELAY_ENTRY_ALLOWANCE = Object.freeze({
-    bytes: 256,
-    gzipBytes: 0,
+    bytes: 768,
+    gzipBytes: 80,
 });
 // Optional visibility of the two virtual category rows adds 1505 raw / 415 gzip
 // bytes in paired Node22.23.4 entry builds. Preserve the previous headroom;
@@ -2554,7 +2554,7 @@ function writeBuildBundleReport(
             },
             optionalBudgets: OPTIONAL_BUDGETS,
             hlsRelayEntryAllowance: HLS_RELAY_ENTRY_ALLOWANCE,
-        playerPresenceEntryAllowance: PLAYER_PRESENCE_ENTRY_ALLOWANCE,
+            playerPresenceEntryAllowance: PLAYER_PRESENCE_ENTRY_ALLOWANCE,
             playerPresenceTransportAllowance:
                 PLAYER_PRESENCE_TRANSPORT_ALLOWANCE,
             plexArtworkAllowance: PLEX_ARTWORK_ALLOWANCE,

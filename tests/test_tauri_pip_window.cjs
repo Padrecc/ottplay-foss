@@ -578,16 +578,12 @@ async function run() {
         await settle();
         const engine = f.hlsInstances[0];
         assert.ok(engine, "HLS attaches to the relay URL");
-        assert.equal(
-            engine.url,
-            "http://127.0.0.1:12345/hls/relay/pip.m3u8"
-        );
+        assert.equal(engine.url, "http://127.0.0.1:12345/hls/relay/pip.m3u8");
         manifest(f, engine);
         assert.equal(f.plays.length, 1);
         f.w.__ottplayPip.stop();
         const stop = f.calls.find(
-            (call) =>
-                call[0] === "invoke" && call[1] === "native_hls_stop"
+            (call) => call[0] === "invoke" && call[1] === "native_hls_stop"
         );
         assert.ok(stop, "Stopping PiP cancels the relay session");
         assert.equal(stop[2].session, "relay-pip");
@@ -614,7 +610,9 @@ async function run() {
         );
         assert.equal(stopped, true);
     });
-    test("PiP Auto HLS HTTP fallback uses the local relay", { nativeHls: true }, async (f) => {
+    test("PiP Auto HLS HTTP fallback uses the local relay", {
+        nativeHls: true,
+    }, async (f) => {
         const url = "http://fixture.invalid/pip-auto.m3u8";
         ready(f, request(1, url, { engine: 3 }));
         await settle();

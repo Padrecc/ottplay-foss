@@ -185,13 +185,21 @@ class WorkflowIdentity(unittest.TestCase):
         rows = job["strategy"]["matrix"]["include"]
         arm = next(row for row in rows if row["target"] == cross.TARGET)
         self.assertEqual(arm, {"platform": "macos-latest", "target": cross.TARGET, "runner": "macos-15-intel"})
-        self.assertTrue(all("runner" not in row for row in rows if row is not arm))
+        self.assertCountEqual(
+            [row for row in rows if row["platform"] == "macos-latest"],
+            [
+                {"platform": "macos-latest", "target": cross.TARGET, "runner": "macos-15-intel"},
+                {"platform": "macos-latest", "target": "x86_64-apple-darwin", "runner": "macos-15-intel"},
+            ],
+        )
+        self.assertTrue(all("runner" not in row for row in rows if row["platform"] != "macos-latest"))
         self.assertEqual(job["runs-on"], "${{ matrix.runner || matrix.platform }}")
         self.assertIn("matrix.runner || matrix.platform", job["name"])
         steps = {step.get("name"): step for step in job["steps"]}
         self.assertIn("matrix.runner || matrix.platform", steps["Rust cache"]["with"]["shared-key"])
         for name in ("Verify Intel macOS cross-build prerequisites", "Verify cross-built macOS application architecture"):
-            self.assertEqual(steps[name]["if"], "matrix.runner == 'macos-15-intel'")
+            self.assertEqual(steps[name]["if"],
+                             "matrix.runner == 'macos-15-intel' && matrix.target == 'aarch64-apple-darwin'")
         names = list(steps)
         self.assertLess(names.index("Install Rust target"), names.index("Verify Intel macOS cross-build prerequisites"))
         self.assertLess(names.index("Verify Intel macOS cross-build prerequisites"), names.index("Build desktop package"))

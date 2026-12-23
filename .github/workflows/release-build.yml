@@ -154,6 +154,7 @@ jobs:
             runner: macos-15-intel
           - platform: macos-latest
             target: x86_64-apple-darwin
+            runner: macos-15-intel
           - platform: ubuntu-24.04
             target: ""
           - platform: ubuntu-24.04-arm
@@ -195,7 +196,7 @@ jobs:
         if: matrix.target != ''
         run: rustup target add ${{ matrix.target }}
       - name: Verify Intel macOS cross-build prerequisites
-        if: matrix.runner == 'macos-15-intel'
+        if: matrix.runner == 'macos-15-intel' && matrix.target == 'aarch64-apple-darwin'
         run: python3 scripts/check_macos_cross_build.py preflight
       - name: Rust cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -274,7 +275,7 @@ jobs:
         env:
           TAURI_TARGET: ${{ matrix.target }}
       - name: Verify cross-built macOS application architecture
-        if: matrix.runner == 'macos-15-intel'
+        if: matrix.runner == 'macos-15-intel' && matrix.target == 'aarch64-apple-darwin'
         run: python3 scripts/check_macos_cross_build.py verify-app --directory target/aarch64-apple-darwin/release/bundle/macos
       - name: Build macOS ARM64 server from frozen release inputs
         if: matrix.platform == 'macos-latest' && matrix.target == 'aarch64-apple-darwin'
@@ -384,7 +385,7 @@ jobs:
           retention-days: 14
   mobile:
     name: Build iOS
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - name: Harden the runner (Audit all outbound calls)

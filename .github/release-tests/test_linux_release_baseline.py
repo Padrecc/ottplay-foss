@@ -28,7 +28,7 @@ class NativeLinuxBaseline(unittest.TestCase):
         self.assertEqual(dependency_step["run"], "bash scripts/ci-tauri-linux-deps.sh")
         self.assertCountEqual([entry for entry in entries if entry not in linux], [
             {"platform": "macos-latest", "target": "aarch64-apple-darwin", "runner": "macos-15-intel"},
-            {"platform": "macos-latest", "target": "x86_64-apple-darwin"},
+            {"platform": "macos-latest", "target": "x86_64-apple-darwin", "runner": "macos-15-intel"},
             {"platform": "windows-latest", "target": ""},
         ])
 

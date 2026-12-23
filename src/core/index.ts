@@ -1617,6 +1617,21 @@ function createCoreStreamAttempt(
         fail: function (kind: string, status?: number, position?: number) {
             if (ended || !loading()) return;
             var denied = status === 401 || status === 403 || kind === "auth";
+            coreDiag(
+                "fail",
+                kind +
+                    " " +
+                    (status || 0) +
+                    " retry=" +
+                    retries +
+                    " ep=" +
+                    endpoint +
+                    "/" +
+                    endpoints.length +
+                    " live=" +
+                    liveRecoveries +
+                    (pending ? " pending" : "")
+            );
             var parsing = kind === "parse";
             // A native live decoder can be reclaimed while the app is suspended
             // (TV standby) and reports a decode error on return. The stream is
@@ -1656,6 +1671,7 @@ function createCoreStreamAttempt(
                 // other side. hls.js cannot merge the new timeline over its
                 // old level details, so the engine is recreated at the live
                 // edge instead of retrying the stale one.
+                coreDiag("live-reset", kind);
             } else if (
                 !denied &&
                 transient &&
@@ -2655,6 +2671,17 @@ function startCorePlayback(
         typeof Hls !== "undefined" &&
         Hls.isSupported();
     _corePlaybackMode = useHls ? 1 : mode === 2 && !_forceNative ? 2 : 0;
+    coreDiag(
+        "engine",
+        _pm +
+            " pref=" +
+            playerMode +
+            " auto=" +
+            auto +
+            " pos=" +
+            (position || 0),
+        url
+    );
     coreNativeAttached = false;
     var streamPolicy = (window as any).__ottStreamPolicy;
     var limits = streamPolicy
@@ -2781,6 +2808,16 @@ function startCorePlayback(
                 // Record while this owner still exists: failure can dispose it synchronously.
                 reportCorePerformance(undefined, data);
                 if (!currentHls()) return;
+                coreDiag(
+                    "hls",
+                    String(data && data.type) +
+                        "/" +
+                        String(data && data.details) +
+                        (data && data.fatal ? " FATAL" : "") +
+                        (data && data.response
+                            ? " http=" + data.response.code
+                            : "")
+                );
                 var det = String((data && data.details) || "");
                 // A live provider may restart its encoder: the playlist freezes,
                 // empties or rewinds its media sequence. hls.js reports a frozen
@@ -2892,6 +2929,10 @@ function startCorePlayback(
                                 detachHls();
                                 if (session !== _playSession) return;
                                 _corePlaybackMode = 0;
+                                coreDiag(
+                                    "native-fallback",
+                                    "hls.js media error"
+                                );
                                 countCoreAttempt(session, "nativeFallbacks");
                                 countCoreAttempt(session, "engineStarts");
                                 if (session !== _playSession) return;
@@ -5590,6 +5631,31 @@ function cancelCoreCompat(url: string): void {
 function coreField(owner: any, key: string): any {
     return owner == null ? undefined : owner[key];
 }
+function coreDiag(type: string, detail?: string, url?: string): void {
+    var feedback = (window as any).__ottPlaybackFeedback;
+    if (feedback && feedback.note) feedback.note(type, detail, url);
+}
+/** Engine facts for the terminal-failure diagnostics screen. */
+(window as any).__ottFailureContext = function (): string[] {
+    var error = coreField(video, "error");
+    return [
+        "engine=" +
+            (coreDeviceEffects.engineName || _corePlaybackMode) +
+            " pref=" +
+            playerMode +
+            " autoHls=" +
+            _coreAutoHlsUsed +
+            " native=" +
+            coreNativeAttached,
+        "n=" + JSON.stringify(coreAttemptCounters || {}),
+        "verr=" +
+            (coreField(error, "code") || 0) +
+            " t=" +
+            (video ? Number(video.currentTime).toFixed(1) : "?") +
+            " " +
+            (video ? video.videoWidth + "x" + video.videoHeight : ""),
+    ];
+};
 
 function coreCall(owner: any, key: string, args: any[], flags: number): any {
     if (flags & 1 && owner == null) return;

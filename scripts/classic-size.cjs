@@ -1093,7 +1093,12 @@ const STATS_FOR_NERDS_ENTRY_ALLOWANCE = Object.freeze({
     bytes: 6144,
     gzipBytes: 3072,
 });
-const BUDGET = Object.freeze({
+// Personal diagnostic branch only: on-screen stream failure diagnostics.
+const STREAM_FAILURE_DIAGNOSTICS_ALLOWANCE = Object.freeze({
+    bytes: 4096,
+    gzipBytes: 2048,
+});
+const BASE_ENTRY_BUDGET = Object.freeze({
     bytes:
         ENTRY_IDENTITY_HEADROOM.bytes +
         STATS_FOR_NERDS_ENTRY_ALLOWANCE.bytes +
@@ -1211,6 +1216,12 @@ const BUDGET = Object.freeze({
         LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes +
         LIVE_PLAYLIST_RESET_ALLOWANCE.entry.gzipBytes +
         NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE.entry.gzipBytes,
+});
+const BUDGET = Object.freeze({
+    bytes: BASE_ENTRY_BUDGET.bytes + STREAM_FAILURE_DIAGNOSTICS_ALLOWANCE.bytes,
+    gzipBytes:
+        BASE_ENTRY_BUDGET.gzipBytes +
+        STREAM_FAILURE_DIAGNOSTICS_ALLOWANCE.gzipBytes,
 });
 // The SJCL repair changes only the entry; retain the previous per-provider caps.
 const PROVIDER_BUDGET = Object.freeze({ bytes: 863400, gzipBytes: 268490 });
@@ -1388,7 +1399,7 @@ const PROVIDER_BUDGET = Object.freeze({ bytes: 863400, gzipBytes: 268490 });
 // bounded engine/identity and Node 22 compression headroom without growing entry.
 // Count the same 96-byte VOD allowance once: Node 22.23.4 beta.9999 native
 // legacy total measures 370893 gzip bytes; provider and optional caps stay fixed.
-const LEGACY_TOTAL_BUDGET = Object.freeze({
+const BASE_LEGACY_TOTAL_BUDGET = Object.freeze({
     // Preserve the independent Plex (+8000/+3000) and Local (+12200/+3400)
     // allocations exactly once, plus independent folder scans (+2560/+768).
     bytes:
@@ -1537,6 +1548,14 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes +
         LIVE_PLAYLIST_RESET_ALLOWANCE.entry.gzipBytes +
         NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE.entry.gzipBytes,
+});
+const LEGACY_TOTAL_BUDGET = Object.freeze({
+    bytes:
+        BASE_LEGACY_TOTAL_BUDGET.bytes +
+        STREAM_FAILURE_DIAGNOSTICS_ALLOWANCE.bytes,
+    gzipBytes:
+        BASE_LEGACY_TOTAL_BUDGET.gzipBytes +
+        STREAM_FAILURE_DIAGNOSTICS_ALLOWANCE.gzipBytes,
 });
 const OPTIONAL_BUDGET = Object.freeze({ bytes: 7800, gzipBytes: 3300 });
 // Optional hosted transport and remote settings retain independent feature caps.
@@ -1985,11 +2004,13 @@ const TOTAL_BUDGET = Object.freeze({
     bytes:
         BASE_TOTAL_BUDGET.bytes +
         LOCAL_COMPATIBILITY_ALLOWANCE.bytes +
-        LOCAL_SOURCE_DIAGNOSTICS_ALLOWANCE.bytes,
+        LOCAL_SOURCE_DIAGNOSTICS_ALLOWANCE.bytes +
+        STREAM_FAILURE_DIAGNOSTICS_ALLOWANCE.bytes,
     gzipBytes:
         BASE_TOTAL_BUDGET.gzipBytes +
         LOCAL_COMPATIBILITY_ALLOWANCE.gzipBytes +
-        LOCAL_SOURCE_DIAGNOSTICS_ALLOWANCE.gzipBytes,
+        LOCAL_SOURCE_DIAGNOSTICS_ALLOWANCE.gzipBytes +
+        STREAM_FAILURE_DIAGNOSTICS_ALLOWANCE.gzipBytes,
 });
 const ARTIFACTS = Object.freeze([
     "dist/player.js",

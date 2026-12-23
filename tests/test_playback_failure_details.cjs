@@ -355,6 +355,58 @@ for (const change of ["block", "modal"]) {
     assert.equal(port.screens.current(), null);
     f.close();
 }
+{
+    const f = fixture();
+    f.w.__ottFailureContext = () => ["engine=hls.js pref=3"];
+    f.w.__ottPlaybackFeedback.note(
+        "hls",
+        "networkError/manifestLoadError FATAL http=0 https://user:secret@private.invalid/token/live.m3u8"
+    );
+    f.w.__ottPlaybackFeedback.note(
+        "engine",
+        "hls.js",
+        "https://user:secret@private.invalid/live/user/pass/1.m3u8?token=abc"
+    );
+    for (let i = 0; i < 40; i++) f.w.__ottPlaybackFeedback.note("tick");
+    f.api.fail("https://user:secret@private.invalid/secret", 502);
+    assert.equal(f.root.style.display, "none", "auto-open is opt-in");
+    assert.equal(f.api.details(), true);
+    const diag = f.root.querySelector("#dialogDiag").textContent;
+    assert.match(diag, /engine=hls\.js pref=3/);
+    assert.match(diag, /fail=other\/502/);
+    assert.match(diag, /terminal other\/502/);
+    assert.match(diag, /src=https:\/\/example\.invalid\/\.\.\./);
+    assert.ok(diag.split("\n").length <= 22, "diagnostics stay compact");
+    assert.doesNotMatch(diag, /secret|private\.invalid|token|pass/);
+    f.close();
+}
+{
+    const f = fixture();
+    f.w.__ottFailureDiagAuto = true;
+    f.w.__ottPlaybackFeedback.note(
+        "hls",
+        "networkError/levelLoadError FATAL http=0"
+    );
+    f.api.fail("network", 0);
+    assert.equal(f.root.style.display, "block", "failure opens the report");
+    assert.match(
+        f.root.querySelector("#dialogDiag").textContent,
+        /levelLoadError/
+    );
+    f.close();
+}
+{
+    const f = fixture();
+    f.w.__ottFailureDiagAuto = true;
+    f.w.__ottClassicScreenPort.screens.current = () => ({ other: true });
+    f.api.fail("network", 0);
+    assert.equal(
+        f.root.style.display,
+        "none",
+        "automatic report never covers another owner"
+    );
+    f.close();
+}
 console.log(
     "PASS playback failure details: compact explicit UI, typed causes, INFO/pointer, current-session retry, policy and stale-action guards"
 );

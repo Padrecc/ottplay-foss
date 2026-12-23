@@ -1271,6 +1271,7 @@ const coreControls = functions("src/core/index.ts", [
     "cancelCoreSourcePreparation",
     "cancelCoreStreamAttempt",
     "countCoreAttempt",
+    "coreDiag",
     "createCoreStreamAttempt",
     "cancelCoreNativeHls",
     "configureLiveRecovery",

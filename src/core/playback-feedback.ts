@@ -22,6 +22,65 @@
     var failure: any = null;
     var detailsOwner: any = null;
     var refreshInfo: (() => void) | undefined;
+    var trail: string[] = [];
+    var lastFail = "";
+    function stamp(): string {
+        var clock = host.performance;
+        var now = clock && clock.now ? clock.now() : Date.now();
+        return (now / 1000).toFixed(1);
+    }
+    // Credentials live in hosts and paths; keep only the host and file extension.
+    function redact(url: string): string {
+        var parts =
+            /^([a-z][a-z0-9+.-]*:)\/\/(?:[^\/?#@]*@)?([^\/?#]*)([^?#]*)/i.exec(
+                String(url || "")
+            );
+        if (!parts) return "";
+        var ext = /\.[a-z0-9]{2,5}$/i.exec(parts[3]);
+        return (
+            parts[1] +
+            "//" +
+            parts[2] +
+            (parts[3].length > 1 ? "/..." + (ext ? ext[0] : "") : "")
+        );
+    }
+    function note(type: string, detail?: string, url?: string): void {
+        var text = String(detail || "")
+            .replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, redact)
+            .slice(0, 120);
+        trail.push(
+            stamp() +
+                "s " +
+                type +
+                (text ? " " + text : "") +
+                (url ? " " + redact(url) : "")
+        );
+        if (trail.length > 30) trail.shift();
+    }
+    function diagnostics(): string {
+        var lines = [
+            "t=" +
+                stamp() +
+                "s online=" +
+                (host.navigator ? host.navigator.onLine : "?") +
+                " fail=" +
+                lastFail,
+        ];
+        try {
+            if (host.__ottFailureContext)
+                lines = lines.concat(host.__ottFailureContext());
+        } catch (_) {}
+        if (media)
+            lines.push(
+                "src=" +
+                    redact(media.currentSrc || media.src) +
+                    " rs=" +
+                    media.readyState +
+                    " ns=" +
+                    media.networkState
+            );
+        return lines.concat(trail.slice(-16)).join("\n");
+    }
     function closeDetails(): void {
         var owner = detailsOwner;
         detailsOwner = null;
@@ -114,6 +173,7 @@
         }
         return {
             current: current,
+            diag: diagnostics(),
             message: message,
             restart: function () {
                 return restartable() ? handle.restart() : null;
@@ -139,9 +199,14 @@
             return false;
         var retry = issue.restartable(),
             message = host.document.createElement("div"),
-            buttons = host.document.createElement("div");
+            buttons = host.document.createElement("div"),
+            diag = host.document.createElement("div");
         message.id = "dialogMessage";
         message.textContent = issue.message;
+        diag.id = "dialogDiag";
+        diag.textContent = issue.diag;
+        diag.style.cssText =
+            "font:14px/1.3 monospace;white-space:pre-wrap;word-break:break-all;margin-top:10px";
         buttons.innerHTML =
             (retry
                 ? host.renderButtonHint(host.keys.ENTER, host.strENTER, "Retry")
@@ -169,6 +234,7 @@
         root.appendChild(message);
         root.appendChild(host.document.createElement("br"));
         root.appendChild(buttons);
+        root.appendChild(diag);
         host.$(root).show();
         return true;
     }
@@ -308,6 +374,7 @@
         if (!message && refreshInfo) refreshInfo();
     }
     function fail(message?: string): void {
+        if (!message) lastFail = "timeout";
         clear();
         closeDetails();
         preparing = false;
@@ -316,6 +383,8 @@
             message || host._("Stream timed out. Select the channel to retry.")
         );
         render(failure.message);
+        // Diagnostic builds set this flag to surface the failure without a keypress.
+        if (host.__ottFailureDiagAuto === true) details();
     }
     function waiting(
         message: string,
@@ -365,6 +434,8 @@
         timeout?: number,
         preparation = false
     ): void {
+        note("begin", preparation ? "prepare" : paused ? "paused" : "");
+        lastFail = "";
         clear();
         generation++;
         confirmedProgress = false;
@@ -381,6 +452,16 @@
     function stop(): void {
         begin(true);
     }
+    ["online", "offline"].forEach(function (name) {
+        if (host.addEventListener)
+            host.addEventListener(name, function () {
+                note(name);
+            });
+    });
+    if (host.document && host.document.addEventListener)
+        host.document.addEventListener("visibilitychange", function () {
+            note("visibility", String(host.document.visibilityState));
+        });
     host.__ottPlaybackFeedback = {
         begin: begin,
         bind: function (next: HTMLVideoElement, refresh?: () => void): void {
@@ -418,11 +499,34 @@
                 if (!active && host.forcePlay !== false) begin(false, true);
             });
             on("ended", stop);
+            [
+                "playing",
+                "canplay",
+                "emptied",
+                "error",
+                "pause",
+                "play",
+                "waiting",
+                "stalled",
+                "suspend",
+                "abort",
+            ].forEach(function (name) {
+                on(name, function () {
+                    var error = name === "error" && next.error;
+                    note(name, error ? "code=" + error.code : "");
+                });
+            });
         },
         details: details,
         fail: function (kind?: string, status?: number): void {
+            lastFail =
+                (/^[a-z-]{1,20}$/.test(String(kind)) ? kind : "other") +
+                "/" +
+                (Number(status) || 0);
+            note("terminal", lastFail);
             if (active) fail(failureMessage(kind, status));
         },
+        note: note,
         inactive: function (): boolean {
             return !active;
         },
@@ -433,6 +537,7 @@
             begin(paused, false, undefined, true);
         },
         retry: function (): void {
+            note("retry");
             waiting(host._("Retrying..."), 30000);
         },
         setRecoveryOverlay: function (visible: boolean): void {

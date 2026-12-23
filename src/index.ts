@@ -2330,6 +2330,8 @@ function onStbReady(): void {
         if (typeof (window as any).applyLocalSwopConfig === "function")
             (window as any).applyLocalSwopConfig();
         installLocalMedia(window);
+        // Diagnostic branch: show the failure report without a keypress.
+        (window as any).__ottFailureDiagAuto = true;
         installMediaCompanion(window);
         initUIReferences();
 

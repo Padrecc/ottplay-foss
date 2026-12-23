@@ -24,6 +24,7 @@ const core = ts.createSourceFile(
 const recovery = [
     "reportCorePerformance",
     "countCoreAttempt",
+    "coreDiag",
     "createCoreStreamAttempt",
 ]
     .map((name) => {

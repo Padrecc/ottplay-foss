@@ -14,6 +14,7 @@ const {
     NATIVE_RELAY_MEDIA_URL,
     advanceNativePlayback,
     admitNativeBoot,
+    attachCdp,
     captureOwnedImage,
     cases,
     cleanupOwnedDataDirectory,
@@ -1376,6 +1377,36 @@ test("first native media remains undecodable until owned cold-capture admission"
         await exited;
         fs.rmSync(root, { force: true, recursive: true });
     }
+});
+
+test("a stalled CDP handshake retries the attach before it becomes a verdict", async () => {
+    const waits = [];
+    let calls = 0;
+    const slow = async () => {
+        calls++;
+        if (calls < 3)
+            throw new Error(
+                "browserType.connectOverCDP: Timeout 30000ms exceeded."
+            );
+        return "browser";
+    };
+    const attached = await attachCdp(slow, "http://127.0.0.1:60800", (ms) =>
+        waits.push(ms)
+    );
+    assert.equal(attached.browser, "browser");
+    assert.equal(attached.record.attempts, 3);
+    assert.deepEqual(waits, [5000, 5000]);
+    assert.match(attached.record.lastError, /connectOverCDP/);
+    let refusals = 0;
+    const down = async () => {
+        refusals++;
+        throw new Error("connect ECONNREFUSED 127.0.0.1:60800");
+    };
+    await assert.rejects(
+        attachCdp(down, "http://127.0.0.1:60800", async () => {}),
+        /CDP attach failed after 3 attempts: connect ECONNREFUSED/
+    );
+    assert.equal(refusals, 3);
 });
 
 test("owned fixture browser arguments stay loopback-only and cancel Windows port randomization", () => {

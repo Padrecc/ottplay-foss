@@ -986,6 +986,36 @@ function fixtureBrowserArguments(debugPort) {
         "TcpPortRandomizationWin"
     );
 }
+/**
+ * The browser-level CDP handshake is the one step that can stall while
+ * `/json/version` already answers: WebView2 serves the HTTP endpoint before the
+ * browser target accepts a websocket, and a job's first launch pays the
+ * initialization. Retry the attach only — never an assertion — and record every
+ * attempt so a recurrence names itself instead of printing a bare timeout.
+ */
+const CDP_ATTACH_ATTEMPTS = 3;
+const CDP_ATTACH_RETRY_MS = 5000;
+async function attachCdp(connect, endpoint, wait = sleep) {
+    const record = { attempts: 0, lastError: null };
+    for (let attempt = 1; attempt <= CDP_ATTACH_ATTEMPTS; attempt++) {
+        record.attempts = attempt;
+        try {
+            return { browser: await connect(endpoint), record };
+        } catch (error) {
+            record.lastError = redactDiagnosticText(
+                (error && error.message) || String(error),
+                300
+            );
+            if (attempt < CDP_ATTACH_ATTEMPTS) await wait(CDP_ATTACH_RETRY_MS);
+        }
+    }
+    throw new Error(
+        "CDP attach failed after " +
+            CDP_ATTACH_ATTEMPTS +
+            " attempts: " +
+            record.lastError
+    );
+}
 async function exercise(binary, origin, item, index, report, debugPort) {
     const data = fs.mkdtempSync(path.join(os.tmpdir(), "ott-video-geometry-"));
     const id = crypto.createHash("md5").update(data).digest("hex").slice(0, 10);
@@ -1070,9 +1100,12 @@ async function exercise(binary, origin, item, index, report, debugPort) {
             browser: version.Browser,
             protocol: version["Protocol-Version"],
         };
-        browser = await chromium.connectOverCDP(
+        const attached = await attachCdp(
+            (endpoint) => chromium.connectOverCDP(endpoint),
             "http://127.0.0.1:" + debugPort
         );
+        browser = attached.browser;
+        record.cdpAttach = attached.record;
         markStartup("cdpAttached");
         // Optional SystemInfo collection must not delay the held first document.
         record.gpu = {
@@ -1670,6 +1703,7 @@ async function main() {
 module.exports = {
     NATIVE_RELAY_MEDIA_URL,
     admitNativeBoot,
+    attachCdp,
     advanceNativePlayback,
     captureOwnedImage,
     cases,

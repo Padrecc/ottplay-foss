@@ -68,7 +68,7 @@ jobs:
 
   analyze-swift:
     name: Analyze (swift)
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 60
     permissions:
       actions: read

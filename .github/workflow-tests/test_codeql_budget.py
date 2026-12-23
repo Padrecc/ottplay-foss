@@ -31,7 +31,7 @@ class CodeQLBudgetTests(unittest.TestCase):
 
     def test_swift_keeps_manual_generic_simulator_build_and_required_analysis(self):
         job = self.jobs["analyze-swift"]
-        self.assertEqual(job["runs-on"], "macos-latest")
+        self.assertEqual(job["runs-on"], "macos-15-intel")
         self.assertNotIn("if", job)
         self.assertNotIn("continue-on-error", job)
         self.assertEqual(job["permissions"], {

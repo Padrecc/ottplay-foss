@@ -16,7 +16,11 @@
         return Object.prototype.hasOwnProperty.call(object, key);
     }
 
-    /** A provider-declared header: a lowercased RFC 7230 token. */
+    /**
+     * A provider-declared header, lowercased. Names are only mapped here; the
+     * playback sanitizer that consumes this metadata is the one authority for
+     * which names may reach a transport.
+     */
     function cleanHeaderName(value: any): string {
         var key = String(value || "")
             .trim()
@@ -25,7 +29,7 @@
         if (key === "user-agent") return "User-Agent";
         if (key === "referer" || key === "referrer") return "Referer";
         if (key === "origin") return "Origin";
-        return /^[a-z0-9_-]+$/.test(key) ? key : "";
+        return key;
     }
     /** VLC's EXTVLCOPT carries only its documented request headers. */
     function headerName(value: any): string {

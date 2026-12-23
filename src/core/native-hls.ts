@@ -61,32 +61,34 @@ export function createNativeHlsTransport(
 
     // Playlist headers ride the start call, never the loopback URL: a credential
     // in a relay URL would land in the transport's own logs.
-    var start: any = { url: url };
-    if (options.meta && options.meta.headers)
-        start.headers = options.meta.headers;
     try {
-        bridge.invoke("native_hls_start", start).then(function (result: any) {
-            // A channel change/stop may finish before native session creation.
-            if (!current()) {
-                if (result && typeof result.session === "string")
-                    stop(result.session);
-                return;
-            }
-            if (
-                !result ||
-                typeof result.session !== "string" ||
-                !result.session ||
-                typeof result.url !== "string" ||
-                !/^http:\/\/127\.0\.0\.1:\d+\//.test(result.url)
-            ) {
-                if (result && typeof result.session === "string")
-                    stop(result.session);
-                failed();
-                return;
-            }
-            session = result.session;
-            options.ready(result.url);
-        }, failed);
+        bridge
+            .invoke("native_hls_start", {
+                headers: options.meta && options.meta.headers,
+                url: url,
+            })
+            .then(function (result: any) {
+                // A channel change/stop may finish before native session creation.
+                if (!current()) {
+                    if (result && typeof result.session === "string")
+                        stop(result.session);
+                    return;
+                }
+                if (
+                    !result ||
+                    typeof result.session !== "string" ||
+                    !result.session ||
+                    typeof result.url !== "string" ||
+                    !/^http:\/\/127\.0\.0\.1:\d+\//.test(result.url)
+                ) {
+                    if (result && typeof result.session === "string")
+                        stop(result.session);
+                    failed();
+                    return;
+                }
+                session = result.session;
+                options.ready(result.url);
+            }, failed);
     } catch (_startError) {
         failed();
     }

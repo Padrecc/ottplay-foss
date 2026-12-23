@@ -2780,6 +2780,64 @@ test("shared local guards preserve optional receiver and missing-method behavior
     );
 });
 
+test("native relay carries declared playlist headers without a URL credential", async () => {
+    const calls = [];
+    const f = fixture({
+        globals: {
+            __TAURI__: {
+                core: {
+                    invoke(command, args) {
+                        calls.push({ args, command });
+                        return Promise.resolve(
+                            command === "native_hls_start"
+                                ? {
+                                      session: "relay-auth",
+                                      url: "http://127.0.0.1:12345/relay/auth.m3u8",
+                                  }
+                                : { bytes: 0, samples: 0, seconds: 0 }
+                        );
+                    },
+                },
+            },
+        },
+        savedPlayerMode: 1,
+    });
+    f.w.video.getVideoPlaybackQuality = () => ({
+        droppedVideoFrames: 0,
+        totalVideoFrames: 0,
+    });
+    f.w.video.buffered = { length: 0 };
+    f.w.stbPlay("http://source.invalid/guarded/index.m3u8", 0, {
+        headers: {
+            Authorization: "Bearer fixture-secret",
+            "http-referrer": "http://source.invalid/",
+            "User-Agent": "Provider Agent",
+            "X-Playback-Token": "token-value",
+        },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    const start = calls.find((x) => x.command === "native_hls_start");
+    assert.ok(start, "the http source started the native relay");
+    assert.equal(start.args.url, "http://source.invalid/guarded/index.m3u8");
+    assert.deepEqual(Object.assign({}, start.args.headers), {
+        authorization: "Bearer fixture-secret",
+        Referer: "http://source.invalid/",
+        "User-Agent": "Provider Agent",
+        "x-playback-token": "token-value",
+    });
+    assert.ok(
+        !JSON.stringify(start.args).includes("127.0.0.1"),
+        "the declared headers travel beside the source URL, never the relay URL"
+    );
+    assert.equal(f.players.length, 1);
+    assert.equal(f.players[0].url, "http://127.0.0.1:12345/relay/auth.m3u8");
+    assert.equal(
+        f.players[0].config.xhrSetup,
+        undefined,
+        "the page sends no declared header to the loopback relay"
+    );
+});
+
 // Actual native transport + core + Auto watcher. No network or real timers.
 async function relayRecovery(mode = 3, options = {}) {
     const calls = [];

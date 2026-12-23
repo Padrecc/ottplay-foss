@@ -16,6 +16,18 @@
         return Object.prototype.hasOwnProperty.call(object, key);
     }
 
+    /** A provider-declared header: a lowercased RFC 7230 token. */
+    function cleanHeaderName(value: any): string {
+        var key = String(value || "")
+            .trim()
+            .toLowerCase()
+            .replace(/^http-/, "");
+        if (key === "user-agent") return "User-Agent";
+        if (key === "referer" || key === "referrer") return "Referer";
+        if (key === "origin") return "Origin";
+        return /^[a-z0-9_-]+$/.test(key) ? key : "";
+    }
+    /** VLC's EXTVLCOPT carries only its documented request headers. */
     function headerName(value: any): string {
         var key = String(value || "")
             .trim()
@@ -68,7 +80,7 @@
         var result: any = null;
         var keys = Object.keys(value).slice(0, 32);
         for (var i = 0; i < keys.length; i++) {
-            var name = headerName(keys[i]);
+            var name = cleanHeaderName(keys[i]);
             if (!name) continue;
             if (result && own(result, name)) continue;
             var text = headerValue(name, value[keys[i]]);

@@ -13,6 +13,7 @@ export function createNativeHlsTransport(
         ready: (url: string) => void;
         failed: () => void;
         changed?: () => void;
+        meta?: { headers?: Record<string, string> | null } | null;
     }
 ): { cancel: () => void; poll: () => void; mbps: () => number } | null {
     // MAG gateways advertise HLS in the query instead of the PHP path. Keep
@@ -58,10 +59,13 @@ export function createNativeHlsTransport(
         options.failed();
     }
 
+    // Playlist headers ride the start call, never the loopback URL: a credential
+    // in a relay URL would land in the transport's own logs.
+    var start: any = { url: url };
+    if (options.meta && options.meta.headers)
+        start.headers = options.meta.headers;
     try {
-        bridge.invoke("native_hls_start", { url: url }).then(function (
-            result: any
-        ) {
+        bridge.invoke("native_hls_start", start).then(function (result: any) {
             // A channel change/stop may finish before native session creation.
             if (!current()) {
                 if (result && typeof result.session === "string")

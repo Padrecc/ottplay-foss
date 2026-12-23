@@ -49,6 +49,18 @@ async fn upstream(
             return response.header("content-type","video/mp2t").body(Body::from(vec![2u8;3000])).unwrap();
         },
         "/audio.ts" | "/init.bin" | "/key.bin" => return response.body(Body::from(vec![3u8;100])).unwrap(),
+        "/guarded.m3u8" | "/guarded.ts" => {
+            if headers.get("authorization").and_then(|v| v.to_str().ok()) != Some("Bearer fixture-secret")
+                || headers.get("x-playback-token").and_then(|v| v.to_str().ok()) != Some("guarded-token")
+            {
+                return response.status(401).header("www-authenticate", "Bearer realm=\"fixture\"").body(Body::from("denied")).unwrap();
+            }
+            if path == "/guarded.m3u8" {
+                "#EXTM3U\n#EXTINF:2,\nguarded.ts\n#EXT-X-ENDLIST\n".to_string()
+            } else {
+                return response.header("content-type", "video/mp2t").body(Body::from(vec![7u8; 1000])).unwrap();
+            }
+        }
         "/denied" => return response.status(401).header("www-authenticate","Basic realm=\"upstream\"").body(Body::from("denied")).unwrap(),
         _ => return response.status(404).body(Body::from("missing")).unwrap(),
     };
@@ -515,8 +527,121 @@ async fn upstream_auth_challenges_are_not_collapsed_into_loopback_origin() {
 }
 
 #[tokio::test]
+async fn declared_playlist_headers_reach_the_manifest_and_its_segments() {
+    let (origin, lab, task) = lab().await;
+    let state = NativeHlsState::default();
+    let headers = relay_headers(Some(HashMap::from([
+        ("Authorization".into(), "Bearer fixture-secret".into()),
+        ("x-playback-token".into(), "guarded-token".into()),
+        ("Referer".into(), "https://portal.example/watch".into()),
+        ("Host".into(), "attacker.example".into()),
+        ("Accept-Encoding".into(), "gzip".into()),
+    ])))
+    .unwrap();
+    let opened = state
+        .start_tracked(format!("{origin}/guarded.m3u8"), None, None, headers)
+        .await
+        .unwrap();
+    // The credential never becomes part of the URL the decoder is handed.
+    let relay = Url::parse(&opened.url).unwrap();
+    assert_eq!(relay.query(), None);
+    assert!(!opened.url.contains("fixture-secret"));
+    assert!(!opened.url.contains("guarded-token"));
+    assert!(opened.url.starts_with("http://127.0.0.1:"));
+
+    let client = reqwest::Client::new();
+    // The same source without a declared header is unreachable: the fixture guard
+    // is real, so this test cannot pass without the session header channel.
+    let refused = state
+        .start(format!("{origin}/guarded.m3u8"), None)
+        .await
+        .unwrap();
+    assert_eq!(client.get(&refused.url).send().await.unwrap().status(), 401);
+    state.stop(&refused.session).await;
+
+    let playlist = client
+        .get(&opened.url)
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    let segment = links(&opened.url, &playlist).remove(0);
+    assert_eq!(
+        client
+            .get(&segment)
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .bytes()
+            .await
+            .unwrap()
+            .len(),
+        1000
+    );
+    let calls = lab.calls.lock().unwrap();
+    let guarded: Vec<_> = calls
+        .iter()
+        .filter(|(path, _, _)| path == "/guarded.m3u8" || path == "/guarded.ts")
+        .filter(|(_, _, headers)| headers.contains_key("authorization"))
+        .collect();
+    assert_eq!(
+        guarded.len(),
+        2,
+        "manifest and segment both carry the header"
+    );
+    for (path, _, headers) in guarded {
+        assert!(path == "/guarded.m3u8" || path == "/guarded.ts");
+        assert_eq!(headers["authorization"], "Bearer fixture-secret");
+        assert_eq!(headers["x-playback-token"], "guarded-token");
+        assert_eq!(headers["referer"], "https://portal.example/watch");
+        // A declared header cannot renegotiate the relay's own transport fields.
+        assert_eq!(headers["accept-encoding"], "identity");
+        assert_ne!(headers["host"], "attacker.example");
+    }
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|(path, _, headers)| path == "/guarded.m3u8"
+                && !headers.contains_key("authorization"))
+            .count(),
+        1,
+        "the refused session never carried a credential upstream"
+    );
+    drop(calls);
+    state.stop(&opened.session).await;
+    task.abort();
+}
+
+#[test]
+fn relay_header_channel_rejects_unrepresentable_names_and_keeps_transport_fields() {
+    assert!(relay_headers(Some(HashMap::from([("bad name".into(), "x".into())]))).is_err());
+    assert!(relay_headers(Some(HashMap::from([(
+        "authorization".into(),
+        "Bearer\r\nInjected: 1".into(),
+    )])))
+    .is_err());
+    let many: HashMap<String, String> = (0..=MAX_RELAY_HEADERS)
+        .map(|index| (format!("x-token-{index}"), "value".into()))
+        .collect();
+    assert!(relay_headers(Some(many)).is_err());
+    let kept = relay_headers(Some(HashMap::from([
+        ("Content-Length".into(), "9".into()),
+        ("authorization".into(), "Bearer fixture-secret".into()),
+    ])))
+    .unwrap();
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept["authorization"], "Bearer fixture-secret");
+}
+
+#[tokio::test]
 async fn manifest_parser_rejects_unsupported_extensions_and_enforces_finite_resources() {
-    let session = Session::new(None, None).unwrap();
+    let session = Session::new(None, None, HeaderMap::new()).unwrap();
     let base = Url::parse("https://media.example/path/master.m3u8?key=synthetic").unwrap();
     for manifest in [
         "not m3u",
@@ -549,7 +674,7 @@ async fn manifest_parser_rejects_unsupported_extensions_and_enforces_finite_reso
 
 #[tokio::test]
 async fn media_identity_survives_duration_corrections_and_distinguishes_discontinuities() {
-    let session = Session::new(None, None).unwrap();
+    let session = Session::new(None, None, HeaderMap::new()).unwrap();
     let base = Url::parse("https://media.example/list.m3u8").unwrap();
     for (duration, disc) in [(2, 0), (3, 0), (2, 1)] {
         let text=format!("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:5\n#EXT-X-DISCONTINUITY-SEQUENCE:{disc}\n#EXTINF:{duration},\nsegment.ts\n");
@@ -565,7 +690,7 @@ async fn media_identity_survives_duration_corrections_and_distinguishes_disconti
 
 #[tokio::test]
 async fn delta_playlist_skip_advances_sample_sequence() {
-    let session = Session::new(None, None).unwrap();
+    let session = Session::new(None, None, HeaderMap::new()).unwrap();
     let base = Url::parse("https://media.example/list.m3u8").unwrap();
     for skip in ["", "#EXT-X-SKIP:SKIPPED-SEGMENTS=3\n"] {
         let text = format!("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:100\n{skip}#EXTINF:2,\nsegment.ts\n");
@@ -598,7 +723,7 @@ async fn saved_cookies_keep_exact_host_path_and_secure_scope_without_stale_reimp
     .into_owned();
     let (seeds, _) = playback_cookie_seeds(vec![cookie]).unwrap();
     assert!(!seeds[0].1.contains("Domain="));
-    let mut session = Session::new(None, None).unwrap();
+    let mut session = Session::new(None, None, HeaderMap::new()).unwrap();
     Arc::get_mut(&mut session).unwrap().seeds = seeds;
     let child = Url::parse("https://child.media.example/private/video.m3u8").unwrap();
     session.import_cookies(&child).await.unwrap();
@@ -627,7 +752,15 @@ async fn standby_hls_lease_remains_pending_until_last_relay_owner_exits() {
     let work = background.enter().unwrap();
     let old = work.clone();
     let state = NativeHlsState::default();
-    state.start_tracked("http://127.0.0.1/video.m3u8".into(), None, Some(work)).await.unwrap();
+    state
+        .start_tracked(
+            "http://127.0.0.1/video.m3u8".into(),
+            None,
+            Some(work),
+            HeaderMap::new(),
+        )
+        .await
+        .unwrap();
     let router_map = state.server.lock().await.as_ref().unwrap().sessions.clone();
     let held = router_map.lock().unwrap().values().next().unwrap().clone();
     drop(old);
@@ -645,7 +778,7 @@ async fn standby_hls_lease_remains_pending_until_last_relay_owner_exits() {
 
 #[test]
 fn relay_preserves_six_audio_renditions_and_their_group() {
-    let session = Session::new(None, None).unwrap();
+    let session = Session::new(None, None, HeaderMap::new()).unwrap();
     let base = Url::parse("https://media.example/live/master.m3u8").unwrap();
     let languages = ["ru", "en", "fr", "es", "und", "tr"];
     let mut source = String::from("#EXTM3U\n");

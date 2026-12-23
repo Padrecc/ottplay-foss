@@ -2271,15 +2271,20 @@ function coreHlsConfig(config: any, url: string): any {
     if (timeout) config.manifestLoadingTimeOut = timeout;
     return config;
 }
+/**
+ * A provider-declared header: a lowercased RFC 7230 token. Transport fields
+ * (host, content-length, accept-encoding, hop-by-hop) are refused by the native
+ * relay, the only transport that transmits a declared header to a provider.
+ */
 function corePlaybackHeaderName(value: any): string {
     var key = String(value || "")
         .trim()
-        .toLowerCase();
-    if (key === "http-user-agent" || key === "user-agent") return "User-Agent";
-    if (key === "http-referrer" || key === "http-referer" || key === "referer")
-        return "Referer";
-    if (key === "http-origin" || key === "origin") return "Origin";
-    return "";
+        .toLowerCase()
+        .replace(/^http-/, "");
+    if (key === "user-agent") return "User-Agent";
+    if (key === "referer" || key === "referrer") return "Referer";
+    if (key === "origin") return "Origin";
+    return /^[a-z0-9_-]+$/.test(key) ? key : "";
 }
 function corePlaybackUrl(value: any): string {
     if (typeof value !== "string") return "";
@@ -2998,6 +3003,7 @@ function startCorePlayback(
                     return session === _playSession;
                 },
                 failed: startHls.bind(null, url),
+                meta: playbackMeta,
                 ready: startHls,
             });
         _r || startHls(url);
@@ -3268,6 +3274,7 @@ function startCorePlayback(
                   failed: function (): void {
                       attachNative(url, true);
                   },
+                  meta: playbackMeta,
                   ready: attachNative,
               });
         if (!_coreNativeHls) attachNative(url);
@@ -4034,6 +4041,7 @@ function startCorePipEngine(
                     return session === _corePipSession;
                 },
                 failed: startHls.bind(null, url),
+                meta: coreResolvePlaybackMetadata(url),
                 ready: startHls,
             });
         _p || startHls(url);

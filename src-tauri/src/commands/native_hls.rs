@@ -4,7 +4,7 @@
 use axum::{
     body::Body,
     extract::{Path, State},
-    http::{HeaderMap, HeaderValue, Method, StatusCode},
+    http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode},
     response::Response,
     routing::any,
     Router,
@@ -29,6 +29,20 @@ const MAX_URL: usize = 8192;
 const MAX_SESSIONS: usize = 4;
 const MAX_ORIGINS: usize = 64;
 const RESOURCE_AGE: Duration = Duration::from_secs(120);
+const MAX_RELAY_HEADERS: usize = 32;
+const MAX_RELAY_HEADER_BYTES: usize = 8192;
+/// Loopback transport framing and response negotiation stay owned by the relay.
+const RESERVED_HEADERS: [&str; 9] = [
+    "accept-encoding",
+    "connection",
+    "content-length",
+    "expect",
+    "host",
+    "te",
+    "trailer",
+    "transfer-encoding",
+    "upgrade",
+];
 
 #[derive(Clone, Debug, PartialEq)]
 enum Kind {
@@ -66,6 +80,8 @@ struct Session {
     cancel: watch::Sender<bool>,
     client: reqwest::Client,
     jar: Arc<Jar>,
+    /// Provider-declared playlist headers, applied to every upstream request.
+    headers: HeaderMap,
     imported: AsyncMutex<HashSet<String>>,
     seeds: Vec<(String, String)>,
     seeded: Mutex<HashSet<usize>>,
@@ -99,10 +115,40 @@ fn playback_cookie_seeds(
     Ok((seeds, bytes))
 }
 
+/// Provider-declared headers travel over the start call, never the loopback URL.
+fn relay_headers(value: Option<HashMap<String, String>>) -> Result<HeaderMap, String> {
+    let mut headers = HeaderMap::new();
+    let mut bytes = 0;
+    for (name, value) in value.unwrap_or_default() {
+        if headers.len() >= MAX_RELAY_HEADERS {
+            return Err("Native HLS header limit exceeded".into());
+        }
+        let name = name.trim();
+        let name = HeaderName::from_bytes(name.as_bytes())
+            .map_err(|_| "Unsupported native HLS header name")?;
+        if RESERVED_HEADERS
+            .iter()
+            .any(|reserved| *reserved == name.as_str())
+        {
+            continue;
+        }
+        let value = value.trim();
+        let value =
+            HeaderValue::from_str(value).map_err(|_| "Unsupported native HLS header value")?;
+        bytes += name.as_str().len() + value.len();
+        if bytes > MAX_RELAY_HEADER_BYTES {
+            return Err("Native HLS header limit exceeded".into());
+        }
+        headers.insert(name, value);
+    }
+    Ok(headers)
+}
+
 impl Session {
     fn new(
         window: Option<tauri::WebviewWindow>,
         work: Option<ottplay_core::background_work::WorkLease>,
+        headers: HeaderMap,
     ) -> Result<Arc<Self>, String> {
         let jar = Arc::new(Jar::default());
         let client = reqwest::Client::builder()
@@ -127,6 +173,7 @@ impl Session {
             cancel,
             client,
             jar,
+            headers,
             imported: AsyncMutex::new(HashSet::new()),
             seeds,
             seeded: Mutex::new(HashSet::new()),
@@ -240,10 +287,7 @@ impl Session {
                 return Err("Native HLS cookie limit exceeded".into());
             }
             self.import_cookies(&url).await?;
-            let mut request = self
-                .client
-                .request(method.clone(), url.clone())
-                .header("accept-encoding", "identity");
+            let mut headers = HeaderMap::new();
             for key in [
                 "user-agent",
                 "accept",
@@ -254,9 +298,23 @@ impl Session {
                 "if-modified-since",
             ] {
                 if let Some(value) = incoming.get(key) {
-                    request = request.header(key, value);
+                    headers.insert(HeaderName::from_static(key), value.clone());
                 }
             }
+            // The source's own playlist headers outrank what the local decoder
+            // sent to the relay: a platform or credential the provider gates on
+            // is declared at start, and must never ride in the loopback URL.
+            for (name, value) in &self.headers {
+                headers.insert(name.clone(), value.clone());
+            }
+            headers.insert(
+                HeaderName::from_static("accept-encoding"),
+                HeaderValue::from_static("identity"),
+            );
+            let request = self
+                .client
+                .request(method.clone(), url.clone())
+                .headers(headers);
             let response = tokio::select! {
                 _ = cancel.changed() => return Err("Native HLS session stopped".into()),
                 response = request.send() => response.map_err(|_| "Native HLS upstream request failed")?,
@@ -317,13 +375,15 @@ impl NativeHlsState {
         url: String,
         window: Option<tauri::WebviewWindow>,
     ) -> Result<NativeHlsStart, String> {
-        self.start_tracked(url, window, None).await
+        self.start_tracked(url, window, None, HeaderMap::new())
+            .await
     }
     async fn start_tracked(
         &self,
         url: String,
         window: Option<tauri::WebviewWindow>,
         work: Option<ottplay_core::background_work::WorkLease>,
+        headers: HeaderMap,
     ) -> Result<NativeHlsStart, String> {
         let url = Url::parse(&url).map_err(|_| "Native HLS URL is invalid")?;
         validate_url(&url)?;
@@ -353,7 +413,7 @@ impl NativeHlsState {
         if server.sessions.lock().unwrap().len() >= MAX_SESSIONS {
             return Err("Native HLS session limit exceeded".into());
         }
-        let session = Session::new(window, work.clone())?;
+        let session = Session::new(window, work.clone(), headers)?;
         let resource = session.register(url, Kind::Playlist { main: true })?;
         let token = uuid::Uuid::new_v4().simple().to_string();
         let insert = || {
@@ -435,10 +495,14 @@ pub async fn native_hls_start(
     state: tauri::State<'_, NativeHlsState>,
     background: tauri::State<'_, ottplay_core::background_work::BackgroundWork>,
     url: String,
+    headers: Option<HashMap<String, String>>,
 ) -> Result<NativeHlsStart, String> {
     playback_window(&window)?;
+    let headers = relay_headers(headers)?;
     let work = background.enter().map_err(str::to_string)?;
-    state.start_tracked(url, Some(window), Some(work)).await
+    state
+        .start_tracked(url, Some(window), Some(work), headers)
+        .await
 }
 
 #[tauri::command]

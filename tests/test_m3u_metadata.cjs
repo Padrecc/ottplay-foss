@@ -311,7 +311,7 @@ test("attach, register and resolve sanitize copies and reject invalid metadata",
     api.attach(row, {
         headers: {
             "http-user-agent": UA,
-            "x-ignored": "no",
+            "X-Playback-Token": "fixture-token",
             referer: "https://ref.test/",
         },
         clearKey: {
@@ -325,6 +325,7 @@ test("attach, register and resolve sanitize copies and reject invalid metadata",
         __ottRequestHeaders: {
             "User-Agent": UA,
             Referer: "https://ref.test/",
+            "x-playback-token": "fixture-token",
         },
         __ottDrm: {
             clearKey: {
@@ -609,7 +610,7 @@ const PLAYBACK_METADATA = {
         "User-Agent": UA,
         Origin: "https://opto.sic.pt/",
         Referer: "https://opto.sic.pt/",
-        "X-Ignored": "no",
+        "X-Playback-Token": "fixture-token",
     },
     clearKey: {
         keys: {
@@ -652,7 +653,10 @@ test("hls.js applies effective headers after xhr open and reports forbidden head
     assert.deepEqual(clone(headers), {});
     xhr.open("GET", "https://cdn.test/hls/index.m3u8", true);
     config.xhrSetup(xhr);
-    assert.deepEqual(clone(headers), { "User-Agent": UA });
+    assert.deepEqual(clone(headers), {
+        "User-Agent": UA,
+        "x-playback-token": "fixture-token",
+    });
     assert.equal(config.drm, undefined);
 });
 
@@ -678,7 +682,10 @@ test("Shaka mode applies ClearKey DRM and request headers from metadata or regis
         assert.equal(shaka.filters.length, 1);
         const request = { headers: {} };
         shaka.filters[0](0, request);
-        assert.deepEqual(clone(request.headers), { "User-Agent": UA });
+        assert.deepEqual(clone(request.headers), {
+            "User-Agent": UA,
+            "x-playback-token": "fixture-token",
+        });
         assert.ok(
             warnings.some((message) => message.includes("Origin, Referer")),
             "forbidden header override limitation is reported"

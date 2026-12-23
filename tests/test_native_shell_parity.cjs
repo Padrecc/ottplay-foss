@@ -1308,6 +1308,8 @@ for (const platform of Object.keys(nativeSources)) {
         _coreNativeAttempt: 0,
         _coreNativeHls: null,
         _coreNativeHlsCleanup: null,
+        _p: null,
+        _r: null,
         _corePauseRevision: 0,
         _corePendingSeek: null,
         _corePendingSeekPosition: null,

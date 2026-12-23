@@ -72,12 +72,51 @@ function nativeStartupUrl(origin, id, engine) {
         (engine === "hls.js" ? "hls" : "html5")
     );
 }
-function nativeSourceAttached({ engine, expected }) {
+// The native HLS transport relays an HTTP playlist through the app's own
+// loopback listener, so hls.js loads `/hls/<session>/<resource>` and the
+// fixture URL only reaches the app from that listener (`src/core/index.ts`).
+// An https source, or a build without the bridge, keeps the fixture URL.
+const NATIVE_RELAY_MEDIA_URL =
+    /^http:\/\/127\.0\.0\.1:\d{2,5}\/hls\/[0-9a-f]{32}\/[0-9a-f]{32}(?:\.m3u8)?(?:\?[!-~]*)?$/;
+function nativeRelayOrigin(raw) {
+    if (typeof raw !== "string" || !NATIVE_RELAY_MEDIA_URL.test(raw))
+        return null;
+    return new URL(raw).origin;
+}
+// A relayed playlist is fetched by the app, never by the page, so the owned
+// fixture server is the only place that can confirm the upstream media served
+// was this fixture. It logs route classes and never request queries.
+function mediaUrl(origin, engine, source, id) {
+    return (
+        origin +
+        (engine === "hls.js"
+            ? "/__native_video_geometry/hls/" + source + "/index.m3u8?case="
+            : "/__native_video_geometry/" + source + ".mp4?case=") +
+        id
+    );
+}
+// A relayed playlist is fetched by the app, never by the page, so the owned
+// fixture server is the only place that can confirm the upstream media served
+// was this fixture. It logs route classes and never request queries.
+function fixtureHlsManifestFetches() {
+    let log;
+    try {
+        log = fs.readFileSync(path.join(OUT, "server.log"), "utf8");
+    } catch (_) {
+        return 0;
+    }
+    return (log.match(/Native fixture route: hls-manifest -> 200/g) || [])
+        .length;
+}
+// Page functions are serialized into the page, so the accepted relay shape
+// travels as the one source of truth in `NATIVE_RELAY_MEDIA_URL`.
+function nativeSourceAttached({ engine, expected, relay }) {
     if (engine === "hls.js") {
         const owner = window.__ottCoreBackendPeek?.()?.current?.();
+        const attached = owner?.diagnosticMedia?.()?.hls?.url;
         return (
             owner?.diagnosticEngine?.() === "hls.js" &&
-            owner?.diagnosticMedia?.()?.hls?.url === expected
+            (attached === expected || new RegExp(relay).test(String(attached)))
         );
     }
     return document.querySelector("#video")?.src === expected;
@@ -175,7 +214,8 @@ function validateNativeSelection(sample, expected, prior, label) {
         expected.engine === "hls.js"
             ? sample.engine === "hls.js" &&
               sample.mediaMatchesRetained === true &&
-              sample.mediaHlsUrl === expected.url &&
+              (sample.mediaHlsUrl === expected.url ||
+                  nativeRelayOrigin(sample.mediaHlsUrl) !== null) &&
               typeof sample.source === "string" &&
               sample.source.startsWith(
                   "blob:" + new URL(expected.url).origin + "/"
@@ -453,7 +493,12 @@ async function pageStartupDiagnostic(
     try {
         return await Promise.race([
             page.evaluate(
-                async ({ expectedEngine, expectedOrigin, expectedCaseId }) => {
+                async ({
+                    expectedCaseId,
+                    expectedEngine,
+                    expectedOrigin,
+                    relayMediaPattern,
+                }) => {
                     const text = (value, limit) =>
                         String(value || "")
                             .replace(/\bhttps?:\/\/[^\s"'<>]+/gi, "[URL]")
@@ -673,11 +718,24 @@ async function pageStartupDiagnostic(
                             ? "/__native_video_geometry/hls/wide/index.m3u8?case="
                             : "/__native_video_geometry/wide.mp4?case=") +
                         expectedCaseId;
+                    // An HTTP playlist is served to hls.js by the app's own
+                    // native relay, never by the page.
+                    const isRelayUrl = (raw) =>
+                        typeof raw === "string" &&
+                        new RegExp(relayMediaPattern).test(raw);
                     const backend = window
                         .__ottCoreBackendPeek?.()
                         ?.current?.();
                     const engine = backend?.diagnosticEngine?.() || null;
                     const engineMedia = backend?.diagnosticMedia?.() || null;
+                    const engineHlsUrl =
+                        typeof engineMedia?.hls?.url === "string"
+                            ? engineMedia.hls.url
+                            : null;
+                    const engineHlsAccepted =
+                        engineHlsUrl === expectedSource ||
+                        isRelayUrl(engineHlsUrl);
+                    const videoRect = video?.getBoundingClientRect?.() || null;
                     const sourceAttribute = classifySource(
                         video?.getAttribute("src") || ""
                     );
@@ -791,6 +849,31 @@ async function pageStartupDiagnostic(
                             snapshot: standbySnapshot,
                         },
                         status: "captured",
+                        engine,
+                        viewport: {
+                            dpr:
+                                typeof devicePixelRatio === "number"
+                                    ? devicePixelRatio
+                                    : null,
+                            height:
+                                typeof innerHeight === "number"
+                                    ? innerHeight
+                                    : null,
+                            width:
+                                typeof innerWidth === "number"
+                                    ? innerWidth
+                                    : null,
+                        },
+                        videoRect: videoRect
+                            ? {
+                                  height:
+                                      Math.round(videoRect.height * 100) / 100,
+                                  width:
+                                      Math.round(videoRect.width * 100) / 100,
+                                  x: Math.round(videoRect.x * 100) / 100,
+                                  y: Math.round(videoRect.y * 100) / 100,
+                              }
+                            : null,
                         video: video
                             ? {
                                   currentSource: currentSource.kind,
@@ -800,8 +883,7 @@ async function pageStartupDiagnostic(
                                                 "owned-blob" &&
                                             engine === "hls.js" &&
                                             engineMedia?.media === video &&
-                                            engineMedia?.hls?.url ===
-                                                expectedSource
+                                            engineHlsAccepted
                                           : video.currentSrc === expectedSource,
                                   currentTime: Number.isFinite(
                                       video.currentTime
@@ -814,12 +896,13 @@ async function pageStartupDiagnostic(
                                   firstSourceMatchesFixture:
                                       expectedEngine === "html5"
                                           ? video.src === expectedSource
-                                          : engineMedia?.hls?.url ===
-                                            expectedSource,
+                                          : engineHlsAccepted,
                                   height: Number(video.videoHeight) || 0,
                                   hlsManifestMatchesFixture:
                                       expectedEngine === "hls.js" &&
-                                      engineMedia?.hls?.url === expectedSource,
+                                      engineHlsAccepted,
+                                  hlsMediaUrl: engineHlsUrl,
+                                  hlsRelayed: isRelayUrl(engineHlsUrl),
                                   networkState: Number(video.networkState),
                                   paused: !!video.paused,
                                   readyState: Number(video.readyState),
@@ -835,6 +918,7 @@ async function pageStartupDiagnostic(
                     expectedCaseId: expectedCase,
                     expectedEngine: engine,
                     expectedOrigin: origin,
+                    relayMediaPattern: NATIVE_RELAY_MEDIA_URL.source,
                 }
             ),
             new Promise((resolve) => {
@@ -947,6 +1031,7 @@ async function exercise(binary, origin, item, index, report, debugPort) {
     const pageErrors = [];
     const ownedImages = [];
     const record = { ...item, samples: [], status: "fail", startupTimings: {} };
+    const fixtureHlsBefore = fixtureHlsManifestFetches();
     const startupStarted = performance.now();
     const markStartup = (phase) => {
         record.startupTimings[phase] = Math.round(
@@ -997,16 +1082,20 @@ async function exercise(binary, origin, item, index, report, debugPort) {
         if (context) context.setDefaultTimeout(30000);
         if (!context) throw new Error("Missing owned WebView2 context");
         record.networkFailures = [];
+        record.nativeRelayOrigins = [];
         context.on("requestfailed", (request) => {
             if (record.networkFailures.length >= 16) return;
             let kind;
             try {
                 const url = new URL(request.url());
                 // Expected external fence aborts must not crowd out fixture failures.
-                if (url.origin !== origin) return;
-                kind = url.pathname.startsWith("/__native_video_geometry/")
-                    ? "fixture"
-                    : "asset";
+                if (url.origin !== origin && !nativeRelayOrigin(request.url()))
+                    return;
+                kind = nativeRelayOrigin(request.url())
+                    ? "native-relay"
+                    : url.pathname.startsWith("/__native_video_geometry/")
+                      ? "fixture"
+                      : "asset";
             } catch (_) {
                 return;
             }
@@ -1018,11 +1107,19 @@ async function exercise(binary, origin, item, index, report, debugPort) {
                     : "unclassified",
             });
         });
-        await context.route("**/*", (route) =>
-            new URL(route.request().url()).origin === origin
-                ? route.continue()
-                : route.abort()
-        );
+        // The owned fixture origin plus the app's own native HLS relay listener:
+        // the relay is the production transport for an HTTP playlist, and its
+        // upstream request still reaches the fixture origin. Every other origin
+        // stays aborted.
+        await context.route("**/*", (route) => {
+            const requestUrl = route.request().url();
+            if (new URL(requestUrl).origin === origin) return route.continue();
+            const relayOrigin = nativeRelayOrigin(requestUrl);
+            if (!relayOrigin) return route.abort();
+            if (!record.nativeRelayOrigins.includes(relayOrigin))
+                record.nativeRelayOrigins.push(relayOrigin);
+            return route.continue();
+        });
         await context.routeWebSocket("**/*", (socket) => socket.close());
         page = context.pages()[0];
         if (!page) throw new Error("No owned WebView2 page");
@@ -1051,15 +1148,14 @@ async function exercise(binary, origin, item, index, report, debugPort) {
             nativeSourceAttached,
             {
                 engine: item.engine,
-                expected:
-                    origin +
-                    (item.engine === "hls.js"
-                        ? "/__native_video_geometry/hls/wide/index.m3u8?case="
-                        : "/__native_video_geometry/wide.mp4?case=") +
-                    id,
+                expected: mediaUrl(origin, item.engine, "wide", id),
+                relay: NATIVE_RELAY_MEDIA_URL.source,
             },
             { timeout: 30000 }
         );
+        record.mediaTransport = record.nativeRelayOrigins.length
+            ? "native-relay"
+            : "direct";
         const channelIds = await page.evaluate(nativeChannelIds);
         record.channelIds = channelIds;
         let priorSelection;
@@ -1072,14 +1168,7 @@ async function exercise(binary, origin, item, index, report, debugPort) {
                 ["channel-change", "standard", 480, 360],
             ]) {
                 const first = mode === "fit" && label === "cold";
-                const url =
-                    origin +
-                    (item.engine === "hls.js"
-                        ? "/__native_video_geometry/hls/" +
-                          source +
-                          "/index.m3u8?case="
-                        : "/__native_video_geometry/" + source + ".mp4?case=") +
-                    id;
+                const url = mediaUrl(origin, item.engine, source, id);
                 if (first) {
                     record.beforeSourceWindow = python([
                         "scripts/windows-video-capture.py",
@@ -1245,7 +1334,14 @@ async function exercise(binary, origin, item, index, report, debugPort) {
                 priorSelection = previous;
             }
         }
+        record.fixtureHlsManifestFetches =
+            fixtureHlsManifestFetches() - fixtureHlsBefore;
+        if (item.engine === "hls.js" && record.fixtureHlsManifestFetches < 1)
+            throw new Error(
+                "The owned fixture HLS manifest was never fetched upstream; the attached hls.js source is not this fixture"
+            );
         record.status = "pass";
+        return record;
     } catch (error) {
         record.error = redactDiagnosticText(error.stack || String(error), 1600);
         record.processExitCode = child?.exitCode;
@@ -1256,8 +1352,22 @@ async function exercise(binary, origin, item, index, report, debugPort) {
             id,
             item.engine
         );
-        if (child?.pid && child.exitCode === null)
+        if (child?.pid && child.exitCode === null) {
             record.startupFailure = startupDiagnostic(child.pid, debugPort);
+            try {
+                record.failureWindow = python([
+                    "scripts/windows-video-capture.py",
+                    "--pid",
+                    String(child.pid),
+                    "--inspect-only",
+                ]);
+            } catch (_) {
+                record.failureWindow = { status: "unavailable" };
+            }
+        }
+        record.fixtureHlsManifestFetches =
+            fixtureHlsManifestFetches() - fixtureHlsBefore;
+        record.expectedMedia = mediaUrl(origin, item.engine, "wide", id);
         throw error;
     } finally {
         // CDP disconnect, then owned process-tree cleanup; no installed players.
@@ -1286,6 +1396,71 @@ async function exercise(binary, origin, item, index, report, debugPort) {
         }
     }
 }
+function mediaKind(raw) {
+    const relay = nativeRelayOrigin(raw);
+    if (relay) return "native relay on port " + new URL(relay).port;
+    if (raw === null || raw === undefined) return "none attached";
+    try {
+        return new URL(raw).pathname.startsWith("/__native_video_geometry/")
+            ? "owned fixture"
+            : "an unowned URL";
+    } catch (_) {
+        return "an unparseable URL";
+    }
+}
+/**
+ * A non-interactive runner keeps only what this process prints, so the failing
+ * case has to name its own expected geometry, its measured geometry and the
+ * window it measured. URLs stay redacted; the artifact keeps the full record.
+ */
+function describeGeometryFailure(report) {
+    const failed = report.cases
+        .slice()
+        .reverse()
+        .find((item) => item.status !== "pass");
+    if (!failed)
+        return ["Windows video geometry acceptance failed before any case ran"];
+    const page =
+        failed.startupPage?.status === "captured" ? failed.startupPage : null;
+    const video = page?.video || null;
+    const measuredWindow =
+        failed.failureWindow?.window ||
+        failed.beforeSourceWindow?.window ||
+        failed.samples.at(-1)?.capture?.window ||
+        null;
+    const hwnd =
+        failed.failureWindow?.hwnd || failed.beforeSourceWindow?.hwnd || null;
+    const measuredEngine = page
+        ? (page.engine ?? "none (no media engine owns the element)")
+        : `unavailable (${failed.startupPage?.status || "no page"})`;
+    const total = report.caseTotal || report.cases.length;
+    const lines = [
+        `Windows video geometry acceptance failed at case ${report.cases.indexOf(failed) + 1}/${total}: ${failed.engine} client ${failed.width}x${failed.height} aspect-lock=${failed.lock ? "on" : "off"}`,
+        `expected: ${failed.engine === "hls.js" ? "hls.js owning the media element with the owned HLS fixture attached" : "the shared media element playing the owned MP4 fixture"}, retained client exactly ${failed.width}x${failed.height} with live pixels`,
+        `measured engine: ${measuredEngine}`,
+        `measured media: ${mediaKind(video?.hlsMediaUrl)}; element currentSrc=${video?.currentSource || "unknown"}; transport=${failed.mediaTransport || "not reached"}${failed.nativeRelayOrigins?.length ? ` via ${failed.nativeRelayOrigins.map((entry) => "port " + new URL(entry).port).join(", ")}` : ""}`,
+        `measured video: ${video ? `${video.width}x${video.height} readyState=${video.readyState} paused=${video.paused} time=${video.currentTime} error=${video.errorCode ?? "none"}` : "no media element state"}`,
+        `measured page: ${page?.viewport ? `${page.viewport.width}x${page.viewport.height} dpr=${page.viewport.dpr}` : "unknown"} with video rect ${page?.videoRect ? `${page.videoRect.width}x${page.videoRect.height} at ${page.videoRect.x},${page.videoRect.y}` : "unknown"}`,
+        measuredWindow
+            ? `measured window: hwnd=${hwnd || "unknown"} client ${measuredWindow.client_size.join("x")} at ${measuredWindow.client_origin.join(",")} dpi=${measuredWindow.dpi}, window rect ${measuredWindow.window_rect.join(",")}, monitor work area ${measuredWindow.monitor_work_area.join(",")}`
+            : "measured window: no owned visible window at failure",
+        `fixture HLS manifests fetched upstream during this case: ${failed.fixtureHlsManifestFetches ?? "unknown"}`,
+        `network failures: ${failed.networkFailures?.length ? failed.networkFailures.map((entry) => `${entry.kind}:${entry.reason}`).join(", ") : "none"}`,
+        `reason: ${redactDiagnosticText(failed.error || report.error || "unreported", 1200)}`,
+    ];
+    return lines;
+}
+function printGeometryFailure(report) {
+    const lines = describeGeometryFailure(report);
+    console.error(lines.join("\n"));
+    if (process.env.GITHUB_ACTIONS !== "true") return;
+    console.log("::error::" + lines[0]);
+    const summary = process.env.GITHUB_STEP_SUMMARY;
+    if (!summary) return;
+    try {
+        fs.appendFileSync(summary, "```\n" + lines.join("\n") + "\n```\n");
+    } catch (_) {}
+}
 async function main() {
     if (process.platform !== "win32")
         throw new Error("Native Windows runner required; no portable pass");
@@ -1308,6 +1483,7 @@ async function main() {
     if (fs.existsSync(path.join(OUT, "result.json")))
         throw new Error("Fresh evidence directory required");
     const report = {
+        caseTotal: cases().length,
         cases: [],
         executable: { path: binary, sha256: hash(binary) },
         fixtureHashes: Object.fromEntries(
@@ -1413,8 +1589,9 @@ async function main() {
         }
         if (hosted && report.debugPolicyInstall?.status !== "installed")
             throw new Error("Debug policy was not confirmed installed");
-        for (const [index, item] of cases().entries())
-            await exercise(
+        const total = cases().length;
+        for (const [index, item] of cases().entries()) {
+            const accepted = await exercise(
                 fixtureBinary,
                 origin,
                 item,
@@ -1422,10 +1599,15 @@ async function main() {
                 report,
                 debugPort
             );
+            console.log(
+                `case ${index + 1}/${total} ${item.engine} ${item.width}x${item.height} aspect-lock=${item.lock ? "on" : "off"} pass transport=${accepted.mediaTransport}`
+            );
+        }
         report.status = "pass";
     } catch (error) {
         report.error = redactDiagnosticText(error.stack || String(error), 1600);
         process.exitCode = 1;
+        printGeometryFailure(report);
     } finally {
         try {
             await stopOwned(server);
@@ -1486,14 +1668,18 @@ async function main() {
     }
 }
 module.exports = {
+    NATIVE_RELAY_MEDIA_URL,
     admitNativeBoot,
     advanceNativePlayback,
     captureOwnedImage,
     cases,
     cleanupOwnedDataDirectory,
+    describeGeometryFailure,
     fixtureBrowserArguments,
+    mediaUrl,
     nativeChannelIds,
     nativePlaybackSample,
+    nativeRelayOrigin,
     nativeSourceAttached,
     nativeStartupUrl,
     pageStartupDiagnostic,

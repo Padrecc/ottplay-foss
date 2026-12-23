@@ -11,11 +11,13 @@ const {
     CLASSIC_OPTIONAL_BUNDLES,
 } = require("../scripts/classic-bundle.cjs");
 const {
+    NATIVE_RELAY_MEDIA_URL,
     advanceNativePlayback,
     admitNativeBoot,
     captureOwnedImage,
     cases,
     cleanupOwnedDataDirectory,
+    describeGeometryFailure,
     fixtureBrowserArguments,
     nativeChannelIds,
     nativeStartupUrl,
@@ -250,9 +252,16 @@ test("native startup URL binds the exact case and engine without a second naviga
 
 test("HLS readiness waits safely before the backend and engine attachment exist", () => {
     const expected = "http://127.0.0.1:8443/owned.m3u8";
+    const token = "0123456789abcdef0123456789abcdef";
+    const resource = "fedcba9876543210fedcba9876543210";
+    const relayed = new URL(expected).origin + "/hls/" + token + "/" + resource;
     let backend;
     const scope = {
-        args: { engine: "hls.js", expected },
+        args: {
+            engine: "hls.js",
+            expected,
+            relay: NATIVE_RELAY_MEDIA_URL.source,
+        },
         window: { __ottCoreBackendPeek: () => backend },
     };
     const ready = () =>
@@ -271,6 +280,30 @@ test("HLS readiness waits safely before the backend and engine attachment exist"
         diagnosticMedia: () => ({ hls: { url: expected } }),
     });
     assert.equal(ready(), true);
+    backend.current = () => ({
+        diagnosticEngine: () => "hls.js",
+        diagnosticMedia: () => ({ hls: { url: relayed } }),
+    });
+    assert.equal(ready(), true, "the native relay serves an HTTP playlist");
+    for (const foreign of [
+        expected.replace(
+            "/owned.m3u8",
+            "/__native_video_geometry/hls/standard/index.m3u8"
+        ),
+        expected.replace("/owned.m3u8", "/hls/not-a-session/resource.m3u8"),
+        relayed.replace(/^http:/, "https:"),
+        relayed.replace("127.0.0.1", "fixture.invalid"),
+    ]) {
+        backend.current = () => ({
+            diagnosticEngine: () => "hls.js",
+            diagnosticMedia: () => ({ hls: { url: foreign } }),
+        });
+        assert.equal(ready(), false, foreign);
+    }
+    backend.current = () => ({
+        diagnosticEngine: () => "hls.js",
+        diagnosticMedia: () => ({ hls: { url: expected } }),
+    });
     scope.args.expected += "-replacement";
     assert.equal(ready(), false);
 });
@@ -683,6 +716,12 @@ test("media source alone cannot fake a channel selection or a new engine owner",
 test("HLS acceptance requires the current MSE owner, manifest URL and blob media", () => {
     const manifest =
         "http://127.0.0.1:8443/__native_video_geometry/hls/wide/index.m3u8?case=abcdef1234";
+    const relayedSession = "0123456789abcdef0123456789abcdef";
+    const relayedManifest =
+        new URL(manifest).origin +
+        "/hls/" +
+        relayedSession +
+        "/fedcba9876543210fedcba9876543210.m3u8";
     const valid = {
         aspect: "fit",
         channelId: 11,
@@ -699,10 +738,27 @@ test("HLS acceptance requires the current MSE owner, manifest URL and blob media
         null,
         "cold"
     );
+    validateNativeSelection(
+        { ...valid, mediaHlsUrl: relayedManifest },
+        { channelId: 11, engine: "hls.js", mode: "fit", url: manifest },
+        null,
+        "cold"
+    );
     for (const invalid of [
         { ...valid, engine: "html5" },
         { ...valid, mediaMatchesRetained: false },
         { ...valid, mediaHlsUrl: manifest.replace("wide", "standard") },
+        {
+            ...valid,
+            mediaHlsUrl: relayedManifest.replace(
+                "127.0.0.1",
+                "fixture.invalid"
+            ),
+        },
+        {
+            ...valid,
+            mediaHlsUrl: relayedManifest.replace(relayedSession, "short"),
+        },
         { ...valid, source: manifest },
         { ...valid, source: "blob:https://foreign.invalid/not-owned" },
     ])
@@ -879,6 +935,83 @@ test("startup diagnostics retain fixture state without body, list or source secr
     assert.equal(output.includes("private.invalid"), false);
     assert.equal(output.includes("visibleText"), false);
     assert.equal(output.includes(source), false);
+});
+
+test("a failed case names its window and both geometries in the runner log", () => {
+    const report = {
+        error: "[URL]",
+        cases: [
+            {
+                engine: "html5",
+                height: 450,
+                lock: false,
+                samples: [],
+                status: "pass",
+                width: 800,
+            },
+            {
+                engine: "hls.js",
+                error: "page.waitForFunction: Timeout 30000ms exceeded.",
+                expectedMedia:
+                    "http://127.0.0.1:8443/__native_video_geometry/hls/wide/index.m3u8?case=abcdef1234",
+                failureWindow: {
+                    hwnd: "0xc003c",
+                    status: "pass",
+                    window: {
+                        client_origin: [24, 17],
+                        client_size: [800, 450],
+                        dpi: 96,
+                        monitor_work_area: [0, 0, 1920, 1032],
+                        window_rect: [24, 17, 824, 467],
+                    },
+                },
+                fixtureHlsManifestFetches: 0,
+                height: 450,
+                lock: false,
+                mediaTransport: "native-relay",
+                nativeRelayOrigins: ["http://127.0.0.1:54321"],
+                networkFailures: [
+                    { kind: "native-relay", reason: "net::ERR_FAILED" },
+                ],
+                samples: [],
+                startupPage: {
+                    engine: "shaka",
+                    status: "captured",
+                    video: {
+                        currentSource: "owned-blob",
+                        errorCode: null,
+                        height: 0,
+                        hlsMediaUrl:
+                            "http://127.0.0.1:54321/hls/0123456789abcdef0123456789abcdef/fedcba9876543210fedcba9876543210.m3u8",
+                        paused: true,
+                        readyState: 0,
+                        currentTime: 0,
+                        width: 0,
+                    },
+                    videoRect: { height: 450, width: 800, x: 0, y: 0 },
+                    viewport: { dpr: 1, height: 450, width: 800 },
+                },
+                status: "fail",
+                width: 800,
+            },
+        ],
+    };
+    const text = describeGeometryFailure(report).join("\n");
+    for (const expected of [
+        "case 2/2: hls.js client 800x450 aspect-lock=off",
+        "expected: hls.js owning the media element with the owned HLS fixture attached",
+        "measured engine: shaka",
+        "native relay on port 54321",
+        "hwnd=0xc003c client 800x450 at 24,17 dpi=96",
+        "fixture HLS manifests fetched upstream during this case: 0",
+        "native-relay:net::ERR_FAILED",
+        "Timeout 30000ms exceeded",
+    ])
+        assert.ok(text.includes(expected), "missing: " + expected);
+    assert.equal(/https?:\/\//.test(text), false, "no URL reaches the log");
+    assert.deepEqual(describeGeometryFailure({ cases: [] }), [
+        "Windows video geometry acceptance failed before any case ran",
+    ]);
 });
 
 test("first native media remains undecodable until owned cold-capture admission", {

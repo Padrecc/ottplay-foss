@@ -567,8 +567,10 @@ function classicPlaybackAnnounce(intent: PlaybackIntent): void {
     if (typeof w.showShift !== "function") return;
     if (intent.intent === "begin")
         w.showShift(w._ ? w._("To begining") : "To beginning", true);
-    else if (typeof w.formatSeekOffset === "function")
-        w.showShift(w.formatSeekOffset(intent.value || 0), true);
+    // A zero offset has no text; formatSeekOffset() returns HTML "&nbsp;",
+    // which the plain-text banner would print literally.
+    else if (intent.value && typeof w.formatSeekOffset === "function")
+        w.showShift(w.formatSeekOffset(intent.value), true);
 }
 
 function classicPlaybackRuntime(): any {

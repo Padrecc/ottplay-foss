@@ -496,6 +496,19 @@ function include(c, file, names) {
     assert.deepEqual(plain(c.prevArr), []);
 }
 
+// A seek dialog confirmed without input submits a zero offset, which has no text.
+{
+    const c = fixture();
+    c.playType = -1e11;
+    c.effects.length = 0;
+    c.__ottClassicPlayback.shift(0);
+    c.flush();
+    assert.deepEqual(
+        c.effects.filter((row) => row[0] === "message"),
+        []
+    );
+}
+
 // Debounce adds intents within one session; the observation at execution is fresh.
 {
     const c = fixture();

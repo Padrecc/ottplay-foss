@@ -1,0 +1,6 @@
+# Agent instruction files are local configuration: they are never committed, and the
+# rule that refuses one is in venus-os-ci-toolkit's `docs/AGENT_CONFIG.md`. A file
+# that is already here and is not this repository's to remove is declared below, one
+# path or directory prefix and the reason this tree cannot act about it. Nothing here
+# can cover the whole tree, and a declaration whose path is gone has to be deleted.
+vendor/	vendored release: a file inside a vendored release is the release itself, and removing one would break the vendor drift check that verifies the shipped bytes

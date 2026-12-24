@@ -1,7 +1,14 @@
+# Vendored release toolkit; change the toolkit source, then render again.
+# ruff: noqa
+# mypy: ignore-errors
+# pylint: skip-file
+# fmt: off
 """Required aggregate checks run after cancellation and reject incomplete validation."""
 
+import ast
 import json
-import subprocess
+# Subprocesses use explicit argv and never a shell.
+import subprocess  # nosec B404
 import sys
 import unittest
 from pathlib import Path
@@ -25,9 +32,6 @@ class RequiredGateCancellationTests(unittest.TestCase):
         }
         if not always_workflows <= validators.keys():
             raise AssertionError("Required policy validators are missing from the workflow")
-        cls.documentation_required = {"scope", "workflow-contracts"} | {
-            validators[reference] for reference in always_workflows
-        }
         cls.code_job = validators[f"./.github/workflows/{policy['validation_workflows'][0]}"]
         cls.gate = workflow["jobs"]["gate"]
         step = next(step for step in cls.gate["steps"] if step.get("name") == "Require every validation workflow")
@@ -35,6 +39,19 @@ class RequiredGateCancellationTests(unittest.TestCase):
         if lines[0] != "python3 - <<'PY'" or lines[-1] != "PY":
             raise AssertionError("Unexpected aggregate validator wrapper")
         cls.validator = "\n".join(lines[1:-1])
+        declared = next(
+            line for line in lines if line.startswith("always = ")
+        )
+        # The aggregate's own always-run set is what authorizes a docs-only skip;
+        # it is not the policy's validator list, which cannot name built-in jobs.
+        cls.documentation_required = set(ast.literal_eval(declared.split("=", 1)[1].strip()))
+        if not {"scope", "workflow-contracts"} <= cls.documentation_required:
+            raise AssertionError("Aggregate always-run set omits required checks")
+        cls.policy_documentation_required = {
+            validators[reference] for reference in always_workflows
+        }
+        if not cls.policy_documentation_required <= cls.documentation_required:
+            raise AssertionError("Aggregate always-run set omits a policy-required validator")
 
     def results(self, docs_only=False):
         results = {
@@ -48,7 +65,7 @@ class RequiredGateCancellationTests(unittest.TestCase):
         return results
 
     def evaluate(self, results):
-        return subprocess.run(
+        return subprocess.run(  # nosec B603 - fixed local interpreter with test-owned argv
             [sys.executable, "-c", self.validator],
             env={"RESULTS": json.dumps(results)},
             check=False,

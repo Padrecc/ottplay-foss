@@ -1,4 +1,4 @@
-"""Protect pending release requests without changing pull-request cancellation."""
+"""Protect pending release requests and the macOS acceptance lane's queue position."""
 
 import unittest
 from pathlib import Path
@@ -27,12 +27,12 @@ class ReleaseQueueTest(unittest.TestCase):
             },
         )
 
-    def test_superseded_pull_request_validation_still_cancels(self):
-        """Release queue retention must not preserve obsolete pull-request runs."""
+    def test_macos_acceptance_lane_never_cancels_pull_request_validation(self):
+        """A macOS lane's queue position is its whole value, so the gate keeps it."""
         concurrency = workflow("quality-gate.yml")["concurrency"]
-        self.assertEqual(
-            concurrency["cancel-in-progress"],
-            "${{ github.event_name == 'pull_request' }}",
+        self.assertIs(concurrency["cancel-in-progress"], False)
+        self.assertTrue(
+            concurrency["group"].startswith("quality-${{ github.event_name }}-")
         )
         self.assertNotIn("queue", concurrency)
         self.assertNotEqual(

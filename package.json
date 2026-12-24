@@ -77,22 +77,22 @@
   },
   "overrides": {
     "@tauri-apps/api": "~2.11.1",
-    "glob": "15.0.9",
-    "minimatch": "11.0.21",
+    "glob": "15.0.10",
+    "minimatch": "11.0.22",
     "uuid": "14.0.3"
   },
   "dependencies": {
-    "@capacitor/android": "9.2.0",
+    "@capacitor/android": "9.2.1",
     "@capacitor/app": "9.0.3",
-    "@capacitor/cli": "9.2.0",
-    "@capacitor/core": "9.2.0",
-    "@capacitor/ios": "9.2.0",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/ios": "9.2.1",
     "@tauri-apps/plugin-updater": "2.12.0",
     "@videojs/http-streaming": "2.16.3",
     "core-js": "3.52.0",
     "hls.js": "1.7.5",
     "jquery": "4.1.0",
-    "shaka-player": "5.3.10",
+    "shaka-player": "5.4.0",
     "video.js": "7.21.7"
   },
   "devDependencies": {

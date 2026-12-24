@@ -54,6 +54,7 @@ function fixture() {
             }),
         },
         _playSession: 1,
+        _corePlaybackMode: 0,
         $: () => ({ hide() {} }),
         clearTimeout: (id) => timers.delete(id),
         coreAttemptCounters: {
@@ -394,6 +395,50 @@ for (const cancel of ["dispose", "source", "session"]) {
     run.fail("quality");
     assert.equal(f.timers.size, 0);
     assert.equal(f.messages.pop(), "No stream meets the quality limits");
+}
+{
+    // A reclaimed native live decoder (TV standby) re-attaches at the live
+    // edge a bounded number of times instead of failing the first launch.
+    const f = fixture(),
+        attempts = [];
+    const run = f.w.createCoreStreamAttempt(1, "primary", (url) =>
+        attempts.push(url)
+    );
+    for (let i = 0; i < 3; i++) {
+        run.fail("decode");
+        run.fail("decode");
+        assert.equal(f.timers.size, 1, "duplicate decode errors coalesce");
+        f.tick();
+    }
+    assert.deepEqual(attempts, ["primary", "primary", "primary"]);
+    run.fail("decode");
+    assert.equal(f.timers.size, 0);
+    assert.equal(f.policy.snapshot().state, "failed");
+    assert.equal(f.messages.pop(), "Stream could not be played");
+}
+{
+    const f = fixture();
+    f.w._corePlaybackMode = 1;
+    f.w
+        .createCoreStreamAttempt(1, "primary", () =>
+            assert.fail("an MSE live decode failure keeps its engine policy")
+        )
+        .fail("decode");
+    assert.equal(f.timers.size, 0);
+    assert.equal(f.messages.pop(), "Stream could not be played");
+}
+{
+    const f = fixture(),
+        attempts = [];
+    f.setKind("vod");
+    const run = f.w.createCoreStreamAttempt(1, "primary", (url) =>
+        attempts.push(url)
+    );
+    run.fail("decode");
+    f.tick();
+    run.fail("decode");
+    assert.equal(f.timers.size, 0, "VOD keeps its single decode retry");
+    assert.deepEqual(attempts, ["primary"]);
 }
 console.log(
     "PASS stream policy: quality ceilings, scoped editable backups, bounded retries, cancellation and credential-safe errors"

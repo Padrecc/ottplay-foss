@@ -1981,13 +1981,21 @@ export function installLocalMedia(w: any): any {
         },
         remoteCapabilities: function () {
             if (!api.available()) return undefined;
-            return {
-                absolute_paths: nativeSourcePaths,
-                max_items: 50000,
-                max_sources: 32,
-                operations: ["sources", "play", "shuffle", "connect"],
-                version: 1,
-            };
+            // The qualified core owns the advertised operation/limit shape;
+            // absolute_paths stays a host port because it reflects the build.
+            var capability: any = null;
+            try {
+                capability = JSON.parse(w.OttPlayCore.localMediaCapability());
+            } catch (_) {}
+            if (!capability)
+                capability = {
+                    max_items: 50000,
+                    max_sources: 32,
+                    operations: ["sources", "play", "shuffle", "connect"],
+                    version: 1,
+                };
+            capability.absolute_paths = nativeSourcePaths;
+            return capability;
         },
         remoteCatalog: function (
             current?: () => boolean,

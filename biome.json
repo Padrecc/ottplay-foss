@@ -267,6 +267,20 @@
       "formatter": {
         "enabled": false
       }
+    },
+    {
+      "includes": [
+        "contracts/app/**",
+        "contracts/app-source.json",
+        "contracts/favorites-v1.json",
+        "contracts/local-media-v1.json",
+        "contracts/local-media-session-v1.json",
+        "contracts/ottplay-embed-v1.json",
+        "contracts/plex-queue-v1.json"
+      ],
+      "formatter": {
+        "enabled": false
+      }
     }
   ],
   "yaml": {

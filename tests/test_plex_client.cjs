@@ -145,13 +145,16 @@ function fixture(config = {}, capabilities = {}) {
         sourceFunctions("src/utils/helpers.ts", ["metadataText"]),
         helpers
     );
-    const context = {
+    const context = vm.createContext({
         Date: { now: () => clock },
         exports: {},
         require: () => helpers,
         window: host,
-    };
-    vm.runInNewContext(compiled, context);
+    });
+    vm.runInContext(compiled, context);
+    host.OttPlayCore = require("./helpers/shared-core-runtime.cjs")(context, {
+        vendorOnly: true,
+    });
     const api = {
         createPlexClient: host.__ottPlex.create,
         normalizePlexConfig: host.__ottPlex.normalize,

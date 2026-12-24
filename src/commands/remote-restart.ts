@@ -25,6 +25,17 @@ function nativeProviderCapability(w: any): any {
     return undefined;
 }
 
+/** Session/progressive extension capability; the qualified core owns the shape. */
+function localMediaExtensionCapability(w: any): any {
+    var core = w.OttPlayCore;
+    if (core && typeof core.localMediaExtensionCapability === "function") {
+        try {
+            return JSON.parse(core.localMediaExtensionCapability());
+        } catch (_) {}
+    }
+    return { version: 1 };
+}
+
 function remoteSettingsLocked(w: any): boolean {
     return w.__ottParental
         ? w.__ottParental.needs("providers") ||
@@ -939,9 +950,11 @@ export function executeRemoteControl(
             local_media: localMedia,
             local_media_progressive:
                 localMedia && w.__ottLocalMedia.remoteProgressive?.() === true
-                    ? { version: 1 }
+                    ? localMediaExtensionCapability(w)
                     : undefined,
-            local_media_session: localMedia ? { version: 1 } : undefined,
+            local_media_session: localMedia
+                ? localMediaExtensionCapability(w)
+                : undefined,
             local_source_diagnostics:
                 typeof w.__ottLocalSourceDiagnostics === "function"
                     ? { version: 1 }

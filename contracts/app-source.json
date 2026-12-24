@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "target": "foss",
+  "contracts": {
+    "favorites-v1.json": "15a09065feac69a73e1074b21530b38e4c6daca21fe315deb563f6a1b04ce603",
+    "local-media-session-v1.json": "777128b7550c9431e43983f4362a2005faa1a6a19d6bcbd977b326714d207831",
+    "local-media-v1.json": "8bec712dae7a0a7800cc2a7864f3319e3b0c191cba0130ec08bc4a46013af9d6",
+    "ottplay-embed-v1.json": "6d1a52124bb60c645d5cf3e96c71b72975289031c98acc605a873dda06bb505b",
+    "plex-queue-v1.json": "63dbcc734ad99d87aa0724607dff302971a6ec1b461307d10079e1e8d0d044d9"
+  },
+  "generatorSha256": "5916272b66a902aa0e9c6d8e54de2a30ba66ef6f363fb324f0b83144f001a82f"
+}

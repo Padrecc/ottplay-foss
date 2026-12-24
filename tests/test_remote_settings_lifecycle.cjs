@@ -5,6 +5,7 @@ const vm = require("node:vm");
 const ts = require("typescript");
 const acorn = require("acorn");
 const contract = require("./fixtures/remote/player-settings-patch-v1.json");
+const sharedCoreRuntime = require("./helpers/shared-core-runtime.cjs");
 const clone = (value) => JSON.parse(JSON.stringify(value));
 function source(path) {
     const result = ts.transpileModule(fs.readFileSync(path, "utf8"), {
@@ -91,6 +92,9 @@ function fixture() {
             return id;
         },
     };
+    w.OttPlayCore = sharedCoreRuntime(vm.createContext({}), {
+        vendorOnly: true,
+    });
     vm.runInNewContext(plugin, { Date: { now: () => now }, window: w });
     let api = w.__ottRemoteLifecycleFields.create(w, () => f.runtime);
     w.__ottRemoteSettingsLifecycle = api;

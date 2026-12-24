@@ -1,6 +1,11 @@
 {
   "version": 1,
-  "operations": ["sources", "play", "shuffle", "connect"],
+  "operations": [
+    "sources",
+    "play",
+    "shuffle",
+    "connect"
+  ],
   "max_sources": 32,
   "max_items": 50000,
   "max_result_bytes": 196608,
@@ -21,7 +26,12 @@
   ],
   "capability": {
     "version": 1,
-    "operations": ["sources", "play", "shuffle", "connect"],
+    "operations": [
+      "sources",
+      "play",
+      "shuffle",
+      "connect"
+    ],
     "absolute_paths": true,
     "max_sources": 32,
     "max_items": 50000

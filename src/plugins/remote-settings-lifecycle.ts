@@ -492,73 +492,73 @@ function createRemoteLifecycleFields(w: any, readRuntime: () => string): any {
             });
         }
         try {
-            if (
-                (group !== "command_server" && group !== "local_http") ||
-                (op !== "get" && op !== "set") ||
-                typeof p.runtime !== "string" ||
-                !tokenPattern.test(p.runtime) ||
-                Object.keys(p).sort().join(",") !==
-                    (op === "get"
-                        ? "group,op,runtime"
-                        : "context,group,op,revision,runtime,values")
-            ) {
+            // Undefined-valued keys cannot cross JSON; spell them null so the
+            // qualified core reports the same reason the legacy fences did.
+            var paramsJson: string | null = null;
+            try {
+                paramsJson = JSON.stringify(p, function (_key: string, v: any) {
+                    return v === undefined ? null : v;
+                });
+            } catch (_) {}
+            var core = w.OttPlayCore;
+            if (!core || typeof core.settingsPatchAdmit !== "function") {
+                fail("unsupported");
+                return;
+            }
+            var result: any = {},
+                captures: any[];
+            if (paramsJson === null) {
                 fail("invalid_request");
                 return;
             }
-            if (p.runtime !== readRuntime()) {
-                fail("runtime_changed");
-                return;
-            }
-            if (
-                typeof request.expires_at === "number" &&
-                Date.now() >= request.expires_at * 1000
-            ) {
-                fail("source_changed");
-                return;
-            }
-            var currentContext = refresh(),
-                result: any = {},
-                captures: any[];
-            if (op === "set") {
-                if (locked()) {
-                    fail("policy_restricted");
-                    return;
-                }
-                if (p.context !== currentContext.token) {
-                    fail("source_changed");
-                    return;
-                }
-                if (
-                    !p.values ||
-                    typeof p.values !== "object" ||
-                    Array.isArray(p.values) ||
-                    typeof p.revision !== "string" ||
-                    !tokenPattern.test(p.revision)
-                ) {
-                    fail("invalid_value");
-                    return;
-                }
-                var receipt: any;
-                for (var i = 0; i < receipts.length; i++)
-                    if (receipts[i].revision === p.revision) {
-                        receipt = receipts.splice(i, 1)[0];
+            var setOp = p.op === "set",
+                contextMatches = false,
+                receiptValid = false,
+                peek: any = null;
+            if (setOp) {
+                var live = refresh();
+                contextMatches = p.context === live.token;
+                for (var pi = 0; pi < receipts.length; pi++)
+                    if (receipts[pi].revision === p.revision) {
+                        peek = receipts[pi];
                         break;
                     }
-                if (
-                    !receipt ||
-                    receipt.group !== group ||
-                    receipt.context !== p.context ||
-                    receipt.created > Date.now() ||
-                    receipt.expires <= Date.now() ||
-                    !current(receipt.captures)
-                ) {
+                receiptValid =
+                    !!peek &&
+                    peek.group === group &&
+                    peek.context === p.context &&
+                    peek.created <= Date.now() &&
+                    peek.expires > Date.now() &&
+                    current(peek.captures);
+            }
+            var reason = core.settingsPatchAdmit(
+                paramsJson,
+                readRuntime(),
+                typeof request.expires_at === "number" &&
+                    Date.now() >= request.expires_at * 1000,
+                setOp && locked(),
+                contextMatches,
+                receiptValid
+            );
+            if (reason) {
+                fail(reason);
+                return;
+            }
+            if (setOp) {
+                var consumed: any;
+                for (var ri = 0; ri < receipts.length; ri++)
+                    if (receipts[ri].revision === p.revision) {
+                        consumed = receipts.splice(ri, 1)[0];
+                        break;
+                    }
+                if (!consumed) {
                     fail("revision_conflict");
                     return;
                 }
                 result = saveValues(
                     group,
                     p.values,
-                    receipt.captures,
+                    consumed.captures,
                     function () {
                         return (
                             !locked() &&

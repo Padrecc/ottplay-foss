@@ -20,7 +20,8 @@ function createRemotePlexQueue(
             return "";
         }
     }
-    function title(value: any, maximum: number): string {
+    var core = w.OttPlayCore;
+    function titleLocal(value: any, maximum: number): string {
         var input = String(value || "Plex");
         var output = "";
         var bytes = 0;
@@ -47,6 +48,12 @@ function createRemotePlexQueue(
             bytes += size;
         }
         return output;
+    }
+    /** The qualified core owns the FOSS catalog-title byte shaping. */
+    function title(value: any, maximum: number): string {
+        if (core && typeof core.plexCatalogTitle === "function")
+            return core.plexCatalogTitle(value ? String(value) : null, maximum);
+        return titleLocal(value, maximum);
     }
     /** Keep source-owned TV categories without exposing Plex filesystem paths. */
     function catalogRecords(records: any[], library: any): any[] {

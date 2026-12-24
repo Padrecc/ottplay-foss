@@ -161,6 +161,7 @@ const latestOptionalBundles = CLASSIC_OPTIONAL_BUNDLES;
             "M3U_DRM_METADATA_ALLOWANCE",
             "TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE",
             "HLS_RELAY_ENTRY_ALLOWANCE",
+            "SHARED_CORE_APP_DOMAIN_ALLOWANCE",
         ],
         true
     );
@@ -304,6 +305,8 @@ function capsWithoutAllowances(names) {
         "M3U_DRM_METADATA_ALLOWANCE",
         "TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE",
         "HLS_RELAY_ENTRY_ALLOWANCE",
+        // Every receipt above predates the shared-core app domain allowance.
+        "SHARED_CORE_APP_DOMAIN_ALLOWANCE",
         ...names,
     ]);
 }
@@ -438,6 +441,7 @@ function capsWithoutAllowances(names) {
         "M3U_DRM_METADATA_ALLOWANCE",
         "TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE",
         "HLS_RELAY_ENTRY_ALLOWANCE",
+        "SHARED_CORE_APP_DOMAIN_ALLOWANCE",
     ];
     const actual = projectCapsWithoutAllowances(names);
     const before = capsWithoutAllowances(names);
@@ -620,6 +624,7 @@ function capsWithoutAllowances(names) {
             "M3U_DRM_METADATA_ALLOWANCE",
             "TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE",
             "HLS_RELAY_ENTRY_ALLOWANCE",
+            "SHARED_CORE_APP_DOMAIN_ALLOWANCE",
         ],
         true
     );
@@ -635,6 +640,7 @@ function capsWithoutAllowances(names) {
             "M3U_DRM_METADATA_ALLOWANCE",
             "TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE",
             "HLS_RELAY_ENTRY_ALLOWANCE",
+            "SHARED_CORE_APP_DOMAIN_ALLOWANCE",
         ],
         true
     );

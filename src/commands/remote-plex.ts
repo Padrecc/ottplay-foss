@@ -8,17 +8,28 @@ export function remotePlexQueue(w: any, runtime: string): any {
     var failure = "";
     var unavailable = "Plex playback is unavailable on this player.";
     var cancelledError = "Plex queue request was cancelled.";
-    var capability = {
-        max_items: 500,
-        operations: ["play", "preview", "status", "next", "previous", "stop"],
-        version: 1,
-    };
-    var libraryCapability = {
-        max_items: 500,
-        operations: ["list", "preview", "play"],
-        version: 1,
-    };
-    function validRequest(
+    var capability = w.OttPlayCore
+        ? JSON.parse(w.OttPlayCore.plexCapabilitiesQueue())
+        : {
+              max_items: 500,
+              operations: [
+                  "play",
+                  "preview",
+                  "status",
+                  "next",
+                  "previous",
+                  "stop",
+              ],
+              version: 1,
+          };
+    var libraryCapability = w.OttPlayCore
+        ? JSON.parse(w.OttPlayCore.plexCapabilitiesLibrary())
+        : {
+              max_items: 500,
+              operations: ["list", "preview", "play"],
+              version: 1,
+          };
+    function validRequestLocal(
         params: any,
         kind: "library" | "queue" | "ids"
     ): boolean {
@@ -75,6 +86,62 @@ export function remotePlexQueue(w: any, runtime: string): any {
         } catch (_) {
             return false;
         }
+    }
+    /**
+     * JSON.stringify drops undefined-valued keys, which the qualified core
+     * never sees. The legacy spelling counted them, so refuse them up front.
+     */
+    function hasUndefined(value: any, depth: number): boolean {
+        if (value === undefined) return true;
+        if (depth > 8 || value === null || typeof value !== "object")
+            return false;
+        var keys = Object.keys(value);
+        for (var i = 0; i < keys.length; i++)
+            if (hasUndefined(value[keys[i]], depth + 1)) return true;
+        return false;
+    }
+    /**
+     * The qualified core owns request shape, id and runtime admission. The v1
+     * contract advertises no state_version negotiation and no repeat op, so the
+     * parsed descriptor is fenced back to the published v1 surface. Hosts
+     * without the vendored core keep the legacy spelling.
+     */
+    function validRequest(
+        params: any,
+        kind: "library" | "queue" | "ids"
+    ): boolean {
+        var core = w.OttPlayCore;
+        if (!core || typeof core.plexRequestParse !== "function")
+            return validRequestLocal(params, kind);
+        if (hasUndefined(params, 0)) return false;
+        if (kind === "ids") {
+            return (
+                Array.isArray(params) &&
+                !!params.length &&
+                params.length <= 500 &&
+                params.every(function (id: any) {
+                    return typeof id === "string" && core.plexIdValid(id);
+                })
+            );
+        }
+        var parsed: any = null;
+        try {
+            parsed = core.plexRequestParse(
+                kind === "library" ? "plex_library" : "plex_queue",
+                JSON.stringify(params),
+                runtime
+            );
+        } catch (_) {
+            return false;
+        }
+        if (!parsed || parsed.accept !== true || parsed.stateVersion !== 1)
+            return false;
+        return (
+            (kind === "library"
+                ? ["list", "preview", "play"]
+                : capability.operations
+            ).indexOf(parsed.op) >= 0
+        );
     }
 
     function snapshot(): any {

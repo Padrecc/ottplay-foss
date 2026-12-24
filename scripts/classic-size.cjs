@@ -469,6 +469,16 @@ const PLEX_QUEUE_STEP_TOTAL_ALLOWANCE = Object.freeze({
     bytes: 308,
     gzipBytes: 70,
 });
+// Shared-core app domains (plex queue/library/folders, local media, settings
+// patch) move request admission into the vendored ES5 artifact; the entry
+// bundle pays only the adapter glue. Measured 2026-11 against the pre-change
+// build: web entry +845 raw bytes over the previous cap (native/mobile +807),
+// gzip stays inside the existing ceiling, so no gzip allowance is allocated.
+// Counted once in entry, legacy and complete totals.
+const SHARED_CORE_APP_DOMAIN_ALLOWANCE = Object.freeze({
+    bytes: 896,
+    gzipBytes: 0,
+});
 // Mixed global favorites: measured against the production-equivalent a480
 // baseline using Node22.23.4/zlib1.3.1-e00f703. These bounded named allowances
 // use exact a822/6234 canonical deltas, preserving pre-feature headroom.
@@ -1134,6 +1144,7 @@ const BUDGET = Object.freeze({
         RELATIVE_SEEK_ENTRY_ALLOWANCE.bytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes +
+        SHARED_CORE_APP_DOMAIN_ALLOWANCE.bytes +
         HLS_RELAY_ENTRY_ALLOWANCE.bytes,
     gzipBytes:
         STATS_FOR_NERDS_ENTRY_ALLOWANCE.gzipBytes +
@@ -1187,6 +1198,7 @@ const BUDGET = Object.freeze({
         RELATIVE_SEEK_ENTRY_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.gzipBytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
+        SHARED_CORE_APP_DOMAIN_ALLOWANCE.gzipBytes +
         HLS_RELAY_ENTRY_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes +
@@ -1442,6 +1454,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         RELATIVE_SEEK_ENTRY_ALLOWANCE.bytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes +
+        SHARED_CORE_APP_DOMAIN_ALLOWANCE.bytes +
         HLS_RELAY_ENTRY_ALLOWANCE.bytes,
     gzipBytes:
         M3U_DRM_METADATA_ALLOWANCE.gzipBytes +
@@ -1509,6 +1522,7 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         RELATIVE_SEEK_ENTRY_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.gzipBytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
+        SHARED_CORE_APP_DOMAIN_ALLOWANCE.gzipBytes +
         HLS_RELAY_ENTRY_ALLOWANCE.gzipBytes +
         STATS_FOR_NERDS_ENTRY_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes +
@@ -1819,6 +1833,7 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes +
         PLAYER_PRESENCE_TRANSPORT_ALLOWANCE.bytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes +
+        SHARED_CORE_APP_DOMAIN_ALLOWANCE.bytes +
         HLS_RELAY_ENTRY_ALLOWANCE.bytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.bytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.bytes +
@@ -1940,6 +1955,7 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         PLEX_QUEUE_STEP_TOTAL_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.gzipBytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
+        SHARED_CORE_APP_DOMAIN_ALLOWANCE.gzipBytes +
         HLS_RELAY_ENTRY_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_TRANSPORT_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes +
@@ -2198,6 +2214,7 @@ function saveBundleReport(root, optimizer, modules, measured, sets) {
         seekPreviewEntryAllowance: SEEK_PREVIEW_ENTRY_ALLOWANCE,
         shakaRetirementEntryAllowance: SHAKA_RETIREMENT_ENTRY_ALLOWANCE,
         shakaTracksEntryAllowance: SHAKA_TRACKS_ENTRY_ALLOWANCE,
+        sharedCoreAppDomainAllowance: SHARED_CORE_APP_DOMAIN_ALLOWANCE,
         stbPlayerEntryAllowance: STB_PLAYER_ENTRY_ALLOWANCE,
         stbPlayerFavoritesAllowance: STB_PLAYER_FAVORITES_ALLOWANCE,
         stbPlayerStalkerAllowance: STB_PLAYER_STALKER_ALLOWANCE,
@@ -2569,6 +2586,7 @@ function writeBuildBundleReport(
             seekPreviewEntryAllowance: SEEK_PREVIEW_ENTRY_ALLOWANCE,
             shakaRetirementEntryAllowance: SHAKA_RETIREMENT_ENTRY_ALLOWANCE,
             shakaTracksEntryAllowance: SHAKA_TRACKS_ENTRY_ALLOWANCE,
+            sharedCoreAppDomainAllowance: SHARED_CORE_APP_DOMAIN_ALLOWANCE,
             source: label(context.source || process.env.GITHUB_SHA),
             stbPlayerEntryAllowance: STB_PLAYER_ENTRY_ALLOWANCE,
             stbPlayerFavoritesAllowance: STB_PLAYER_FAVORITES_ALLOWANCE,
@@ -2713,6 +2731,7 @@ module.exports = {
     SEEK_PREVIEW_ENTRY_ALLOWANCE,
     SHAKA_RETIREMENT_ENTRY_ALLOWANCE,
     SHAKA_TRACKS_ENTRY_ALLOWANCE,
+    SHARED_CORE_APP_DOMAIN_ALLOWANCE,
     STATS_FOR_NERDS_ENTRY_ALLOWANCE,
     STB_PLAYER_ENTRY_ALLOWANCE,
     STB_PLAYER_FAVORITES_ALLOWANCE,

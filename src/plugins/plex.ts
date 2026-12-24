@@ -143,6 +143,10 @@ function plexPath(value: any): string {
 /** Only selected library or folder roots may enter a profile playlist. */
 function plexFolderPath(value: any): string {
     var path = plexPath(value);
+    var core =
+        typeof window === "undefined" ? null : (window as any).OttPlayCore;
+    if (core && typeof core.plexFolderPathValid === "function")
+        return path && core.plexFolderPathValid(path) ? path : "";
     return /^\/library\/(?:sections\/[1-9][0-9]{0,19}\/(?:all(?:\?type=(?:[134]|10))?|folder(?:\?parent=[0-9]{1,20})?)|metadata\/[1-9][0-9]{0,19}\/children)$/.test(
         path
     )
@@ -197,6 +201,23 @@ function createPlexClient(
         "-" +
         Math.random().toString(36).slice(2);
 
+    /** Decimal Plex identity; the qualified core owns the wire spelling. */
+    function plexIdOk(value: any): boolean {
+        var text = String(value);
+        var core = w.OttPlayCore;
+        return core && typeof core.plexIdValid === "function"
+            ? core.plexIdValid(text)
+            : /^[1-9][0-9]{0,19}$/.test(text);
+    }
+    /** `/library/metadata/<id>` request path to its rating key, or null. */
+    function plexMetadataKey(path: any): string | null {
+        var text = String(path);
+        var core = w.OttPlayCore;
+        if (core && typeof core.plexMetadataRatingKey === "function")
+            return core.plexMetadataRatingKey(text);
+        var match = /^\/library\/metadata\/([1-9][0-9]{0,19})$/.exec(text);
+        return match ? match[1] : null;
+    }
     function current(token: number): boolean {
         return (
             !disposed &&
@@ -897,8 +918,7 @@ function createPlexClient(
                         var id = row && String(row.key);
                         if (
                             !id ||
-                            !/^[1-9][0-9]{0,19}$/.test(id) ||
-                            /\s/.test(id) ||
+                            !plexIdOk(id) ||
                             typeof row.title !== "string" ||
                             !row.title.trim() ||
                             typeof row.type !== "string"
@@ -923,10 +943,7 @@ function createPlexClient(
                                     (limits.type === "show"
                                         ? "episode"
                                         : "movie") ||
-                                !/^[1-9][0-9]{0,19}$/.test(
-                                    String(row.ratingKey)
-                                ) ||
-                                /\s/.test(String(row.ratingKey))
+                                !plexIdOk(row.ratingKey)
                             );
                         })
                     )
@@ -1456,7 +1473,7 @@ function createPlexClient(
                 }
                 var metadata: any = Object.create(null);
                 rows.forEach(function (row) {
-                    if (row && /^[1-9][0-9]{0,19}$/.test(String(row.ratingKey)))
+                    if (row && plexIdOk(row.ratingKey))
                         metadata["/library/metadata/" + row.ratingKey] = row;
                 });
                 records(data, path, {}, false).forEach(function (record) {
@@ -1476,15 +1493,12 @@ function createPlexClient(
                     var row = metadata[id];
                     if (row && row.type === "track") {
                         var artist =
-                            /^[1-9][0-9]{0,19}$/.test(
-                                String(row.grandparentRatingKey)
-                            ) && row.grandparentTitle
+                            plexIdOk(row.grandparentRatingKey) &&
+                            row.grandparentTitle
                                 ? String(row.grandparentRatingKey)
                                 : "";
                         var album =
-                            /^[1-9][0-9]{0,19}$/.test(
-                                String(row.parentRatingKey)
-                            ) && row.parentTitle
+                            plexIdOk(row.parentRatingKey) && row.parentTitle
                                 ? String(row.parentRatingKey)
                                 : "";
                         var musicKey = path + ":" + artist + ":" + album;
@@ -2193,11 +2207,8 @@ function createPlexClient(
                     });
                     records(data, "", {}, false).forEach(function (row: any) {
                         var match =
-                            row.request &&
-                            /^\/library\/metadata\/([1-9][0-9]{0,19})$/.exec(
-                                row.request.path
-                            );
-                        if (match && playable[match[1]]) found[match[1]] = row;
+                            row.request && plexMetadataKey(row.request.path);
+                        if (match && playable[match]) found[match] = row;
                     });
                     var ordered = ids.map(function (id) {
                         return found[id];

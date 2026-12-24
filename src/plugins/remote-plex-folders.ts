@@ -10,6 +10,18 @@ function createRemotePlexFolders(w: any, runtime: () => string): any {
     var tokenPattern = /^[A-Za-z0-9_.:-]{1,128}$/;
     var pathPattern =
         /^\/library\/(?:sections\/[1-9][0-9]{0,19}\/(?:all(?:\?type=(?:[134]|10))?|folder(?:\?parent=[0-9]{1,20})?)|metadata\/[1-9][0-9]{0,19}\/children)$/;
+    var core = w.OttPlayCore;
+    function folderPathValid(path: string): boolean {
+        return core && typeof core.plexFolderPathValid === "function"
+            ? core.plexFolderPathValid(path)
+            : pathPattern.test(path);
+    }
+    function folderTitleValid(title: any): boolean {
+        if (typeof title !== "string") return false;
+        return core && typeof core.plexFolderTitleValid === "function"
+            ? core.plexFolderTitleValid(title)
+            : text(title, 4096) && title.length <= 1024;
+    }
     function token(kind: string): string {
         return kind + Date.now().toString(36) + ":" + ++serial;
     }
@@ -212,10 +224,10 @@ function createRemotePlexFolders(w: any, runtime: () => string): any {
                 throw new Error("invalid_request");
             if (
                 op !== "clear" &&
-                (typeof p.path !== "string" || !pathPattern.test(p.path))
+                (typeof p.path !== "string" || !folderPathValid(p.path))
             )
                 throw new Error("invalid_value");
-            if (op === "add" && (!text(p.title, 4096) || p.title.length > 1024))
+            if (op === "add" && !folderTitleValid(p.title))
                 throw new Error("invalid_value");
             if (p.context !== admittedContext)
                 throw new Error("source_changed");

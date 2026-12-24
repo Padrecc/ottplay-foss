@@ -7,8 +7,22 @@
   "max_title_utf8_bytes": 512,
   "max_queue_result_bytes": 16384,
   "max_preview_result_bytes": 1048576,
-  "operations": ["play", "preview", "status", "next", "previous", "stop"],
-  "states": ["idle", "preparing", "playing", "paused", "ended", "error"],
+  "operations": [
+    "play",
+    "preview",
+    "status",
+    "next",
+    "previous",
+    "stop"
+  ],
+  "states": [
+    "idle",
+    "preparing",
+    "playing",
+    "paused",
+    "ended",
+    "error"
+  ],
   "errors": [
     "Kiosk mode does not allow a Plex queue.",
     "One or more Plex items are unavailable or not playable.",
@@ -28,7 +42,14 @@
   ],
   "capability": {
     "version": 1,
-    "operations": ["play", "preview", "status", "next", "previous", "stop"],
+    "operations": [
+      "play",
+      "preview",
+      "status",
+      "next",
+      "previous",
+      "stop"
+    ],
     "max_items": 500
   },
   "play_request": {
@@ -36,7 +57,11 @@
     "params": {
       "op": "play",
       "runtime": "page-123",
-      "ids": ["78777", "78776", "78775"]
+      "ids": [
+        "78777",
+        "78776",
+        "78775"
+      ]
     }
   },
   "preview_request": {
@@ -44,7 +69,11 @@
     "params": {
       "op": "preview",
       "runtime": "page-123",
-      "ids": ["78777", "78776", "78775"]
+      "ids": [
+        "78777",
+        "78776",
+        "78775"
+      ]
     }
   },
   "queue_result": {
@@ -52,7 +81,11 @@
     "runtime": "page-123",
     "active": true,
     "state": "preparing",
-    "ids": ["78777", "78776", "78775"],
+    "ids": [
+      "78777",
+      "78776",
+      "78775"
+    ],
     "index": 0,
     "repeat": "none",
     "order": "listed"
@@ -61,8 +94,16 @@
     "version": 1,
     "runtime": "page-123",
     "state": "ready",
-    "ids": ["78777", "78776", "78775"],
-    "titles": ["First film", "Second film", "Third film"],
+    "ids": [
+      "78777",
+      "78776",
+      "78775"
+    ],
+    "titles": [
+      "First film",
+      "Second film",
+      "Third film"
+    ],
     "order": "listed"
   },
   "stop_result": {
@@ -80,7 +121,11 @@
     "runtime": "page-123",
     "active": true,
     "state": "ended",
-    "ids": ["78777", "78776", "78775"],
+    "ids": [
+      "78777",
+      "78776",
+      "78775"
+    ],
     "index": 2,
     "repeat": "none",
     "order": "listed"

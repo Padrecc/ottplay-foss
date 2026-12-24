@@ -14,7 +14,9 @@
     "v": 1,
     "protocol": 1,
     "instance": "kitchen",
-    "ancestors": ["https://ha.example:8123"],
+    "ancestors": [
+      "https://ha.example:8123"
+    ],
     "delegatedFullscreen": true,
     "mutedStart": true
   },
@@ -93,7 +95,11 @@
       "optional": "exit: true to leave fullscreen"
     }
   },
-  "events": ["ready", "status", "playback"],
+  "events": [
+    "ready",
+    "status",
+    "playback"
+  ],
   "errors": [
     "invalid_request",
     "unsupported",

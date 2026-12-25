@@ -1,5 +1,79 @@
 # Changelog
 
+## [1.1.81] - Unreleased
+
+### Changed
+
+- ci: render the toolkit pin at ff76c053 (#1390)
+- feat(core): consume canonical app contracts and shared-core domains (#1389)
+- chore(deps): update npm-lockfile (#1380)
+- tests: assert the macOS lane keeps its gate queue position (#1388)
+- ci: render the toolkit pin at 20b6abe6 (#1387)
+- ci: render the toolkit pin at 7bfbe9d9 (#1386)
+- ci: render the toolkit pin at 909a3f8a (#1385)
+- ci: run Swift CodeQL analysis on macos-15-intel (#1382)
+- ci: run release macOS jobs on macos-15-intel (#1381)
+- fix(playback): omit the notice for a zero seek offset (#1379)
+- fix(core): keep the declared header cost inside the classic size budget (#1375)
+- test(windows): retry a stalled CDP attach in the video geometry check (#1374)
+- fix(core): carry declared playlist headers through the native relay (#1373)
+- test(windows): accept the native relay and name the failing geometry (#1371)
+- guard: declare the vendored agent instruction file this tree cannot remove (#1370)
+- test(core): repair native relay fixtures and isolate Sonar coverage (#1368)
+- style(tests): format PiP relay tests
+- chore(size): budget PiP hls.js relay growth
+- fix(pip): relay HTTP hls.js playlists through native transport
+- chore(size): budget HTTP hls.js relay growth
+- fix(core): cancel hls.js relay on detach and cover HTTP relay
+- fix(core): relay hls.js HTTP playlists through native transport
+- chore(deps): update npm-lockfile (#1366)
+- ci: render the toolkit pin at 231c9f82 (#1367)
+- fix(access): require the parental code for provider playlist editors (#1365)
+- ci: render the toolkit pin at 15f3990e (#1363)
+- ci: render the toolkit pin at d6d58413 (#1362)
+- chore(deps): update npm-lockfile (#1359)
+- ci: render the toolkit pin at e85d150a (#1358)
+- chore(deps): update npm-lockfile (#1357)
+- ci: render the toolkit pin at f10f62fe (#1355)
+- chore(size): cover archive playlist and pause-order growth
+- fix(tvteam): finalize archive playlist continuation checks
+- fix(tvteam): keep archive rewinds playing past the end of a finite playlist
+- fix(playback): pause the live decoder before retargeting to archive
+- fix: support DRM playlists and XZ EPG, stabilize multiview (#1349)
+- chore(deps): update github actions and reusable workflows (#1346)
+- fix: resolve Sonar findings in Tizen device and core playback
+- chore: prepare release 1.1.79
+- fix(scorecard): use the bot token for check-suite queries
+- fix(tizen): release registered long-press aliases when disabling
+- ci: allow unsigned contributor commits
+- ci: render the toolkit pin at e8b0536b (#1341)
+- fix(settings): save the native text editor with Play/Pause
+- chore(deps): update application dependencies (#1336)
+- fix(tizen): resolve long-press key names from the TV's supported keys
+- fix(tizen): register long-press keys only while no-number mode is on (#1330)
+- chore(deps): update application dependencies (#1333)
+- fix(release): verify single-source inputs in the macOS server producer (#1335)
+- fix(android): keep API 22 CoordinatorLayout on 1.3.0 (#1334)
+- fix(android): declare the Cordova plugins hook the Capacitor 9 template expects (#1331)
+- fix(linux): re-pin the Noble playback compat build to 1.24.2-1ubuntu0.9 (#1332)
+- chore: prepare release 1.1.78 (#1329)
+- fix(playback): recreate the live HLS engine when the playlist resets (#1306)
+- chore(deps): update application dependencies (#1310)
+- fix(tizen): map Smart Remote long presses to TOOLS and audio (#1327)
+- fix(ios): build with the deployment target Capacitor 9 requires (#1328)
+- ci: render the toolkit pin at cb4d137b (#1326)
+- ci: render the toolkit pin at f54b96a9 (#1323)
+- ci: render the toolkit pin at 16fa162d (#1322)
+- and 1933 further commit(s) between `v1.1.80` and the default branch.
+
+### Upgrade
+
+TODO(release-owner)
+
+### Security
+
+TODO(release-owner)
+
 ## [1.1.80] - 2026-12-20
 
 ### Changes

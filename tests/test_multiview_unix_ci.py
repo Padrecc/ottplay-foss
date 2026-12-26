@@ -746,8 +746,9 @@ class Attempt:
                 return 'running 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored;\n'
             text = passed(EXPECTED_HLS_PRODUCTION_TEST if hls else EXPECTED_PRODUCTION_TEST)
             if self.case in ('production-signature-once', 'production-signature-always') and not hls:
-                text += ('thread panicked at multiview_production.rs: '
-                         'sibling source authority disappeared for 3 consecutive samples\n')
+                signature = (ci.PRODUCTION_LINUX_FLAKY_SIGNATURES[0] if self.system == 'Linux'
+                             else ci.PRODUCTION_MACOS_FLAKY_SIGNATURES[0])
+                text += 'thread panicked at multiview_production.rs: ' + signature + '\n'
             return text
         if name in ('fixture-build', 'core-fixture-build'):
             core = name == 'core-fixture-build'
@@ -2005,7 +2006,7 @@ class StreamedContracts(unittest.TestCase):
 
 
 class ProductionRetryContracts(unittest.TestCase):
-    """The macOS production retry stays Darwin-only and signature-exact."""
+    """The production retry stays platform-exact and signature-exact."""
 
     class LogBudget:
         """Only the bounded log read the eligibility gate performs."""
@@ -2029,38 +2030,71 @@ class ProductionRetryContracts(unittest.TestCase):
 
     def test_retry_constants_stay_narrow(self):
         self.assertEqual(ci.PRODUCTION_MACOS_FLAKY_MAX_RETRIES, 2)
+        self.assertEqual(ci.PRODUCTION_LINUX_FLAKY_MAX_RETRIES, 2)
         self.assertEqual(ci.PRODUCTION_MACOS_FLAKY_SIGNATURES, (
             'sibling source authority disappeared for 3 consecutive samples',
             'pre-replacement HLS playlist snapshot:',
         ))
+        self.assertEqual(ci.PRODUCTION_LINUX_FLAKY_SIGNATURES, (
+            'pre-replacement HLS playlist snapshot: stage=transport_send',
+        ))
+        self.assertEqual(ci.PRODUCTION_MACOS_FLAKY_RETRY_MIN_REMAINING_SECONDS, 300)
+        self.assertEqual(ci.PRODUCTION_LINUX_FLAKY_RETRY_MIN_REMAINING_SECONDS, 300)
 
-    def test_only_the_exact_macos_signature_is_eligible(self):
+    def test_retry_policy_is_platform_exact(self):
+        self.assertEqual(ci.production_retry_policy('Darwin'), (
+            ci.PRODUCTION_MACOS_FLAKY_MAX_RETRIES,
+            ci.PRODUCTION_MACOS_FLAKY_SIGNATURES,
+            ci.PRODUCTION_MACOS_FLAKY_RETRY_MIN_REMAINING_SECONDS))
+        self.assertEqual(ci.production_retry_policy('Linux'), (
+            ci.PRODUCTION_LINUX_FLAKY_MAX_RETRIES,
+            ci.PRODUCTION_LINUX_FLAKY_SIGNATURES,
+            ci.PRODUCTION_LINUX_FLAKY_RETRY_MIN_REMAINING_SECONDS))
+        self.assertEqual(ci.production_retry_policy('Windows'), (0, (), 0))
+
+    def test_only_the_exact_platform_signature_is_eligible(self):
         for signature in ci.PRODUCTION_MACOS_FLAKY_SIGNATURES:
             with self.subTest(signature=signature):
                 self.assertEqual(self.eligibility('Darwin', 'noise\n' + signature + '\nnoise\n'),
                                  (True, signature))
-                self.assertEqual(self.eligibility('Linux', signature), (False, 'non-macos'))
+                self.assertEqual(self.eligibility('Linux', 'noise\n' + signature + '\nnoise\n'),
+                                 (False, 'signature-absent'))
+        for signature in ci.PRODUCTION_LINUX_FLAKY_SIGNATURES:
+            with self.subTest(signature=signature):
+                self.assertEqual(self.eligibility('Linux', 'noise\n' + signature + '\nnoise\n'),
+                                 (True, signature))
+                self.assertEqual(self.eligibility('Darwin', 'noise\n' + signature + '\nnoise\n'),
+                                 (True, ci.PRODUCTION_MACOS_FLAKY_SIGNATURES[1]))
 
     def test_unrelated_failures_are_never_retried(self):
         self.assertEqual(self.eligibility('Darwin', 'EncoderFailureDetail { error: Stalled, limit_ns: 200000000 }'),
                          (False, 'signature-absent'))
         self.assertEqual(self.eligibility('Darwin', 'sibling'), (False, 'signature-absent'))
+        self.assertEqual(self.eligibility('Linux', 'EncoderFailureDetail { error: Stalled, limit_ns: 200000000 }'),
+                         (False, 'signature-absent'))
+        self.assertEqual(self.eligibility('Linux', ci.PRODUCTION_MACOS_FLAKY_SIGNATURES[0]),
+                         (False, 'signature-absent'))
+        self.assertEqual(self.eligibility('Linux', 'pre-replacement HLS playlist snapshot: stage=http_status'),
+                         (False, 'signature-absent'))
+        self.assertEqual(self.eligibility('Windows', ci.PRODUCTION_LINUX_FLAKY_SIGNATURES[0]),
+                         (False, 'unsupported-platform'))
         self.assertEqual(self.eligibility('Darwin', ci.PRODUCTION_MACOS_FLAKY_SIGNATURES[0],
                                           error=ValueError('not ours')),
                          (False, 'unexpected-error-type'))
         self.assertEqual(self.eligibility('Darwin', None), (False, 'missing-log'))
 
     def test_symlinked_log_is_refused(self):
-        with tempfile.TemporaryDirectory(prefix='production-retry-link-') as raw:
-            root = Path(raw).resolve()
-            target = root / 'real.log'
-            target.write_text(ci.PRODUCTION_MACOS_FLAKY_SIGNATURES[0])
-            link = root / 'production-normal-server.log'
-            link.symlink_to(target)
-            with mock.patch.object(ci.platform, 'system', return_value='Darwin'):
-                self.assertEqual(ci.production_fixture_retry_eligible(
-                    RuntimeError('Synthetic production command exited nonzero'), link, self.LogBudget()),
-                    (False, 'missing-log'))
+        for system in ('Darwin', 'Linux'):
+            with self.subTest(system=system), tempfile.TemporaryDirectory(prefix='production-retry-link-') as raw:
+                root = Path(raw).resolve()
+                target = root / 'real.log'
+                target.write_text(ci.PRODUCTION_MACOS_FLAKY_SIGNATURES[0])
+                link = root / 'production-normal-server.log'
+                link.symlink_to(target)
+                with mock.patch.object(ci.platform, 'system', return_value=system):
+                    self.assertEqual(ci.production_fixture_retry_eligible(
+                        RuntimeError('Synthetic production command exited nonzero'), link, self.LogBudget()),
+                        (False, 'missing-log'))
 
     def production_commands(self, attempt):
         return [row['name'] for row in attempt.driver.commands
@@ -2091,78 +2125,95 @@ class ProductionRetryContracts(unittest.TestCase):
             # The reviewed work deadline is never extended for a retry.
             assert_reviewed_budget_deadlines(self, attempt.driver.budget, 'Darwin')
 
+    def test_linux_transport_signature_failure_qualifies_after_one_recorded_retry(self):
+        with Attempt('production-signature-once', system='Linux') as attempt:
+            attempt.run()
+            result = attempt.terminal()
+            self.assertEqual(result['status'], 'pass')
+            self.assertEqual(self.production_commands(attempt),
+                             ['production-normal-server', 'production-normal-server-retry-1'])
+            retry = result['production_flaky_retry']
+            self.assertIs(retry['qualified_after_retry'], True)
+            self.assertEqual((retry['test'], retry['platform'], retry['max_retries'], retry['final_attempt']),
+                             (EXPECTED_PRODUCTION_TEST, 'Linux', 2, 2))
+            self.assertEqual(len(retry['attempts']), 1)
+            first = retry['attempts'][0]
+            self.assertEqual({key: first[key] for key in
+                              ('attempt', 'command', 'error', 'error_type', 'retry_eligible', 'reason')}, {
+                'attempt': 1, 'command': 'production-normal-server',
+                'error': 'Synthetic production command exited nonzero',
+                'error_type': 'RuntimeError', 'retry_eligible': True,
+                'reason': ci.PRODUCTION_LINUX_FLAKY_SIGNATURES[0]})
+            self.assertGreaterEqual(first['remaining_seconds_before_retry'],
+                                    ci.PRODUCTION_LINUX_FLAKY_RETRY_MIN_REMAINING_SECONDS)
+            self.assertNotIn('retry_skipped', first)
+            # The reviewed work deadline is never extended for a retry.
+            assert_reviewed_budget_deadlines(self, attempt.driver.budget, 'Linux')
+
     def test_retry_is_skipped_and_recorded_when_budget_cannot_fit(self):
         self.assertEqual(ci.PRODUCTION_MACOS_FLAKY_RETRY_MIN_REMAINING_SECONDS, 300)
+        self.assertEqual(ci.PRODUCTION_LINUX_FLAKY_RETRY_MIN_REMAINING_SECONDS, 300)
         budget_view = types.SimpleNamespace(work_deadline=1000.0, clock=lambda: 958.5)
         self.assertEqual(ci.production_retry_remaining_seconds(budget_view), 41.5)
-        with Attempt('production-signature-once', system='Darwin') as attempt:
-            with mock.patch.object(ci, 'production_retry_remaining_seconds', return_value=41.5), \
-                    self.assertRaises(RuntimeError):
-                attempt.run()
-            result = attempt.terminal()
-            self.assertEqual(result['status'], 'fail')
-            self.assertEqual(self.production_commands(attempt), ['production-normal-server'])
-            retry = result['production_flaky_retry']
-            self.assertIs(retry['qualified_after_retry'], False)
-            self.assertEqual(retry['retry_skipped'], 'insufficient_remaining_budget')
-            first = retry['attempts'][0]
-            self.assertEqual(first['retry_skipped'], 'insufficient_remaining_budget')
-            self.assertEqual(first['remaining_seconds_before_retry'], 41.5)
-            self.assertLess(first['remaining_seconds_before_retry'],
-                            ci.PRODUCTION_MACOS_FLAKY_RETRY_MIN_REMAINING_SECONDS)
-            self.assertTrue(first['retry_eligible'])
-            # A skipped retry never moves the reviewed deadline.
-            assert_reviewed_budget_deadlines(self, attempt.driver.budget, 'Darwin')
+        for system in ('Darwin', 'Linux'):
+            with self.subTest(system=system), Attempt('production-signature-once', system=system) as attempt:
+                with mock.patch.object(ci, 'production_retry_remaining_seconds', return_value=41.5), \
+                        self.assertRaises(RuntimeError):
+                    attempt.run()
+                result = attempt.terminal()
+                self.assertEqual(result['status'], 'fail')
+                self.assertEqual(self.production_commands(attempt), ['production-normal-server'])
+                retry = result['production_flaky_retry']
+                self.assertIs(retry['qualified_after_retry'], False)
+                self.assertEqual(retry['retry_skipped'], 'insufficient_remaining_budget')
+                first = retry['attempts'][0]
+                self.assertEqual(first['retry_skipped'], 'insufficient_remaining_budget')
+                self.assertEqual(first['remaining_seconds_before_retry'], 41.5)
+                self.assertLess(first['remaining_seconds_before_retry'],
+                                ci.production_retry_policy(system)[2])
+                self.assertTrue(first['retry_eligible'])
+                # A skipped retry never moves the reviewed deadline.
+                assert_reviewed_budget_deadlines(self, attempt.driver.budget, system)
 
-    def test_linux_keeps_one_strict_attempt(self):
-        with Attempt('production-signature-once', system='Linux') as attempt:
-            with self.assertRaises(RuntimeError):
-                attempt.run()
-            result = attempt.terminal()
-            self.assertEqual(result['status'], 'fail')
-            self.assertEqual(self.production_commands(attempt), ['production-normal-server'])
-            retry = result['production_flaky_retry']
-            self.assertIs(retry['qualified_after_retry'], False)
-            self.assertEqual((retry['max_retries'], retry['final_attempt']), (0, 1))
-            self.assertEqual(retry['attempts'][0]['retry_eligible'], False)
-            self.assertEqual(retry['attempts'][0]['reason'], 'non-macos')
+    def test_failure_outside_the_signature_keeps_one_attempt(self):
+        for system in ('Darwin', 'Linux'):
+            with self.subTest(system=system), Attempt(system=system) as attempt:
+                original = ci.require_one_pass
+                fired = []
 
-    def test_macos_failure_outside_the_signature_keeps_one_attempt(self):
-        with Attempt(system='Darwin') as attempt:
-            original = ci.require_one_pass
-            fired = []
+                def strict(text, name):
+                    if name == EXPECTED_PRODUCTION_TEST and not fired:
+                        fired.append(name)
+                        raise RuntimeError('Synthetic production command exited nonzero')
+                    return original(text, name)
 
-            def strict(text, name):
-                if name == EXPECTED_PRODUCTION_TEST and not fired:
-                    fired.append(name)
-                    raise RuntimeError('Synthetic production command exited nonzero')
-                return original(text, name)
-
-            with mock.patch.object(ci, 'require_one_pass', side_effect=strict), \
-                    self.assertRaises(RuntimeError):
-                attempt.run()
-            self.assertEqual(fired, [EXPECTED_PRODUCTION_TEST])
-            self.assertEqual(self.production_commands(attempt), ['production-normal-server'])
-            retry = attempt.terminal()['production_flaky_retry']
-            self.assertIs(retry['qualified_after_retry'], False)
-            self.assertEqual(retry['attempts'][0]['reason'], 'signature-absent')
+                with mock.patch.object(ci, 'require_one_pass', side_effect=strict), \
+                        self.assertRaises(RuntimeError):
+                    attempt.run()
+                self.assertEqual(fired, [EXPECTED_PRODUCTION_TEST])
+                self.assertEqual(self.production_commands(attempt), ['production-normal-server'])
+                retry = attempt.terminal()['production_flaky_retry']
+                self.assertIs(retry['qualified_after_retry'], False)
+                self.assertEqual((retry['max_retries'], retry['final_attempt']), (2, 1))
+                self.assertEqual(retry['attempts'][0]['reason'], 'signature-absent')
 
     def test_two_signature_failures_still_fail_the_qualification(self):
-        with Attempt('production-signature-always', system='Darwin') as attempt:
-            with self.assertRaises(RuntimeError):
-                attempt.run()
-            self.assertEqual(self.production_commands(attempt),
-                             ['production-normal-server', 'production-normal-server-retry-1',
-                              'production-normal-server-retry-2'])
-            retry = attempt.terminal()['production_flaky_retry']
-            self.assertIs(retry['qualified_after_retry'], False)
-            self.assertEqual((retry['max_retries'], retry['final_attempt']), (2, 3))
-            self.assertTrue(all(row['retry_eligible'] for row in retry['attempts']))
-            # A retried attempt records the remaining budget; the last one does not retry.
-            self.assertTrue(all('remaining_seconds_before_retry' in row
-                                for row in retry['attempts'][:-1]))
-            self.assertNotIn('remaining_seconds_before_retry', retry['attempts'][-1])
-            self.assertNotIn('retry_skipped', retry)
+        for system in ('Darwin', 'Linux'):
+            with self.subTest(system=system), Attempt('production-signature-always', system=system) as attempt:
+                with self.assertRaises(RuntimeError):
+                    attempt.run()
+                self.assertEqual(self.production_commands(attempt),
+                                 ['production-normal-server', 'production-normal-server-retry-1',
+                                  'production-normal-server-retry-2'])
+                retry = attempt.terminal()['production_flaky_retry']
+                self.assertIs(retry['qualified_after_retry'], False)
+                self.assertEqual((retry['max_retries'], retry['final_attempt']), (2, 3))
+                self.assertTrue(all(row['retry_eligible'] for row in retry['attempts']))
+                # A retried attempt records the remaining budget; the last one does not retry.
+                self.assertTrue(all('remaining_seconds_before_retry' in row
+                                    for row in retry['attempts'][:-1]))
+                self.assertNotIn('remaining_seconds_before_retry', retry['attempts'][-1])
+                self.assertNotIn('retry_skipped', retry)
 
 
 class ParsingTests(unittest.TestCase):

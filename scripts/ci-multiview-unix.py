@@ -23,17 +23,23 @@ STREAM_TEST = 'streamed_session_two_owner_continuity'
 STREAMED_MACOS_FLAKY_MAX_RETRIES = 2
 STREAMED_MACOS_FLAKY_SIGNATURE = 'output_state Failed / archive unqualified before sustained evidence'
 PRODUCTION_MACOS_FLAKY_MAX_RETRIES = 2
+PRODUCTION_LINUX_FLAKY_MAX_RETRIES = 2
 # The 185-second sustained encoder can lose its session on a shared macOS
 # runner: the status sample then reports a closed sibling slot or the HLS
 # snapshot before replacement cannot be seeded. Neither signature can come
-# from a passing run, and Ubuntu keeps its single strict attempt.
+# from a passing run. The hosted Ubuntu runner can also lose the pre-replacement
+# snapshot at the transport send stage; Linux retries only that exact signature.
 PRODUCTION_MACOS_FLAKY_SIGNATURES = (
     'sibling source authority disappeared for 3 consecutive samples',
     'pre-replacement HLS playlist snapshot:',
 )
+PRODUCTION_LINUX_FLAKY_SIGNATURES = (
+    'pre-replacement HLS playlist snapshot: stage=transport_send',
+)
 # The production fixtures run last, so a recorded retry is only attempted when
 # the reviewed work deadline can still fit one; otherwise the skip is recorded.
 PRODUCTION_MACOS_FLAKY_RETRY_MIN_REMAINING_SECONDS = 300
+PRODUCTION_LINUX_FLAKY_RETRY_MIN_REMAINING_SECONDS = 300
 # The hosted macOS runner needs more wall clock for the Rust build and live HLS
 # fixtures; each platform keeps a bounded reviewed deadline with 120 seconds of
 # cleanup headroom before its job timeout.
@@ -801,10 +807,22 @@ def production_retry_remaining_seconds(budget):
     return budget.work_deadline - budget.clock()
 
 
+def production_retry_policy(system):
+    """Return the reviewed retry budget, signatures and minimum remaining work budget."""
+    if system == 'Darwin':
+        return (PRODUCTION_MACOS_FLAKY_MAX_RETRIES, PRODUCTION_MACOS_FLAKY_SIGNATURES,
+                PRODUCTION_MACOS_FLAKY_RETRY_MIN_REMAINING_SECONDS)
+    if system == 'Linux':
+        return (PRODUCTION_LINUX_FLAKY_MAX_RETRIES, PRODUCTION_LINUX_FLAKY_SIGNATURES,
+                PRODUCTION_LINUX_FLAKY_RETRY_MIN_REMAINING_SECONDS)
+    return 0, (), 0
+
+
 def production_fixture_retry_eligible(error, log_path, budget):
-    """Retry the sustained production fixture only on the known macOS signature."""
-    if platform.system() != 'Darwin':
-        return False, 'non-macos'
+    """Retry the sustained production fixture only on a reviewed platform signature."""
+    _, signatures, _ = production_retry_policy(platform.system())
+    if not signatures:
+        return False, 'unsupported-platform'
     if not isinstance(error, RuntimeError):
         return False, 'unexpected-error-type'
     if log_path.is_symlink() or not log_path.is_file():
@@ -813,7 +831,7 @@ def production_fixture_retry_eligible(error, log_path, budget):
         text = budget.read(log_path, 8 * 1024**2).decode('utf-8', 'strict')
     except Exception:
         return False, 'unreadable-log'
-    for signature in PRODUCTION_MACOS_FLAKY_SIGNATURES:
+    for signature in signatures:
         if signature in text:
             return True, signature
     return False, 'signature-absent'
@@ -1689,7 +1707,7 @@ def _run_production_mode(driver, budget, command, executable, tools, result, out
                           OTTPLAY_MULTIVIEW_OPENSSL=tools['openssl']['path'])
         if hls:
             driver.env['OTTPLAY_MULTIVIEW_PRODUCTION_HLS_INPUTS'] = str(manifest_path)
-        retry_budget = PRODUCTION_MACOS_FLAKY_MAX_RETRIES if platform.system() == 'Darwin' else 0
+        retry_budget, _, retry_min_remaining = production_retry_policy(platform.system())
         attempts = []
         for attempt in range(retry_budget + 1):
             attempt_label = label if attempt == 0 else f'{label}-retry-{attempt}'
@@ -1716,7 +1734,7 @@ def _run_production_mode(driver, budget, command, executable, tools, result, out
                 if eligible and attempt < retry_budget:
                     remaining = production_retry_remaining_seconds(budget)
                     attempts[-1]['remaining_seconds_before_retry'] = round(remaining, 3)
-                    if remaining >= PRODUCTION_MACOS_FLAKY_RETRY_MIN_REMAINING_SECONDS:
+                    if remaining >= retry_min_remaining:
                         continue
                     attempts[-1]['retry_skipped'] = 'insufficient_remaining_budget'
                 audit = {

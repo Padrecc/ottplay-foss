@@ -1734,6 +1734,7 @@ function createCoreStreamAttempt(
             pending = true;
             report("waiting");
             showShift(_("Reconnecting…"));
+            coreDiag("peek");
             schedule();
         },
         loading: loading,
@@ -5633,7 +5634,9 @@ function coreField(owner: any, key: string): any {
 }
 function coreDiag(type: string, detail?: string, url?: string): void {
     var feedback = (window as any).__ottPlaybackFeedback;
-    if (feedback && feedback.note) feedback.note(type, detail, url);
+    if (type === "peek") {
+        if (feedback && feedback.peek) feedback.peek();
+    } else if (feedback && feedback.note) feedback.note(type, detail, url);
 }
 /** Engine facts for the terminal-failure diagnostics screen. */
 (window as any).__ottFailureContext = function (): string[] {

@@ -24,6 +24,7 @@
     var refreshInfo: (() => void) | undefined;
     var trail: string[] = [];
     var lastFail = "";
+    var peekTimer: any;
     function stamp(): string {
         var clock = host.performance;
         var now = clock && clock.now ? clock.now() : Date.now();
@@ -527,6 +528,24 @@
             if (active) fail(failureMessage(kind, status));
         },
         note: note,
+        peek: function (): void {
+            var doc = host.document,
+                box = doc.getElementById("ottdiagpeek");
+            if (!box) {
+                box = doc.createElement("pre");
+                box.id = "ottdiagpeek";
+                box.style.cssText =
+                    "position:fixed;left:2%;top:2%;max-width:96%;z-index:99999;" +
+                    "margin:0;padding:12px;background:rgba(0,0,0,.85);color:#fff;" +
+                    "font:20px monospace;white-space:pre-wrap;pointer-events:none";
+                doc.body.appendChild(box);
+            }
+            box.textContent = diagnostics();
+            host.clearTimeout(peekTimer);
+            peekTimer = host.setTimeout(function () {
+                if (box && box.parentNode) box.parentNode.removeChild(box);
+            }, 20000);
+        },
         inactive: function (): boolean {
             return !active;
         },

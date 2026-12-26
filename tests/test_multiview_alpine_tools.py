@@ -305,7 +305,9 @@ class AlpineTools(unittest.TestCase):
         self.assertIn("python3 scripts/check-multiview-alpine-tools.py", smoke)
         self.assertNotIn("continue-on-error", smoke)
         self.assertLess(job.index("Verify Alpine multiview"), job.index("Run bounded isolated"))
-        self.assertIn("timeout-minutes: 35", job)
+        self.assertIn("timeout-minutes: ${{ matrix.timeout }}", job)
+        self.assertIn("- os: ubuntu-26.04\n            timeout: 35", job)
+        self.assertIn("- os: macos-15\n            timeout: 50", job)
         self.assertIn("/ottplay-multiview-alpine-", smoke)
         self.assertNotIn("/ottplay-multiview-unix-", smoke)
 

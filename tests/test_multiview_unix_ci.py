@@ -57,14 +57,15 @@ guard = load('multiview_ci_reviewed_guard', REFERENCE)
 media = load('multiview_unix_media_forensic_under_test', ROOT / 'scripts/ci-multiview-unix-media.py')
 
 
-def assert_reviewed_budget_deadlines(test, budget):
+def assert_reviewed_budget_deadlines(test, budget, system='Linux'):
     """Compare absolute deadlines: fractional monotonic subtraction rounds.
 
     StreamedContracts.test_original_deadlines_preserve_exact_absolute_fractional_clock
     documents why a deadline minus its fractional start is not bit-exact.
     """
-    test.assertEqual(budget.deadline, budget.started + 1800)
-    test.assertEqual(budget.work_deadline, budget.started + 1680)
+    deadline, work_deadline = ci.REVIEWED_DEADLINE_SECONDS[system]
+    test.assertEqual(budget.deadline, budget.started + deadline)
+    test.assertEqual(budget.work_deadline, budget.started + work_deadline)
 
 
 def setUpModule():
@@ -1230,7 +1231,7 @@ class BoundaryContracts(unittest.TestCase):
                 self.assertTrue(result['pending_clock']['pass'])
                 self.assertFalse(result['pending_clock']['production_admission'])
                 self.assertTrue((attempt.output / 'evidence/pending-clock-control.json').is_file())
-                assert_reviewed_budget_deadlines(self, attempt.driver.budget)
+                assert_reviewed_budget_deadlines(self, attempt.driver.budget, system)
 
     def test_pending_fixture_refuses_missing_zero_nonzero_or_incorrect_receipts(self):
         for case in ('missing-pending-fixture', 'pending-missing-input', 'pending-zero-tests',
@@ -1335,7 +1336,7 @@ class BoundaryContracts(unittest.TestCase):
                 self.assertEqual(result['ordinary_activation_tests'], sorted(ACTIVATION_NAMES))
                 self.assertEqual(result['tests'], list(EXPECTED_TESTS) + [EXPECTED_PRODUCTION_TEST, EXPECTED_HLS_PRODUCTION_TEST])
                 self.assertTrue(result['streamed_media']['pass'])
-                assert_reviewed_budget_deadlines(self, attempt.driver.budget)
+                assert_reviewed_budget_deadlines(self, attempt.driver.budget, system)
 
     def test_broker_and_listener_cargo_targets_cannot_be_missing_ambiguous_foreign_or_unowned(self):
         cases = {'broker-cargo-wrong-manifest': 'Fixture manifest differs',
@@ -1557,16 +1558,24 @@ class CoreRequiredContracts(unittest.TestCase):
 
 
 class StreamedContracts(unittest.TestCase):
+    def test_reviewed_deadlines_are_bounded_per_platform(self):
+        self.assertEqual(ci.REVIEWED_DEADLINE_SECONDS, {
+            'Linux': (1800, 1680),
+            'Darwin': (2700, 2580),
+        })
+
     def test_original_deadlines_preserve_exact_absolute_fractional_clock(self):
-        for started in (1234.56789, 298.56789, 522538.56789):
-            with self.subTest(started=started):
-                self.assertNotEqual((started + 1800) - started, 1800)
-                with mock.patch.object(ci.time, "monotonic", return_value=started), Attempt() as attempt:
-                    attempt.run()
-                    self.assertEqual(attempt.driver.budget.started, started)
-                    self.assertEqual(attempt.driver.budget.deadline, started + 1800)
-                    self.assertEqual(attempt.driver.budget.work_deadline, started + 1680)
-                    self.assertEqual(attempt.terminal()["status"], "pass")
+        self.assertNotEqual((1234.56789 + 1800) - 1234.56789, 1800)
+        for system in ('Linux', 'Darwin'):
+            deadline, work_deadline = ci.REVIEWED_DEADLINE_SECONDS[system]
+            for started in (1234.56789, 298.56789, 522538.56789):
+                with self.subTest(system=system, started=started):
+                    with mock.patch.object(ci.time, "monotonic", return_value=started), Attempt(system=system) as attempt:
+                        attempt.run()
+                        self.assertEqual(attempt.driver.budget.started, started)
+                        self.assertEqual(attempt.driver.budget.deadline, started + deadline)
+                        self.assertEqual(attempt.driver.budget.work_deadline, started + work_deadline)
+                        self.assertEqual(attempt.terminal()["status"], "pass")
 
     def test_reviewed_analyzer_pin_matches_source_and_loader_accepts_it(self):
         media_path = ROOT / 'scripts/ci-multiview-unix-media.py'
@@ -2080,7 +2089,7 @@ class ProductionRetryContracts(unittest.TestCase):
                                     ci.PRODUCTION_MACOS_FLAKY_RETRY_MIN_REMAINING_SECONDS)
             self.assertNotIn('retry_skipped', first)
             # The reviewed work deadline is never extended for a retry.
-            assert_reviewed_budget_deadlines(self, attempt.driver.budget)
+            assert_reviewed_budget_deadlines(self, attempt.driver.budget, 'Darwin')
 
     def test_retry_is_skipped_and_recorded_when_budget_cannot_fit(self):
         self.assertEqual(ci.PRODUCTION_MACOS_FLAKY_RETRY_MIN_REMAINING_SECONDS, 300)
@@ -2103,7 +2112,7 @@ class ProductionRetryContracts(unittest.TestCase):
                             ci.PRODUCTION_MACOS_FLAKY_RETRY_MIN_REMAINING_SECONDS)
             self.assertTrue(first['retry_eligible'])
             # A skipped retry never moves the reviewed deadline.
-            assert_reviewed_budget_deadlines(self, attempt.driver.budget)
+            assert_reviewed_budget_deadlines(self, attempt.driver.budget, 'Darwin')
 
     def test_linux_keeps_one_strict_attempt(self):
         with Attempt('production-signature-once', system='Linux') as attempt:

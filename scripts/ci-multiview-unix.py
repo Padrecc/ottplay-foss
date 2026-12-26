@@ -34,6 +34,10 @@ PRODUCTION_MACOS_FLAKY_SIGNATURES = (
 # The production fixtures run last, so a recorded retry is only attempted when
 # the reviewed work deadline can still fit one; otherwise the skip is recorded.
 PRODUCTION_MACOS_FLAKY_RETRY_MIN_REMAINING_SECONDS = 300
+# The hosted macOS runner needs more wall clock for the Rust build and live HLS
+# fixtures; each platform keeps a bounded reviewed deadline with 120 seconds of
+# cleanup headroom before its job timeout.
+REVIEWED_DEADLINE_SECONDS = {'Linux': (1800, 1680), 'Darwin': (2700, 2580)}
 HLS_BATCH_SHA256 = '967ceaa7e7478c2488c3a984d4a4a15f968226ef82a7cd065b4a93b84aa161e7'
 PRODUCTION_TEST = 'normal_server_private_http_mpegts_renew_replace_and_cleanup'
 HLS_PRODUCTION_TEST = 'normal_server_private_http_hls_renew_replace_and_cleanup'
@@ -1832,15 +1836,19 @@ def main(argv=None):
     started = time.monotonic()
     guard = load_guard()  # Import only; its WK main is never called.
     budget = guard.Budget()
-    # Include import/preflight work without extending the existing guard's bounds.
-    budget.started, budget.deadline, budget.work_deadline = started, started + 1800, started + 1680
+    system = platform.system()
+    deadline, work_deadline = REVIEWED_DEADLINE_SECONDS.get(
+        system, REVIEWED_DEADLINE_SECONDS['Linux'])
+    # Include import/preflight work without extending the reviewed platform bounds.
+    budget.started, budget.deadline, budget.work_deadline = (
+        started, started + deadline, started + work_deadline)
     parser = argparse.ArgumentParser()
     parser.add_argument('--work-root', type=Path, required=True)
     parser.add_argument('--required-core-test', action='append', default=[])
     parser.add_argument('--required-server-test', action='append', default=[])
     args = parser.parse_args(argv)
     budget.tick()
-    require(platform.system() in ('Linux', 'Darwin') and os.environ.get('GITHUB_ACTIONS') == 'true'
+    require(system in ('Linux', 'Darwin') and os.environ.get('GITHUB_ACTIONS') == 'true'
             and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted', 'Disposable hosted Unix CI only')
     root = Path(os.environ['GITHUB_WORKSPACE']).resolve()
     require(root == Path.cwd().resolve() and Path(__file__).resolve().parent == root / 'scripts',

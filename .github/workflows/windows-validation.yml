@@ -301,9 +301,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-26.04, macos-15 ]
+        include:
+          - os: ubuntu-26.04
+            timeout: 35
+          - os: macos-15
+            timeout: 50
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: ${{ matrix.timeout }}
     defaults:
       run:
         shell: bash

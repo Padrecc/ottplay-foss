@@ -1618,7 +1618,15 @@ function createCoreStreamAttempt(
             if (ended || !loading()) return;
             var denied = status === 401 || status === 403 || kind === "auth";
             var parsing = kind === "parse";
-            var liveReset = kind === "live-reset";
+            // A native live decoder can be reclaimed while the app is suspended
+            // (TV standby) and reports a decode error on return. The stream is
+            // fine; re-attach at the live edge like a live reset.
+            var liveReset =
+                kind === "live-reset" ||
+                (kind === "decode" &&
+                    !!owner &&
+                    owner.live &&
+                    _corePlaybackMode === 0);
             var recoverable =
                 kind === "network" || kind === "decode" || parsing || liveReset;
             // Parallel requests may report denial/DRM after a transient failure.

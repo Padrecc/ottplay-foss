@@ -537,6 +537,12 @@ const HLS_RELAY_ENTRY_ALLOWANCE = Object.freeze({
     bytes: 768,
     gzipBytes: 80,
 });
+// Native live decode recovery measured 50 raw bytes over the entry cap and
+// stays inside every gzip cap. Allocate 64 raw bytes once in each aggregate.
+const LIVE_DECODE_RECOVERY_ENTRY_ALLOWANCE = Object.freeze({
+    bytes: 64,
+    gzipBytes: 0,
+});
 // Optional visibility of the two virtual category rows adds 1505 raw / 415 gzip
 // bytes in paired Node22.23.4 entry builds. Preserve the previous headroom;
 // count this entry-only change once in each aggregate, with no provider or
@@ -1145,7 +1151,8 @@ const BUDGET = Object.freeze({
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes +
         SHARED_CORE_APP_DOMAIN_ALLOWANCE.bytes +
-        HLS_RELAY_ENTRY_ALLOWANCE.bytes,
+        HLS_RELAY_ENTRY_ALLOWANCE.bytes +
+        LIVE_DECODE_RECOVERY_ENTRY_ALLOWANCE.bytes,
     gzipBytes:
         STATS_FOR_NERDS_ENTRY_ALLOWANCE.gzipBytes +
         M3U_DRM_METADATA_ALLOWANCE.gzipBytes +
@@ -1455,7 +1462,8 @@ const LEGACY_TOTAL_BUDGET = Object.freeze({
         PLAYER_PRESENCE_ENTRY_ALLOWANCE.bytes +
         EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes +
         SHARED_CORE_APP_DOMAIN_ALLOWANCE.bytes +
-        HLS_RELAY_ENTRY_ALLOWANCE.bytes,
+        HLS_RELAY_ENTRY_ALLOWANCE.bytes +
+        LIVE_DECODE_RECOVERY_ENTRY_ALLOWANCE.bytes,
     gzipBytes:
         M3U_DRM_METADATA_ALLOWANCE.gzipBytes +
         MODERN_CATALOG_ENTRY_ALLOWANCE.gzipBytes +
@@ -1835,6 +1843,7 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         EMBED_INSTANCE_ENTRY_ALLOWANCE.bytes +
         SHARED_CORE_APP_DOMAIN_ALLOWANCE.bytes +
         HLS_RELAY_ENTRY_ALLOWANCE.bytes +
+        LIVE_DECODE_RECOVERY_ENTRY_ALLOWANCE.bytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.bytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.bytes +
         LIVE_PLAYLIST_RESET_ALLOWANCE.entry.bytes +
@@ -2198,6 +2207,7 @@ function saveBundleReport(root, optimizer, modules, measured, sets) {
         optionalBudget: OPTIONAL_BUDGET,
         optionalBudgets: OPTIONAL_BUDGETS,
         hlsRelayEntryAllowance: HLS_RELAY_ENTRY_ALLOWANCE,
+        liveDecodeRecoveryEntryAllowance: LIVE_DECODE_RECOVERY_ENTRY_ALLOWANCE,
         playerPresenceEntryAllowance: PLAYER_PRESENCE_ENTRY_ALLOWANCE,
         playerPresenceTransportAllowance: PLAYER_PRESENCE_TRANSPORT_ALLOWANCE,
         plexArtworkAllowance: PLEX_ARTWORK_ALLOWANCE,
@@ -2571,6 +2581,8 @@ function writeBuildBundleReport(
             },
             optionalBudgets: OPTIONAL_BUDGETS,
             hlsRelayEntryAllowance: HLS_RELAY_ENTRY_ALLOWANCE,
+            liveDecodeRecoveryEntryAllowance:
+                LIVE_DECODE_RECOVERY_ENTRY_ALLOWANCE,
             playerPresenceEntryAllowance: PLAYER_PRESENCE_ENTRY_ALLOWANCE,
             playerPresenceTransportAllowance:
                 PLAYER_PRESENCE_TRANSPORT_ALLOWANCE,
@@ -2678,6 +2690,7 @@ module.exports = {
     ENTRY_IDENTITY_HEADROOM,
     EMBED_INSTANCE_ENTRY_ALLOWANCE,
     HLS_RELAY_ENTRY_ALLOWANCE,
+    LIVE_DECODE_RECOVERY_ENTRY_ALLOWANCE,
     EPG_PRESENTATION_ENTRY_ALLOWANCE,
     FAVORITES_CATEGORY_PERSISTENCE_ALLOWANCE,
     FAVORITES_RECOVERY_ENTRY_ALLOWANCE,

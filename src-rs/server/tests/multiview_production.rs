@@ -37,6 +37,12 @@ const RUN_LIMIT: Duration = Duration::from_secs(600);
 const COHERENT_PROBE_ATTEMPTS: u32 = 6;
 const COHERENT_PROBE_GAP: Duration = Duration::from_millis(500);
 const NORMAL_SERVER_SHUTDOWN_LIMIT: Duration = Duration::from_secs(10);
+// The hosted macOS runner needs more time for nine slots to decode ten frames
+// each; Linux keeps the reviewed 45-second window.
+#[cfg(target_os = "macos")]
+const GRID_WINDOW: Duration = Duration::from_secs(120);
+#[cfg(not(target_os = "macos"))]
+const GRID_WINDOW: Duration = Duration::from_secs(45);
 use production_config::{EXPIRING_TOKEN, TOKEN};
 const PROFILE: &str = "http-mpegts-v1-640x360-10fps";
 const INPUTS: &str = "OTTPLAY_MULTIVIEW_PRODUCTION_INPUTS";
@@ -4063,7 +4069,7 @@ fn run_normal_production(mode: ProductionMode) {
         native["expected"]["audio_revision"] = json!("audio_grid_slot_zero");
     }
     slot_natives[0] = latest["native_expected"].clone();
-    let grid_end = Instant::now() + Duration::from_secs(45);
+    let grid_end = Instant::now() + GRID_WINDOW;
     let grid_status = wait_all_slots(
         &api_origin,
         TOKEN,

@@ -131,7 +131,7 @@ assert.equal(policy.versioning.promotion, "promote-bytes");
 const pipeline = workflow("release-pipeline.yml");
 assert.equal(
     pipeline.jobs.build.if,
-    "${{ needs.prepare.outputs.build == 'true' }}"
+    "${{ !cancelled() && needs.prepare.outputs.build == 'true' && (needs.checks.result == 'success' || needs.checks.result == 'abandoned' || needs.checks.result == 'cancelled' || needs.checks.result == 'timed_out') }}"
 );
 assert.equal(
     pipeline.jobs.stable.if,

@@ -1,6 +1,20 @@
 # Changelog
 
-## [1.1.81] - Unreleased
+## [1.1.82] - Unreleased
+
+### Changed
+
+- No commit has merged since `v1.1.81` was published.
+
+### Upgrade
+
+TODO(release-owner)
+
+### Security
+
+TODO(release-owner)
+
+## [1.1.81] - 2026-12-27
 
 ### Changed
 

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "venus-os-ci-toolkit/scripts/install_release.py",
-  "revision": "d31a7e0297069e2ea8d7f8c0ebe445ab059fd471",
+  "revision": "1848c1ca0c4b2e3e02971b6cea2f77e5e82e8e17",
   "channel": "stable",
   "files": {
     ".githooks/commit-msg": "be8170622f15f3fac8f63f93bfb11ba07e69e7499dd8e55dcff05aec9c0828c7",
@@ -51,7 +51,7 @@
     ".github/workflow-tests/test_merger_transport_pairing.py": "f51486ca1fe2bba780294aa733baef2ec5663a854dfcdede40ebb79a9585bac2",
     ".github/workflow-tests/test_workflow_yaml_contracts.py": "28cf5d9aad6d6a2850b027b0e2e1ee0c773208265c3784e256ed648cee8e2928",
     ".github/workflows/quality-gate.yml": "9e6353e4b54f9df56ee528243f23b2d9a0111cc0926ebd1f17b324caa2d4dcd9",
-    ".github/workflows/release-pipeline.yml": "2cace0be8b32e6a2cea0df77eb456d833ec2a531729d2b8be667b0d29ab85b2d",
+    ".github/workflows/release-pipeline.yml": "77b9ef041caad6b0a7e6f681a39ce3a786c6f9bb4f35c43c89afb83ee7bf3892",
     ".github/workflows/release-quality-gate.yml": "e44e9c4b067d3e4661461fa7ae2bcf6a00fdc69b0d698d5fe0f169c2b10cd9a8",
     ".gitignore": "98e23a0b2828ba263600ad807256d1d0b9a2f4b5f8a1f7496df529fc7447167d",
     ".sonarcloud.properties": "313cd58bac67fff9b716edde60ad9ce01aed386efcb2430c8d538e34972d382f",
@@ -68,7 +68,7 @@
     "scripts/apply_release_plan.py": "f7e71528e2abf82f15a6d602f5b3e15d4b28674392ffaf9b0ecb53ce762f8ab8",
     "scripts/assemble_native_container.py": "da98f206cf846ebd0561bafc7992451212763f937d4c701e729a7738d93aa00c",
     "scripts/async_process.py": "38add2beeba6d2261546c107e8f24c6f7644874ecdebc94db4547088b1462b31",
-    "scripts/attribution-allowlist.txt": "84827f5236b352df692cc2e8793ea4625e5e5ad42cfb3b09abd03e06afa98669",
+    "scripts/attribution-allowlist.txt": "80587a64619e2123053fb0b74cb75aa56a0f0360b6b1db1cb6e16b0cc781406d",
     "scripts/change_scope.py": "bbe924d8a807a0bfb0c8560b81c7664571568a6ee067fcad290821eef504ebc6",
     "scripts/check_agent_config.py": "45b95e337496046fd64a4d7254d500a08e20e4f7731335676b9bc3a6334048ed",
     "scripts/check_attribution.py": "842ea8b9ed80c18628094c24d36641da32546ee943ebe18922856606c4a8c25c",

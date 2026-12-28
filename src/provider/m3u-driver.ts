@@ -739,7 +739,11 @@ function createM3uProviderDriver(
             if (!scope.active() || !current(token)) return;
             transport.send(
                 scope,
-                { dataType: "text", timeout: 5000, url: url },
+                {
+                    dataType: "text",
+                    timeout: hosted() ? 30000 : 5000,
+                    url: url,
+                },
                 parse,
                 function () {
                     if (!current(token)) return;

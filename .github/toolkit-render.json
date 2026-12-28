@@ -1,8 +1,7 @@
 {
   "schema": 1,
   "source": "venus-os-ci-toolkit/scripts/install_release.py",
-  "revision": "4b3bddac920c8dba040c330ac1e5488b27b26110",
-  "channel": "stable",
+  "revision": "1d11c5bc5f55137a1f7684c5d00c6f67b82f9c49",
   "files": {
     ".githooks/commit-msg": "be8170622f15f3fac8f63f93bfb11ba07e69e7499dd8e55dcff05aec9c0828c7",
     ".githooks/pre-commit": "852425b33e1a0120164090d5d7f8abd5679ed066dcd1e3ced7c0a38b7b915dac",
@@ -28,7 +27,7 @@
     ".github/release-tests/test_merge_oci_archives.py": "b82688086a09e2b9e1621a3f9bd1bd9c1672eaacb22c62bcec7186393f244149",
     ".github/release-tests/test_prepare_version.py": "82b259a4f0396324f978debc9d4b94afc602040c927beb201198d07690df15b6",
     ".github/release-tests/test_release_client_consumer.py": "ea1f3f0470fc85508b63a2bd7c94807d189b21249714a4b944b04a237418c2d3",
-    ".github/release-tests/test_release_control.py": "64c6ce0da88268c51a2cf0719e579c60dc59485553d1907502dd3cda3c19c413",
+    ".github/release-tests/test_release_control.py": "4922a6a5626102c88a7c4414215e9982db2da10efaa521940d9b8f3c1adac23a",
     ".github/release-tests/test_release_create.py": "bededfff5f194985f27080066ee8e409dfd12a499b3945dd073ecede4f8e671f",
     ".github/release-tests/test_release_distribution.py": "191091ca4258a1b8d5f8cf91df25676139a2ae44dd2a2d9d178a36d5688af8ac",
     ".github/release-tests/test_release_download.py": "e822cf2c913f09c024a95c5fe426befa0ecc2bbd0fb2242b9acd84cbb4e3fdeb",
@@ -83,7 +82,7 @@
     "scripts/publish_verified.py": "5ad8e775355b879a2efa5d32f70739fc48f8a606dff21652de62f594e56c7aee",
     "scripts/release.py": "5a91eda4071265fbb13d73e0b49a16339e3a996bf68ed07d372203b4b0eb5492",
     "scripts/release_container_labels.py": "c89b3f12b69e72d527e2ad5aeecc384ec1b9c51e3135aeabda3dc31f5c4bcfa6",
-    "scripts/release_control.py": "02e1d640d776afbb16723a850a0489412ca923241a653c274fc2200f43ef87e5",
+    "scripts/release_control.py": "f9ec5ea9d7bb8b55a8222ba04cb9c3bb601e3d07a1ebe1e548fe351cf69e7098",
     "scripts/release_distribution.py": "8fff2ed6e5a74b451c8dec2369c4de092e4ad2bbb0185f6c7af4a320658c4a0a",
     "scripts/release_fuzz.py": "383953904a6443341accd341020c9d95a63373074c5c502fc985f3a127400969",
     "scripts/release_proven_head.py": "477a2b897c893cf8cb60912f4468fb3348e842e6718b28e21ad6cc1e92772a8f",

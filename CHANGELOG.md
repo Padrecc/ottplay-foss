@@ -8,11 +8,12 @@
 
 ### Upgrade
 
-TODO(release-owner)
+- No settings or storage migration is required. Live HLS playback now keeps the current hls.js engine and its buffer playing when a live playlist is momentarily unchanged, nudging only the playlist reload within a bounded grace before resetting; a reset after shown playback starts closer to the live edge, and the webOS pre-start buffer now applies to every live hls.js stream regardless of URL suffix. The test dependencies in `requirements-test.in` and `requirements-test.txt` are refreshed; existing playlists, provider settings and archives keep their format.
 
 ### Security
 
-TODO(release-owner)
+- No new external service or credential storage is introduced. The change is playback-only: hls.js live playlist handling and live HLS detection by the selected engine instead of the URL suffix.
+- The classic bundle size budget is adjusted for the measured growth of the live playlist handling.
 
 ## [1.1.81] - 2026-12-27
 

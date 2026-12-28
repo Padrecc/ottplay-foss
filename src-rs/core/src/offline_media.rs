@@ -5115,6 +5115,11 @@ async fn media(
 mod tests {
     use super::*;
 
+    // Background filesystem work shares a heavily loaded test process on
+    // Windows CI; keep a hang watchdog without treating slow scheduling as a
+    // functional failure.
+    const BACKGROUND_WORK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
     async fn drop_fixture() -> (PathBuf, Library, PathBuf) {
         let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
         fs::create_dir_all(&root).await.unwrap();
@@ -5878,7 +5883,7 @@ mod tests {
             .start_link_folder_path_tracked(movies, current.clone())
             .await
             .unwrap();
-        let completed = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        let completed = tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             loop {
                 let scan = library.scan.lock().await;
                 if scan
@@ -5927,7 +5932,7 @@ mod tests {
         }
         drop(held_worker);
         drop(current);
-        wait_for_drain(&background).await;
+        wait_for_drain_with_timeout(&background, BACKGROUND_WORK_TIMEOUT).await;
         let catalog = library.catalog().await.unwrap();
         assert!(!catalog.scanning);
         assert!(catalog.scan_error.is_none());
@@ -5976,7 +5981,7 @@ mod tests {
         let held = gate.lock().await;
         library.metadata_read_gate = Some(gate.clone());
         library.start_refresh_sources().await;
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             while library.original_checks.lock().unwrap().is_empty() {
                 tokio::task::yield_now().await;
             }
@@ -5985,7 +5990,7 @@ mod tests {
         .unwrap();
         library.disconnect_source(&source.id).await.unwrap();
         drop(held);
-        wait_for_drain(&library.background).await;
+        wait_for_drain_with_timeout(&library.background, BACKGROUND_WORK_TIMEOUT).await;
         let catalog = library.catalog().await.unwrap();
         assert!(!catalog.scanning);
         assert_eq!(catalog.items.len(), 32);
@@ -6041,7 +6046,7 @@ mod tests {
             .prioritize_source_tracked(&source.id, library.background.enter().unwrap())
             .await
             .unwrap();
-        let catalog = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        let catalog = tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             loop {
                 let catalog = library.catalog().await.unwrap();
                 if catalog
@@ -6063,7 +6068,7 @@ mod tests {
         assert!(!catalog.items[0].available);
         assert!(catalog.scan_error.is_none());
         drop(held);
-        wait_for_drain(&library.background).await;
+        wait_for_drain_with_timeout(&library.background, BACKGROUND_WORK_TIMEOUT).await;
         let catalog = library.catalog().await.unwrap();
         assert!(!catalog.scanning);
         assert_eq!(catalog.items.len(), 2);
@@ -6136,7 +6141,7 @@ mod tests {
             .await
             .unwrap();
         let selected = tokio::time::timeout(
-            std::time::Duration::from_secs(2),
+            BACKGROUND_WORK_TIMEOUT,
             library.start_link_folder_path_tracked(movies, library.background.enter().unwrap()),
         )
         .await
@@ -6149,7 +6154,7 @@ mod tests {
             .find(|s| s.source_id == selected.id)
             .unwrap()
             .generation;
-        let ready = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        let ready = tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             loop {
                 let catalog = library.catalog().await.unwrap();
                 if catalog
@@ -6187,7 +6192,7 @@ mod tests {
             .iter()
             .any(|s| s.source_id == source.id && s.state == "complete"));
         drop(stalled);
-        wait_for_drain(&library.background).await;
+        wait_for_drain_with_timeout(&library.background, BACKGROUND_WORK_TIMEOUT).await;
         let complete = library.catalog().await.unwrap();
         assert_eq!(complete.items.len(), 5);
         assert_eq!(
@@ -8320,7 +8325,7 @@ mod tests {
         let owner = library.clone();
         let old_id = old.id.clone();
         let disconnect = tokio::spawn(async move { owner.disconnect_source(&old_id).await });
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             while !library.source_records().await.unwrap().is_empty() {
                 tokio::task::yield_now().await;
             }
@@ -8332,7 +8337,7 @@ mod tests {
             .await
             .unwrap();
         assert_ne!(new.id, old.id);
-        let completion = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        let completion = tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             loop {
                 if library
                     .scan
@@ -8377,11 +8382,13 @@ mod tests {
                 }
                 Err(_) => "scan-lock-busy".to_string(),
             };
-            panic!("New source did not complete within 2s while old worker was held: {diagnostic}");
+            panic!(
+                "New source did not complete within 30s while old worker was held: {diagnostic}"
+            );
         }
         drop(held);
         disconnect.await.unwrap().unwrap();
-        wait_for_drain(&library.background).await;
+        wait_for_drain_with_timeout(&library.background, BACKGROUND_WORK_TIMEOUT).await;
         let catalog = library.catalog().await.unwrap();
         assert_eq!(catalog.items.len(), 1);
         assert_eq!(catalog.items[0].source_id, new.id);
@@ -11348,7 +11355,7 @@ mod tests {
             .unwrap();
         }
         library.start_refresh_sources().await;
-        let at_cancel = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        let at_cancel = tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             loop {
                 let scan = library.scan.lock().await;
                 if scan.scanned > 0 {
@@ -11370,7 +11377,7 @@ mod tests {
         .await
         .unwrap();
         background.set_standby(false);
-        wait_for_drain(&background).await;
+        wait_for_drain_with_timeout(&background, BACKGROUND_WORK_TIMEOUT).await;
         {
             let scan = library.scan.lock().await;
             assert_eq!(scan.scanned, at_cancel);
@@ -11379,7 +11386,7 @@ mod tests {
             assert!(!scan.cached);
         }
         library.start_refresh_sources().await;
-        wait_for_drain(&background).await;
+        wait_for_drain_with_timeout(&background, BACKGROUND_WORK_TIMEOUT).await;
         assert_eq!(library.catalog().await.unwrap().items.len(), 64);
         fs::remove_dir_all(root).await.unwrap();
         fs::remove_dir_all(originals).await.unwrap();
@@ -11746,7 +11753,7 @@ mod tests {
             .start_refresh_sources_with_preferred(Some(&id))
             .await;
         assert!(library.scan.lock().await.records.get(&id).unwrap().1);
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             while background.status().pending != 0 {
                 tokio::task::yield_now().await;
             }
@@ -11772,7 +11779,7 @@ mod tests {
             .id;
         library.start_refresh_sources().await;
         background.set_standby(true);
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             while background.status().pending != 0 {
                 tokio::task::yield_now().await;
             }
@@ -11793,7 +11800,7 @@ mod tests {
         }
         library.prioritize_item(&id).await;
         assert!(library.scan.lock().await.jobs <= 1);
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             while background.status().pending != 0 {
                 tokio::task::yield_now().await;
             }
@@ -11817,7 +11824,7 @@ mod tests {
         // Their ordinary endpoint discovery must also rebuild asynchronously.
         library.start_refresh_sources().await;
         background.set_standby(true);
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             while background.status().pending != 0 {
                 tokio::task::yield_now().await;
             }
@@ -11834,7 +11841,7 @@ mod tests {
             assert_eq!(scan.jobs, 1);
             assert_eq!(scan.scanned, 0);
         }
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             while background.status().pending != 0 {
                 tokio::task::yield_now().await;
             }
@@ -11872,7 +11879,7 @@ mod tests {
         assert!(library.catalog().await.is_err());
         background.set_standby(false);
         drop(held);
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             while background.status().pending != 0 {
                 tokio::task::yield_now().await;
             }
@@ -11884,7 +11891,7 @@ mod tests {
             .start_link_paths(vec![originals.clone()], true)
             .await
             .unwrap();
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        tokio::time::timeout(BACKGROUND_WORK_TIMEOUT, async {
             while background.status().pending != 0 {
                 tokio::task::yield_now().await;
             }

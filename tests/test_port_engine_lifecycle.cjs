@@ -91,6 +91,7 @@ function media() {
         },
         seekWrites: [],
         selectedResource: "",
+        style: {},
         get src() {
             return src;
         },
@@ -4445,6 +4446,46 @@ test("live HLS without an .m3u8 suffix still gates the first frame on webOS", ()
         "the gate starts once two seconds are buffered"
     );
     w.stbStop();
+});
+test("a new stream hides the previous video frame until its first frame arrives", () => {
+    const { w, players } = fixture();
+    w.ott_device = "lg/webos";
+    w.playerMode = 1;
+    w.stbPlay("https://source.invalid/live.m3u8");
+    players[0].events.manifest();
+    w.video.readyState = 2;
+    for (const callback of w.video.listeners.loadeddata || []) callback();
+    assert.equal(
+        w.video.style.visibility,
+        "",
+        "the playing stream is visible after its first frame"
+    );
+    w.stbPlay("https://camera.invalid/api/stream");
+    assert.equal(
+        w.video.style.visibility,
+        "hidden",
+        "the previous channel frame is hidden while the camera stream loads"
+    );
+    players[1].events.manifest();
+    assert.equal(
+        w.video.style.visibility,
+        "hidden",
+        "the live start gate keeps the previous frame hidden"
+    );
+    assert.equal(w.video.playCalls, 0, "the gate waits for buffered media");
+    w.video.readyState = 2;
+    for (const callback of w.video.listeners.loadeddata || []) callback();
+    assert.equal(
+        w.video.style.visibility,
+        "",
+        "the camera stream reveals the video on its first frame"
+    );
+    w.stbStop();
+    assert.equal(
+        w.video.style.visibility,
+        "hidden",
+        "stop hides the last frame"
+    );
 });
 test("live reset budget renews after a healthy window", () => {
     const { w, players, timers } = liveResetFixture();

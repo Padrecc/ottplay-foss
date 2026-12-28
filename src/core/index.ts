@@ -1829,6 +1829,13 @@ function startCoreEngine(
         }
     }
     retireCompatibility(url);
+    if (video) {
+        if ((video as any).__ottReveal) {
+            (video as any).__ottReveal();
+            (video as any).__ottReveal = null;
+        }
+        if (video.style) video.style.visibility = "hidden";
+    }
     releaseCoreCompanion();
     cancelCoreStreamAttempt();
     coreNativeAttached = false;
@@ -2582,6 +2589,13 @@ function startCorePlayback(
     );
     // An engine replacement must not inherit the previous start gate.
     cancelCoreStartGate();
+    if (video) {
+        if ((video as any).__ottReveal) {
+            (video as any).__ottReveal();
+            (video as any).__ottReveal = null;
+        }
+        if (video.style) video.style.visibility = "hidden";
+    }
     if (coreCompat(url)) (window as any).__ottCoreCompatibilityUrl = url;
     if (
         !engineLoaded &&
@@ -2632,6 +2646,20 @@ function startCorePlayback(
             });
             return;
         }
+    }
+    if (video && typeof video.addEventListener === "function") {
+        var revealMedia = video;
+        var revealVideo = function (): void {
+            if (session !== _playSession) return;
+            if (revealMedia.style) revealMedia.style.visibility = "";
+            if ((revealMedia as any).__ottReveal === revealVideo)
+                (revealMedia as any).__ottReveal = null;
+            revealMedia.removeEventListener("loadeddata", revealVideo);
+        };
+        revealMedia.addEventListener("loadeddata", revealVideo);
+        (revealMedia as any).__ottReveal = function (): void {
+            revealMedia.removeEventListener("loadeddata", revealVideo);
+        };
     }
     countCoreAttempt(session, "engineStarts");
     cancelCoreNativeHls();
@@ -3401,6 +3429,13 @@ function stopCoreEngine(): void {
     resetCoreNativeBitrate();
     (window as any).forcePlay = false;
     video!.pause();
+    if (video) {
+        if ((video as any).__ottReveal) {
+            (video as any).__ottReveal();
+            (video as any).__ottReveal = null;
+        }
+        if (video.style) video.style.visibility = "hidden";
+    }
     setCoreDemoMute(false);
     destroyCoreShaka();
     // Removing Shaka's blob before sourceopen can strand destroy() forever.
@@ -4460,6 +4495,8 @@ export function stbInit(): void {
             );
         }
         video = document.getElementById("video") as HTMLVideoElement;
+        if (video && video.style && !video.currentSrc && !video.src)
+            video.style.visibility = "hidden";
         // Suppress Android WebView's default play icon, including the PiP surface.
         $("video").attr(
             "poster",

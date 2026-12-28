@@ -158,6 +158,7 @@ const latestOptionalBundles = CLASSIC_OPTIONAL_BUNDLES;
             "LIVE_PLAYLIST_RESET_ALLOWANCE",
             "TIZEN_LONG_PRESS_ALLOWANCE",
             "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
+            "STALE_FRAME_GUARD_ALLOWANCE",
             "M3U_DRM_METADATA_ALLOWANCE",
             "TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE",
             "HLS_RELAY_ENTRY_ALLOWANCE",
@@ -246,6 +247,7 @@ function projectCapsWithoutAllowances(names, preserveDropPreferences = false) {
                             "LIVE_START_SINGLE_ALLOWANCE",
                             "LIVE_PLAYLIST_RESET_ALLOWANCE",
                             "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
+                            "STALE_FRAME_GUARD_ALLOWANCE",
                             "TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE",
                         ].includes(name)
                       ? "Object.freeze({entry:Object.freeze({bytes:0,gzipBytes:0})})"
@@ -302,6 +304,7 @@ function capsWithoutAllowances(names) {
         "TIZEN_LONG_PRESS_ALLOWANCE",
         // Every receipt above predates the native editor media-save allowance.
         "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
+        "STALE_FRAME_GUARD_ALLOWANCE",
         // Every receipt above predates the M3U DRM metadata allowance.
         "M3U_DRM_METADATA_ALLOWANCE",
         "TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE",
@@ -440,6 +443,7 @@ function capsWithoutAllowances(names) {
         "LIVE_START_SINGLE_ALLOWANCE",
         "LIVE_PLAYLIST_RESET_ALLOWANCE",
         "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
+        "STALE_FRAME_GUARD_ALLOWANCE",
         "M3U_DRM_METADATA_ALLOWANCE",
         "TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE",
         "HLS_RELAY_ENTRY_ALLOWANCE",
@@ -624,6 +628,7 @@ function capsWithoutAllowances(names) {
             "LIVE_START_SINGLE_ALLOWANCE",
             "LIVE_PLAYLIST_RESET_ALLOWANCE",
             "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
+            "STALE_FRAME_GUARD_ALLOWANCE",
             "M3U_DRM_METADATA_ALLOWANCE",
             "TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE",
             "HLS_RELAY_ENTRY_ALLOWANCE",
@@ -641,6 +646,7 @@ function capsWithoutAllowances(names) {
             "LIVE_START_SINGLE_ALLOWANCE",
             "LIVE_PLAYLIST_RESET_ALLOWANCE",
             "NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE",
+            "STALE_FRAME_GUARD_ALLOWANCE",
             "M3U_DRM_METADATA_ALLOWANCE",
             "TVTEAM_ARCHIVE_RELATIVE_ALLOWANCE",
             "HLS_RELAY_ENTRY_ALLOWANCE",

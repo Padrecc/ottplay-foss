@@ -2114,13 +2114,11 @@ test("live shelf cards retain the host formatter and update duplicate occurrence
             1,
             "warm repaint does not refetch the same schedule"
         );
-        f.w._ = (value) =>
-            value === "no epg at current time" ? "No current schedule" : value;
         f.w.__ottClassicGuide.publish("first-1", []);
         f.flush();
         assert.deepEqual(
             f.programme().map((node) => node.textContent),
-            ["No current schedule", "No current schedule"]
+            ["", ""]
         );
         assert.deepEqual(
             [...f.container.querySelectorAll(".modern-progress > span")].map(

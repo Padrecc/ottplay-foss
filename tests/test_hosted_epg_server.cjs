@@ -15,6 +15,7 @@ const bridge = ts.transpileModule(
     { compilerOptions: { target: ts.ScriptTarget.ES5 } }
 ).outputText;
 const publicSource = "https://cdn.epg.one/epg2.xml.gz";
+const insecure = "http" + "://";
 const profile = {
     apiBase: "/epg/v1",
     mode: "server",
@@ -29,6 +30,9 @@ for (const [urls, expected] of [
     [[publicSource], "server"],
     [["http://epg.one/epg2.xml.gz"], "server"],
     [["https://epg.it999.ru/epg2.xml.gz"], "server"],
+    [[insecure + "cdn.epg.one/epg.xml.gz"], "server"],
+    [[insecure + "cdn.epg.one/epg2.xml.gz"], "server"],
+    [["https://cdn.epg.one/epg.xml.gz"], "server"],
     [[publicSource + "?token=private"], "client"],
     [["https://private.invalid/paid.xml.gz"], "client"],
     [["https://private.invalid/paid.xml.gz", publicSource], "client"],

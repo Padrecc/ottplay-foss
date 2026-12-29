@@ -175,14 +175,16 @@ function createClassicAccess(host: any) {
             buttons +=
                 '<div id="k' +
                 digit +
-                '" style="display:inline-block;padding:6px;"><div class="btn">' +
+                '" class="ott-pin-key"><div class="btn">' +
                 digit +
                 "</div></div>";
         }
         element.html(
             prompt +
-                '<br/><br/><span id="pin" style="font-size: 200%;">&nbsp;</span><br><br>' +
-                buttons
+                '<br/><br/><span id="pin" class="ott-pin-mask">&nbsp;</span><br><br>' +
+                '<div class="ott-pin-row">' +
+                buttons +
+                "</div>"
         );
         if (!owner.active() || !ticket.active()) {
             abandon();

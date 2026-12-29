@@ -131,9 +131,16 @@ for (const [adapter, keys] of Object.entries(adapters)) {
         w.addEventListener("keydown", w.keyHandler);
         let bodyClicks = 0;
         w.document.body.addEventListener("click", () => bodyClicks++);
+        const htmlWrites = [];
+        const originalHtml = w.$.fn.html;
+        w.$.fn.html = function (value) {
+            if (typeof value === "string") htmlWrites.push(value);
+            return originalHtml.apply(this, arguments);
+        };
         const results = [];
         const open = () => {
             results.length = 0;
+            htmlWrites.length = 0;
             w._enterPinCode("Test parental code", (value) =>
                 results.push(value)
             );
@@ -204,6 +211,67 @@ for (const [adapter, keys] of Object.entries(adapters)) {
             assert.equal(w.$("#dialogbox").is(":visible"), false);
         }
         open();
+        const markup = htmlWrites.at(-1) || "";
+        assert.doesNotMatch(
+            markup,
+            /\sstyle\s*=/i,
+            `${adapter}: PIN pad markup has no inline style attributes`
+        );
+        assert.match(
+            markup,
+            /class="ott-pin-row"/,
+            `${adapter}: PIN pad wraps digits in a row container`
+        );
+        assert.match(
+            markup,
+            /class="ott-pin-mask"/,
+            `${adapter}: PIN mask uses its stylesheet class`
+        );
+        const row = w.document.querySelector("#dialogbox .ott-pin-row");
+        assert.ok(row, `${adapter}: PIN row is rendered`);
+        assert.equal(
+            row.getAttribute("style"),
+            null,
+            `${adapter}: PIN row does not rely on inline styles`
+        );
+        assert.equal(
+            w.document.getElementById("pin").getAttribute("style"),
+            null,
+            `${adapter}: PIN mask does not rely on inline styles`
+        );
+        const cells = row.querySelectorAll(".ott-pin-key");
+        assert.equal(
+            cells.length,
+            10,
+            `${adapter}: PIN row contains all ten digit cells`
+        );
+        for (let digit = 0; digit < 10; digit++) {
+            const cell = w.document.getElementById("k" + digit);
+            assert.ok(cell, `${adapter}: digit ${digit} cell exists`);
+            assert.equal(
+                cell.parentElement,
+                row,
+                `${adapter}: digit ${digit} cell is inside the PIN row`
+            );
+            assert.equal(
+                cell.classList.contains("ott-pin-key"),
+                true,
+                `${adapter}: digit ${digit} cell uses the stylesheet class`
+            );
+            if (digit !== 1)
+                assert.equal(
+                    cell.getAttribute("style"),
+                    null,
+                    `${adapter}: digit ${digit} cell has no inline style`
+                );
+        }
+        w._doKey(keys.RETURN);
+        assert.deepEqual(
+            results,
+            [""],
+            `${adapter}: cancel closes the PIN pad`
+        );
+        open();
         // Initial highlight is 1. Exercise ENTER, wrap to 0, and both arrow axes.
         w._doKey(keys.ENTER);
         w._doKey(keys.RIGHT);
@@ -226,6 +294,33 @@ for (const [adapter, keys] of Object.entries(adapters)) {
     } finally {
         dom.window.close();
     }
+}
+const css = new JSDOM(
+    `<style>${read("styles/player.css")}</style>` +
+        '<div class="ott-pin-row"><div class="ott-pin-key"><div class="btn">1</div></div></div>' +
+        '<span class="ott-pin-mask">#</span>'
+);
+try {
+    const w = css.window;
+    const row = w.getComputedStyle(w.document.querySelector(".ott-pin-row"));
+    assert.equal(row.display, "flex", "PIN row is a flex container");
+    assert.equal(row.flexDirection, "row", "PIN row lays digits horizontally");
+    assert.equal(
+        row.flexWrap,
+        "nowrap",
+        "PIN row never wraps digits vertically"
+    );
+    const key = w.getComputedStyle(w.document.querySelector(".ott-pin-key"));
+    assert.equal(key.padding, "6px", "PIN key keeps its spacing");
+    assert.equal(key.flexGrow, "0", "PIN key keeps its intrinsic width");
+    assert.equal(key.flexShrink, "0", "PIN key never shrinks");
+    assert.equal(
+        w.getComputedStyle(w.document.querySelector(".ott-pin-mask")).fontSize,
+        "44px",
+        "PIN mask keeps 200% size"
+    );
+} finally {
+    css.window.close();
 }
 console.log(
     `PASS parental PIN input (${bundle ? "classic bundle" : "source"}): one digit per actual click/host/key event, four-digit completion, cancel, and remote selection across device maps`

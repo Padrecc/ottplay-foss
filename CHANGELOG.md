@@ -1,6 +1,26 @@
 # Changelog
 
-## [1.1.82] - Unreleased
+## [1.2.0] - Unreleased
+
+### Changed
+
+- chore(deps): update npm-lockfile (#1419)
+- ci: render the toolkit pin at 6b70855d (#1420)
+- chore(release): render direct stable toolkit (#1418)
+- fix(release): render the toolkit setup-step early-start tolerance (#1417)
+- fix(playback): hide stale video frame while a new stream loads (#1416)
+- test(local): give Windows background filesystem waits more headroom (#1415)
+- fix(m3u): give hosted playlists a 30s direct fetch timeout (#1414)
+
+### Upgrade
+
+TODO(release-owner)
+
+### Security
+
+TODO(release-owner)
+
+## [1.1.82] - 2026-12-28
 
 ### Changed
 

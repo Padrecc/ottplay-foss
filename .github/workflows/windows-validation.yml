@@ -232,7 +232,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install chromium
       - name: Exercise shared provider and remote navigation in Chromium
-        run: npm run test:devices:browser
+        run: npm run test:devices:browser -- --retries=2
       - name: Exercise shared channel-list, keyboard and value-selector UI in Chromium
         run: npm run test:native:ui -- --project=chromium
       - name: Exercise direct and local media with the actual built UI

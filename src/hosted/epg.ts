@@ -278,6 +278,10 @@
                     /^https?:\/\/(?:epg\.it999\.ru|epg\.one)\//i,
                     "https://cdn.epg.one/"
                 );
+                url = url.replace(
+                    /^http:\/\/cdn\.epg\.one\//i,
+                    "https://cdn.epg.one/"
+                );
                 if (sources.indexOf(url) < 0) sources.push(url);
                 return url;
             });
@@ -298,7 +302,7 @@
             configuration &&
             configuration.mode === "server" &&
             sources.length === 1 &&
-            sources[0] === "https://cdn.epg.one/epg2.xml.gz";
+            /^https:\/\/cdn\.epg\.one\/epg2?\.xml\.gz$/.test(sources[0]);
         function report(message: string): void {
             if (!disposed && progress) progress(message);
         }

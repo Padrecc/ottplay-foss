@@ -415,6 +415,20 @@ function coreBufferedAhead(media: HTMLVideoElement): number {
     return ahead;
 }
 
+/** Whether the buffered range containing the cursor has playable data ahead. */
+function coreBufferedAtCursor(media: HTMLVideoElement): boolean {
+    try {
+        var ranges = media.buffered;
+        for (var i = 0; i < ranges.length; i++)
+            if (
+                ranges.start(i) <= media.currentTime &&
+                ranges.end(i) > media.currentTime
+            )
+                return true;
+    } catch (_) {}
+    return false;
+}
+
 /** Pending first-frame start gate; window fields keep partial harnesses valid. */
 function cancelCoreStartGate(): void {
     var gate = (window as any).__ottCoreStartGate;
@@ -1832,6 +1846,13 @@ function startCoreEngine(
         }
     }
     retireCompatibility(url);
+    if (video) {
+        if ((video as any).__ottReveal) {
+            (video as any).__ottReveal();
+            (video as any).__ottReveal = null;
+        }
+        if (video.style) video.style.visibility = "hidden";
+    }
     releaseCoreCompanion();
     cancelCoreStreamAttempt();
     coreNativeAttached = false;
@@ -1878,6 +1899,7 @@ function startCoreEngine(
     }
     // Shaka detach is asynchronous and may otherwise clear the next engine's src.
     var revision = 0;
+    var liveShownHint = 0;
     var droppedHttp = transient
         ? undefined
         : (coreCall(
@@ -2084,7 +2106,7 @@ function startCoreEngine(
                         (transient || plexHint === "file" || localFile)),
                 (!transient && plexHint === "mse") || !!coreCompat(url),
                 false,
-                0,
+                liveShownHint,
                 metadata
             );
             if (
@@ -2228,6 +2250,8 @@ function startCoreEngine(
                               resumePosition !== undefined
                                   ? resumePosition
                                   : position;
+                      else if (resumePosition && resumePosition > 0)
+                          liveShownHint = resumePosition;
                       video.pause();
                       // Shaka must finish its own pending MediaSource transition.
                       if (!_coreShakaTeardown) video.removeAttribute("src");
@@ -2582,6 +2606,13 @@ function startCorePlayback(
     );
     // An engine replacement must not inherit the previous start gate.
     cancelCoreStartGate();
+    if (video) {
+        if ((video as any).__ottReveal) {
+            (video as any).__ottReveal();
+            (video as any).__ottReveal = null;
+        }
+        if (video.style) video.style.visibility = "hidden";
+    }
     if (coreCompat(url)) (window as any).__ottCoreCompatibilityUrl = url;
     if (
         !engineLoaded &&
@@ -2626,12 +2657,26 @@ function startCorePlayback(
                     nativeFile,
                     forceMse,
                     requestedPreference === playerMode,
-                    0,
+                    liveShown,
                     playbackMeta
                 );
             });
             return;
         }
+    }
+    if (video && typeof video.addEventListener === "function") {
+        var revealMedia = video;
+        var revealVideo = function (): void {
+            if (session !== _playSession) return;
+            if (revealMedia.style) revealMedia.style.visibility = "";
+            if ((revealMedia as any).__ottReveal === revealVideo)
+                (revealMedia as any).__ottReveal = null;
+            revealMedia.removeEventListener("loadeddata", revealVideo);
+        };
+        revealMedia.addEventListener("loadeddata", revealVideo);
+        (revealMedia as any).__ottReveal = function (): void {
+            revealMedia.removeEventListener("loadeddata", revealVideo);
+        };
     }
     countCoreAttempt(session, "engineStarts");
     cancelCoreNativeHls();
@@ -2692,7 +2737,9 @@ function startCorePlayback(
     // A stream is live unless the caller asked for a positive archive offset.
     var coreLive = owner ? !!owner.live : !(position && position > 0);
     // Only HLS live streams gate the first frame; MP4/MPD keep immediate play().
-    var coreLiveHls = coreLive && /\.m3u8(?:[?#]|$)/i.test(url) && !nativeFile;
+    // The hls.js engine already proves HLS, including proxy URLs without an
+    // .m3u8 suffix or MAG gateways that carry it in the query string.
+    var coreLiveHls = coreLive && useHls && !nativeFile;
     var bufferPolicy = coreBufferPolicy(
         window,
         url,
@@ -2763,8 +2810,16 @@ function startCorePlayback(
             var currentHls = function (): boolean {
                 return session === _playSession && hlsInstance === playbackHls;
             };
+            var livePlaylistTimer: any = null;
+            var livePlaylistNudges = -1;
+            var clearLivePlaylistWait = function (): void {
+                if (livePlaylistTimer !== null) clearTimeout(livePlaylistTimer);
+                livePlaylistTimer = null;
+                livePlaylistNudges = -1;
+            };
             var detachHls = function (): void {
                 if (!currentHls()) return;
+                clearLivePlaylistWait();
                 if (_r) _r.cancel();
                 _r = null;
                 hlsInstance = null;
@@ -2780,6 +2835,44 @@ function startCorePlayback(
                 coreStreamFailure(kind, status, position);
                 detachHls();
             };
+            var scheduleLivePlaylistNudge = function (): void {
+                livePlaylistTimer = setTimeout(function (): void {
+                    livePlaylistTimer = null;
+                    if (!currentHls() || livePlaylistNudges < 0) return;
+                    if (
+                        livePlaylistNudges >= 6 ||
+                        (video &&
+                            !video.paused &&
+                            video.readyState < 3 &&
+                            video.currentTime > 0 &&
+                            !coreBufferedAtCursor(video))
+                    ) {
+                        clearLivePlaylistWait();
+                        failHls("live-reset");
+                        return;
+                    }
+                    livePlaylistNudges++;
+                    try {
+                        // Reload only the playlist: hls.startLoad() also
+                        // restarts the stream controller and aborts active
+                        // fragment downloads.
+                        var level = playbackHls.levelController;
+                        if (level && typeof level.startLoad === "function")
+                            level.startLoad();
+                        else
+                            playbackHls.startLoad(
+                                coreRecoveryStartPosition(
+                                    video ? video.currentTime : 0
+                                )
+                            );
+                    } catch (_) {
+                        clearLivePlaylistWait();
+                        failHls("live-reset");
+                        return;
+                    }
+                    scheduleLivePlaylistNudge();
+                }, 2000);
+            };
             var bitrateMeter = createCoreHlsBitrateMeter();
             _coreHlsBitrate = bitrateMeter;
             hlsInstance.on(
@@ -2794,6 +2887,15 @@ function startCorePlayback(
                 var gateCheck = (window as any).__ottCoreStartGateCheck;
                 if (gateCheck) gateCheck();
             });
+            hlsInstance.on(
+                Hls.Events.LEVEL_UPDATED,
+                function (_event: any, data: any) {
+                    if (!currentHls()) return;
+                    var details = data && data.details;
+                    if (details && details.misses === 0)
+                        clearLivePlaylistWait();
+                }
+            );
             if (
                 window.__ottDebug &&
                 window.__ottDebug.enabled &&
@@ -2833,7 +2935,14 @@ function startCorePlayback(
                     !_isArchive &&
                     !trackPlaylist
                 ) {
-                    failHls("live-reset");
+                    // A momentarily unchanged live playlist is not an encoder
+                    // restart: keep the current engine and its buffer playing
+                    // while nudging hls.js to reload the playlist. Reset only
+                    // after a bounded grace or when the buffer runs dry.
+                    if (livePlaylistNudges < 0) {
+                        livePlaylistNudges = 0;
+                        scheduleLivePlaylistNudge();
+                    }
                     return;
                 }
                 if (data.fatal) {
@@ -3362,6 +3471,13 @@ function stopCoreEngine(): void {
     resetCoreNativeBitrate();
     (window as any).forcePlay = false;
     video!.pause();
+    if (video) {
+        if ((video as any).__ottReveal) {
+            (video as any).__ottReveal();
+            (video as any).__ottReveal = null;
+        }
+        if (video.style) video.style.visibility = "hidden";
+    }
     setCoreDemoMute(false);
     destroyCoreShaka();
     // Removing Shaka's blob before sourceopen can strand destroy() forever.
@@ -4421,6 +4537,8 @@ export function stbInit(): void {
             );
         }
         video = document.getElementById("video") as HTMLVideoElement;
+        if (video && video.style && !video.currentSrc && !video.src)
+            video.style.visibility = "hidden";
         // Suppress Android WebView's default play icon, including the PiP surface.
         $("video").attr(
             "poster",

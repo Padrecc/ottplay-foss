@@ -537,11 +537,12 @@ const HLS_RELAY_ENTRY_ALLOWANCE = Object.freeze({
     bytes: 768,
     gzipBytes: 80,
 });
-// Native live decode recovery measured 50 raw bytes over the entry cap and
-// stays inside every gzip cap. Allocate 64 raw bytes once in each aggregate.
+// Native live decode recovery measured 50 raw bytes over the entry cap. Beta
+// release identity pushed the gzip entry 4 bytes over, so allocate 64 raw and
+// 32 gzip bytes once in each aggregate with release identity room.
 const LIVE_DECODE_RECOVERY_ENTRY_ALLOWANCE = Object.freeze({
     bytes: 64,
-    gzipBytes: 0,
+    gzipBytes: 32,
 });
 // Optional visibility of the two virtual category rows adds 1505 raw / 415 gzip
 // bytes in paired Node22.23.4 entry builds. Preserve the previous headroom;
@@ -790,10 +791,16 @@ const LIVE_START_SINGLE_ALLOWANCE = Object.freeze({
 // freezes or empties the live playlist, and hls.js cannot merge the new
 // timeline. Recreate the live engine at the live edge within a bounded budget,
 // including the non-fatal unchanged-playlist report hls.js never promotes,
-// the track-playlist guard and the playback-observed reset budget.
-// Measured entry 1237794/378289 raw/gzip with the reset routing in place.
+// the track-playlist guard and the playback-observed reset budget. A
+// momentarily unchanged playlist keeps the engine and buffer playing while a
+// bounded grace nudges the playlist reload from the current position; a reset
+// after shown playback starts one target duration behind the live edge.
+// Measured entry 1253760/383205 -> 1254471/383432 raw/gzip on Node 24.24.0
+// zlib level 9 (delta 711/227); Windows CI Node 22 measured ~40 raw bytes and
+// ~1.3 KB gzip above the local build, so the allowance keeps cross-runner
+// headroom.
 const LIVE_PLAYLIST_RESET_ALLOWANCE = Object.freeze({
-    entry: Object.freeze({ bytes: 480, gzipBytes: 32 }),
+    entry: Object.freeze({ bytes: 1280, gzipBytes: 1536 }),
 });
 // Native text editor: Play/Pause/PlayPause saves like Enter on the Set control,
 // the key handler lets those media keys through a focused input without
@@ -803,6 +810,15 @@ const LIVE_PLAYLIST_RESET_ALLOWANCE = Object.freeze({
 // raw/gzip on the current main (Node/zlib level 9).
 const NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE = Object.freeze({
     entry: Object.freeze({ bytes: 288, gzipBytes: 96 }),
+});
+// Stale-frame guard: hide the reused video surface while a replacement stream
+// loads and reveal it on the first frame, so a webOS video plane cannot show
+// the previous channel (or the pre-update session) during the live start gate.
+// Measured entry 1254625/383432 -> 1255221/383573 raw/gzip on Node 24.24.0
+// zlib level 9 (delta 596/141); the gzip delta fits the existing headroom, so
+// only the raw entry cap needs the bounded allowance.
+const STALE_FRAME_GUARD_ALLOWANCE = Object.freeze({
+    entry: Object.freeze({ bytes: 768, gzipBytes: 0 }),
 });
 // M3U ClearKey DRM metadata and per-entry HTTP headers keep bounded parsing
 // and playback wiring in the shared entry. Entry-aligned chunk scanning for
@@ -1142,6 +1158,7 @@ const BASE_ENTRY_BUDGET = Object.freeze({
         LIVE_START_SINGLE_ALLOWANCE.entry.bytes +
         LIVE_PLAYLIST_RESET_ALLOWANCE.entry.bytes +
         NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE.entry.bytes +
+        STALE_FRAME_GUARD_ALLOWANCE.entry.bytes +
         1062760 +
         LOCAL_STALL_RECOVERY_ALLOWANCE.bytes +
         LOCAL_COMMAND_SESSION_ALLOWANCE.bytes +
@@ -1212,10 +1229,12 @@ const BASE_ENTRY_BUDGET = Object.freeze({
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
         SHARED_CORE_APP_DOMAIN_ALLOWANCE.gzipBytes +
         HLS_RELAY_ENTRY_ALLOWANCE.gzipBytes +
+        LIVE_DECODE_RECOVERY_ENTRY_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes +
         LIVE_PLAYLIST_RESET_ALLOWANCE.entry.gzipBytes +
-        NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE.entry.gzipBytes,
+        NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE.entry.gzipBytes +
+        STALE_FRAME_GUARD_ALLOWANCE.entry.gzipBytes,
 });
 const BUDGET = Object.freeze({
     bytes: BASE_ENTRY_BUDGET.bytes + STREAM_FAILURE_DIAGNOSTICS_ALLOWANCE.bytes,
@@ -1459,6 +1478,7 @@ const BASE_LEGACY_TOTAL_BUDGET = Object.freeze({
         LIVE_START_SINGLE_ALLOWANCE.entry.bytes +
         LIVE_PLAYLIST_RESET_ALLOWANCE.entry.bytes +
         NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE.entry.bytes +
+        STALE_FRAME_GUARD_ALLOWANCE.entry.bytes +
         LOCAL_STALL_RECOVERY_ALLOWANCE.bytes +
         LOCAL_COMMAND_SESSION_ALLOWANCE.bytes +
         LOCAL_STARTUP_PREVIEW_ALLOWANCE.bytes +
@@ -1543,11 +1563,13 @@ const BASE_LEGACY_TOTAL_BUDGET = Object.freeze({
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
         SHARED_CORE_APP_DOMAIN_ALLOWANCE.gzipBytes +
         HLS_RELAY_ENTRY_ALLOWANCE.gzipBytes +
+        LIVE_DECODE_RECOVERY_ENTRY_ALLOWANCE.gzipBytes +
         STATS_FOR_NERDS_ENTRY_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes +
         LIVE_PLAYLIST_RESET_ALLOWANCE.entry.gzipBytes +
-        NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE.entry.gzipBytes,
+        NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE.entry.gzipBytes +
+        STALE_FRAME_GUARD_ALLOWANCE.entry.gzipBytes,
 });
 const LEGACY_TOTAL_BUDGET = Object.freeze({
     bytes:
@@ -1866,7 +1888,8 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.bytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.bytes +
         LIVE_PLAYLIST_RESET_ALLOWANCE.entry.bytes +
-        NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE.entry.bytes,
+        NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE.entry.bytes +
+        STALE_FRAME_GUARD_ALLOWANCE.entry.bytes,
     gzipBytes:
         STATS_FOR_NERDS_ENTRY_ALLOWANCE.gzipBytes +
         M3U_DRM_METADATA_ALLOWANCE.gzipBytes +
@@ -1985,11 +2008,13 @@ const BASE_TOTAL_BUDGET = Object.freeze({
         EMBED_INSTANCE_ENTRY_ALLOWANCE.gzipBytes +
         SHARED_CORE_APP_DOMAIN_ALLOWANCE.gzipBytes +
         HLS_RELAY_ENTRY_ALLOWANCE.gzipBytes +
+        LIVE_DECODE_RECOVERY_ENTRY_ALLOWANCE.gzipBytes +
         PLAYER_PRESENCE_TRANSPORT_ALLOWANCE.gzipBytes +
         EDEM_PROVIDER_SETTINGS_ALLOWANCE.entry.gzipBytes +
         LIVE_START_SINGLE_ALLOWANCE.entry.gzipBytes +
         LIVE_PLAYLIST_RESET_ALLOWANCE.entry.gzipBytes +
-        NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE.entry.gzipBytes,
+        NATIVE_EDITOR_MEDIA_SAVE_ALLOWANCE.entry.gzipBytes +
+        STALE_FRAME_GUARD_ALLOWANCE.entry.gzipBytes,
 });
 // Reviewed net-new AVI/MKV behavior only. This does not allocate the relocated
 // Local UI or command runner a second copy of their existing payload allowance.

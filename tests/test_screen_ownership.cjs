@@ -768,8 +768,19 @@ for (const expired of [false, true])
             w._channelsList(0, 0);
             page.advance(200);
             const id = page.ids[0];
+            assert.equal(w.document.getElementById("pn" + id).textContent, "");
+            assert.equal(
+                w.document.querySelector("#pn" + id + " .ott-channel-no-epg"),
+                null
+            );
+            assert.equal(
+                page.listIn.querySelector(".ott-channel-no-epg"),
+                null
+            );
             assert.ok(
-                w.document.querySelector("#pn" + id + " .ott-channel-no-epg")
+                [
+                    ...page.listIn.querySelectorAll(".ott-channel-programme"),
+                ].every((node) => node.textContent === "")
             );
             assert.equal(
                 w.document.getElementById("pr" + id).style.width,

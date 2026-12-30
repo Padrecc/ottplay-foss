@@ -1,6 +1,41 @@
 # Changelog
 
-## [1.1.81] - Unreleased
+## [1.2.0] - Unreleased
+
+### Changed
+
+- chore(deps): update npm-lockfile (#1419)
+- ci: render the toolkit pin at 6b70855d (#1420)
+- chore(release): render direct stable toolkit (#1418)
+- fix(release): render the toolkit setup-step early-start tolerance (#1417)
+- fix(playback): hide stale video frame while a new stream loads (#1416)
+- test(local): give Windows background filesystem waits more headroom (#1415)
+- fix(m3u): give hosted playlists a 30s direct fetch timeout (#1414)
+
+### Upgrade
+
+TODO(release-owner)
+
+### Security
+
+TODO(release-owner)
+
+## [1.1.82] - 2026-12-28
+
+### Changed
+
+- No commit has merged since `v1.1.81` was published.
+
+### Upgrade
+
+- No settings or storage migration is required. Live HLS playback now keeps the current hls.js engine and its buffer playing when a live playlist is momentarily unchanged, nudging only the playlist reload within a bounded grace before resetting; a reset after shown playback starts closer to the live edge, and the webOS pre-start buffer now applies to every live hls.js stream regardless of URL suffix. The test dependencies in `requirements-test.in` and `requirements-test.txt` are refreshed; existing playlists, provider settings and archives keep their format.
+
+### Security
+
+- No new external service or credential storage is introduced. The change is playback-only: hls.js live playlist handling and live HLS detection by the selected engine instead of the URL suffix.
+- The classic bundle size budget is adjusted for the measured growth of the live playlist handling.
+
+## [1.1.81] - 2026-12-27
 
 ### Changed
 
@@ -68,11 +103,12 @@
 
 ### Upgrade
 
-TODO(release-owner)
+- No settings or storage migration is required. The vendored shared core is refreshed from ottplay-core v0.1.7, which carries the canonical app contracts and shared-core domains; existing playlists, provider settings and archives keep their format.
 
 ### Security
 
-TODO(release-owner)
+- Protect Settings now requires the parental code before opening the provider playlist and account editors (m3u, Stalker, Xtream, Plex, VPortal, Torrent, Edem and others), which previously opened from the main menu without it.
+- No new external service or credential storage is introduced. Playlist request headers declared in a playlist are applied by the native loopback relay to that session's upstream requests only; the relay keeps its reviewed header set and its own cookie jar.
 
 ## [1.1.80] - 2026-12-20
 

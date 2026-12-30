@@ -1135,13 +1135,10 @@ function createModernInterface(w: any) {
                 programme = entry.card.querySelector(".modern-programme"),
                 progress = entry.card.querySelector(".modern-progress > span");
             if (programme)
-                programme.textContent = channel.outdated
-                    ? typeof w._ === "function"
-                        ? w._("no epg at current time")
-                        : "no epg at current time"
-                    : channel.time_to >= now
-                      ? text(channel.name)
-                      : "";
+                programme.textContent =
+                    !channel.outdated && channel.time_to >= now
+                        ? text(channel.name)
+                        : "";
             if (progress)
                 progress.style.width =
                     (channel.time_to > channel.time

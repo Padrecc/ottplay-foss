@@ -264,7 +264,9 @@ function updateChannelListRow(chId: string): void {
     if (!ch && (window as any).channels) ch = (window as any).channels[chId];
     if (!ch) return;
     var pn = document.getElementById("pn" + chId);
-    if (pn) pn.textContent = ch.__ottMediaItem ? "" : ch.name || "";
+    if (pn)
+        pn.textContent =
+            ch.__ottMediaItem || ch.outdated === true ? "" : ch.name || "";
     if (ch.time_to && ch.time_to > ch.time) {
         $("#pr" + chId).css(
             "width",
@@ -2356,14 +2358,13 @@ function _channelsList(catIdx: number, channelIdx: number, view?: any): void {
             observeCurrentProgramme(chId, updateChannelListRow);
         var nowSec = Date.now() / 1e3;
         var progName =
-            !ch.__ottMediaItem && ch.time_to && ch.time_to >= nowSec && ch.name
+            !ch.__ottMediaItem &&
+            ch.outdated !== true &&
+            ch.time_to &&
+            ch.time_to >= nowSec &&
+            ch.name
                 ? metadataText(ch.name)
                 : "";
-        if (!ch.__ottMediaItem && ch.outdated === true)
-            progName =
-                '<i class="ott-channel-no-epg">' +
-                _("no epg at current time") +
-                "</i>";
         return (
             (numWidth
                 ? '<div class="ott-channel-number">' + (idx + 1) + "</div>"

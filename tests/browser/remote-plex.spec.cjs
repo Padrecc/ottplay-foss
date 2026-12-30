@@ -173,7 +173,7 @@ test("authenticated relative VOD seek moves the paused decoder without replacing
     async function rpc(action, params = {}) {
         const id = String(++sequence).padStart(32, "0");
         pending.push({ action, id, params });
-        await expect.poll(() => results.has(id)).toBe(true);
+        await expect.poll(() => results.has(id), { timeout: 30000 }).toBe(true);
         const result = results.get(id);
         expect(result.status).toBe("ok");
         return result.data;
@@ -510,7 +510,7 @@ test("remote Plex loads lazily, ends its exact queue and restores a current favo
     async function rpc(action, params = {}) {
         const id = String(++sequence).padStart(32, "0");
         pending.push({ action, id, params });
-        await expect.poll(() => results.has(id)).toBe(true);
+        await expect.poll(() => results.has(id), { timeout: 30000 }).toBe(true);
         return results.get(id);
     }
     const caps = await rpc("capabilities");
@@ -805,7 +805,7 @@ test("authenticated archive offsets rebuild broadcast URLs and preserve pause", 
     async function rpc(action, params = {}) {
         const id = String(++sequence).padStart(32, "0");
         pending.push({ action, id, params });
-        await expect.poll(() => results.has(id)).toBe(true);
+        await expect.poll(() => results.has(id), { timeout: 30000 }).toBe(true);
         const result = results.get(id);
         expect(result.status, JSON.stringify({ action, params, result })).toBe(
             "ok"

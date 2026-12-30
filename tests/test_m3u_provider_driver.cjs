@@ -279,6 +279,29 @@ test("direct timeout/proxy fallback/interception/local files retain request cont
     assert(local.requests.every((r) => r.settings.type === "POST"));
 });
 
+test("hosted direct playlists get a longer fetch budget and still fail once with m3u-network", () => {
+    const f = fixture();
+    f.host.__ottHostedEpg = {
+        enabled: () => true,
+        open: () => ({ close() {}, guide() {} }),
+    };
+    const driver = f.start();
+    const outcomes = [];
+    driver.load((catalog, error) =>
+        outcomes.push({ count: catalog.ids.length, error })
+    );
+    assert.equal(f.requests.length, 1);
+    assert.equal(f.requests[0].settings.timeout, 30000);
+    f.requests[0].reject();
+    assert.deepEqual(outcomes, [{ count: 0, error: "m3u-network" }]);
+    assert.equal(
+        f.requests.length,
+        1,
+        "hosted playlist failure never falls back to companion cp.php"
+    );
+    f.dom.window.close();
+});
+
 test("direct playlists remain text under legacy and native jQuery MIME detection", () => {
     for (const file of [
         "js/jquery-1.11.1.min.js",
